@@ -225,6 +225,20 @@ def test_cli_rejects_profile_outside_the_generator_modes(
 
     assert rc == RUNTIME_ERROR
     assert capsys.readouterr().err == "error: --profile requires --dataview or --rsid\n"
+
+
+def test_cli_rejects_profile_with_trend_even_beside_a_generator_option(
+    tmp_path, capsys, monkeypatch
+) -> None:
+    # Trend mode ignores --dataview, so --profile would be dropped without a word.
+    monkeypatch.setattr(cli_main, "shell_aa", _no_shell_out)
+    monkeypatch.setattr(cli_main, "shell_cja", _no_shell_out)
+    monkeypatch.chdir(tmp_path)
+
+    rc = main([str(tmp_path), "--trend", "--dataview", "dv_test", "--profile", "client-a"])
+
+    assert rc == RUNTIME_ERROR
+    assert capsys.readouterr().err == "error: --profile is not supported with --trend\n"
     assert list(tmp_path.iterdir()) == []
 
 

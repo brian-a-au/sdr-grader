@@ -81,7 +81,7 @@ error: shell error [child-exit]: cja_auto_sdr returned status 1. The error outpu
 ```
 
 Run that command. It signs in to Adobe with the profile and reports the result.
-When you gave no `--profile`, the command shows `<name>` in place of a profile
+When you gave no `--profile`, the command shows `NAME` in place of a profile
 name. A generator can also fail for a reason other than the credential, e.g., a
 data view ID that does not exist. Run the generator itself to read its full
 error.
@@ -90,6 +90,8 @@ These `--profile` errors come from sdr-grader, before the generator starts:
 
 - `--profile requires --dataview or --rsid`: you gave `--profile` in a mode that
   starts no generator. Remove the option.
+- `--profile is not supported with --trend`: trend mode reads a snapshot folder
+  and starts no generator, so it cannot use a profile. Remove the option.
 - `invalid profile name [invalid_profile_name]`: the name breaks the profile
   name rule. A name holds letters, digits, dots, underscores and hyphens only.
   It starts with a letter or a digit, and it is 64 characters or fewer.

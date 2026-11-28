@@ -62,6 +62,10 @@ def main(argv: list[str] | None = None) -> int:
         try:
             if not (args.dataview or args.rsid):
                 raise InvalidSnapshotError("--profile requires --dataview or --rsid")
+            if args.trend:
+                # Trend mode reads a snapshot folder and starts no generator,
+                # even beside --dataview or --rsid.
+                raise InvalidSnapshotError("--profile is not supported with --trend")
             require_profile_name(args.profile)
         except InvalidSnapshotError as exc:
             print(f"error: {exc}", file=sys.stderr)
