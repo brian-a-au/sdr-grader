@@ -237,9 +237,11 @@ def test_known_differences_file_has_the_shape_of_the_standard() -> None:
     assert document["tool"] == TOOL
     assert isinstance(document["tool_version"], str)
 
+    rule_shape = schema["properties"]["not_applicable"]["items"]["properties"]["rule"]
     for entry in document["not_applicable"]:
         assert set(entry) in ({"rule", "reason"}, {"rule", "reason", "cases"})
-        assert isinstance(entry["rule"], str) and entry["rule"]
+        assert isinstance(entry["rule"], str)
+        assert re.fullmatch(rule_shape["pattern"], entry["rule"])
         assert isinstance(entry["reason"], str) and entry["reason"]
         assert all(isinstance(case_id, str) for case_id in entry.get("cases", []))
     rules = [entry["rule"] for entry in document["not_applicable"]]
@@ -253,6 +255,9 @@ def test_known_differences_file_has_the_shape_of_the_standard() -> None:
         assert isinstance(entry["summary"], str)
         assert all(isinstance(case_id, str) for case_id in entry.get("cases", []))
         assert isinstance(entry.get("planned", ""), str)
+        assert isinstance(entry.get("decision", False), bool)
+        if entry.get("decision"):
+            assert "planned" not in entry
 
 
 def test_copied_cases_match_their_recorded_checksums() -> None:

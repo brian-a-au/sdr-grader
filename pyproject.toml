@@ -37,8 +37,8 @@ sdr-grader = "sdr_grader.cli.main:main"
 
 [project.urls]
 Homepage = "https://brian-a-au.github.io/sdr-grader/"
-Documentation = "https://github.com/brian-a-au/sdr-grader/blob/v1.7.2/README.md"
-Source = "https://github.com/brian-a-au/sdr-grader/tree/v1.7.2"
+Documentation = "https://github.com/brian-a-au/sdr-grader/blob/v1.8.0/README.md"
+Source = "https://github.com/brian-a-au/sdr-grader/tree/v1.8.0"
 Issues = "https://github.com/brian-a-au/sdr-grader/issues"
 Changelog = "https://github.com/brian-a-au/sdr-grader/blob/main/CHANGELOG.md"
 
@@ -89,6 +89,8 @@ exclude = [
     "/tests",
     # The list of credentials standard rules is read by the tests only.
     "/known-differences.json",
+    # It sets the line endings of the copied cases under /tests only.
+    "/.gitattributes",
     "/dist",
     "**/__pycache__",
     "**/*.pyc",
