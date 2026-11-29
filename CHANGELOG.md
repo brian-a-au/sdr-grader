@@ -3,6 +3,57 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## 1.8.0 — 2026-11-29
+
+Prepared November 29, 2026. Not yet published; see the
+[readiness record](docs/releases/1.8.0-readiness.md).
+
+This minor release adds the `--profile` option to the `--dataview` and `--rsid`
+modes. With it, sdr-grader meets the parts of the Adobe credentials standard,
+version 1, that apply to it. The grading code is unchanged. The bundled
+`strict`, `pragmatic` and `aa-admin` packs are unchanged, and the report schema
+is unchanged at 1. For the same snapshot, grades and report bytes are the same
+apart from the version footer.
+
+### Adobe credentials
+
+- (#186) You can now add `--profile NAME` to a `--dataview` or `--rsid`
+  command. sdr-grader passes the name to `cja_auto_sdr` or `aa_auto_sdr` as
+  `--profile NAME`. sdr-grader still reads no Adobe credential. A command
+  without `--profile` starts the generator with the same arguments,
+  environment and working folder as before.
+- (#186) A profile name holds letters, digits, dots, underscores and hyphens
+  only. It starts with a letter or a digit, and it is 64 characters or fewer.
+  An invalid name is an error with the code `invalid_profile_name`, and the
+  generator does not start. The message does not repeat the name.
+- (#186) `--profile` is an error without `--dataview` or `--rsid`. It is also
+  an error with `--trend`, because trend mode starts no generator. Each of
+  these errors exits with status 1.
+- (#186) When the generator exits with an error, the message now says that the
+  generator's error output is hidden. It also names the command that tests a
+  profile, e.g., `cja_auto_sdr --profile-test client-a`. When you gave no
+  `--profile`, the command shows `NAME` in place of a profile name. Before, the
+  message gave only the exit status. The message still starts with
+  `shell error [child-exit]: <tool> returned status <n>`. A script that
+  compares the whole line needs an update.
+- (#186) The README and the troubleshooting guide now say that the generator
+  finds the credential by its own lookup. They also say that the generator
+  inherits the environment and the working folder unchanged.
+
+### Tests and repository files
+
+These files are not part of the published package.
+
+- (#186, #187) `tests/standard_cases` holds a copy of the shared cases of the
+  standard. This release has the final copy, from the standard's commit
+  7198243. A new adapter test runs the 12 profile name cases and the case that
+  checks the arguments of the generator. It skips every other case and gives
+  the reason.
+- (#186, #187) `known-differences.json` lists the rules of the standard that
+  do not apply to sdr-grader, with a reason for each. It lists no differences.
+- A new `.gitattributes` file keeps the copied cases with LF line endings, so
+  their checksums match on every system.
+
 ## 1.7.2 — 2026-11-26
 
 Published November 26, 2026 as a scoped public preview. Announcement remains on
