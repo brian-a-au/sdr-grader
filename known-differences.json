@@ -5,7 +5,13 @@
   "not_applicable": [
     {
       "rule": "L1.1",
-      "reason": "The parts of this rule about showing a secret do not apply, because sdr-grader never reads or holds a secret. The part about the arguments of a child process applies, and the case mask-009 tests it."
+      "reason": "The parts of this rule about showing a secret do not apply, because sdr-grader never reads or holds a secret. The part about the arguments of a child process applies, and the case mask-009 tests it.",
+      "cases": [
+        "mask-005",
+        "mask-006",
+        "mask-007",
+        "mask-008"
+      ]
     },
     {
       "rule": "L1.2",
@@ -50,6 +56,10 @@
     {
       "rule": "L3.3",
       "reason": "sdr-grader has no scopes. sdr-grader does not look up a credential. In the --dataview and --rsid modes the generator child, cja_auto_sdr or aa_auto_sdr, looks it up."
+    },
+    {
+      "rule": "L3.4",
+      "reason": "sdr-grader reads no .env file. sdr-grader does not look up a credential. In the --dataview and --rsid modes the generator child, cja_auto_sdr or aa_auto_sdr, looks it up and reads .env in the working folder."
     }
   ],
   "differences": []
