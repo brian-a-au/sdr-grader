@@ -142,8 +142,12 @@ def _run_case(case: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     credential = FIXTURES["credentials"][given["sources"]["environment"]["credential"]]
     for field, variable in CREDENTIAL_VARIABLES.items():
         monkeypatch.setenv(variable, credential[field])
+    secret = credential["secret"]
+    # The check of the cases README: no 4 characters in a row from the secret.
+    windows = {secret[index : index + 4] for index in range(len(secret) - 3)}
     for command in _child_commands(monkeypatch):
         for argument in command:
+            assert not any(window in argument for window in windows)
             for field in CREDENTIAL_VARIABLES:
                 assert credential[field] not in argument
 
@@ -155,6 +159,19 @@ def test_the_adapter_runs_exactly_the_cases_that_apply() -> None:
 
 def test_listed_cases_exist_in_the_shared_cases() -> None:
     assert {case["id"] for case in ALL_CASES} >= LISTED_FAILURES
+
+
+def test_cases_named_under_not_applicable_have_that_rule_and_are_skipped() -> None:
+    by_id = {case["id"]: case for case in ALL_CASES}
+    for entry in KNOWN_DIFFERENCES["not_applicable"]:
+        for case_id in entry.get("cases", []):
+            assert by_id[case_id]["rule"] == entry["rule"]
+            assert _skip_reason(by_id[case_id]) is not None
+
+
+def test_the_rule_about_dotenv_values_does_not_apply() -> None:
+    """sdr-grader reads no .env file, so L3.4 is listed as not applicable."""
+    assert "L3.4" in NOT_APPLICABLE
 
 
 @pytest.mark.parametrize("case", RUN_CASES, ids=[case["id"] for case in RUN_CASES])
@@ -221,8 +238,10 @@ def test_known_differences_file_has_the_shape_of_the_standard() -> None:
     assert isinstance(document["tool_version"], str)
 
     for entry in document["not_applicable"]:
-        assert set(entry) == {"rule", "reason"}
-        assert all(isinstance(value, str) and value for value in entry.values())
+        assert set(entry) in ({"rule", "reason"}, {"rule", "reason", "cases"})
+        assert isinstance(entry["rule"], str) and entry["rule"]
+        assert isinstance(entry["reason"], str) and entry["reason"]
+        assert all(isinstance(case_id, str) for case_id in entry.get("cases", []))
     rules = [entry["rule"] for entry in document["not_applicable"]]
     assert len(rules) == len(set(rules))
 
