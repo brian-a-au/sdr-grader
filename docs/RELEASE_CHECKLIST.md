@@ -25,16 +25,65 @@ you are not sure of an answer, treat it as yes.
    - a published budget or limit, e.g., the input structure budget
    - what the generator child receives: its arguments, its environment or its
      working folder, which decide the credential that the generator uses
+   - the grade or the `--fail-below` result of a snapshot that graded before,
+     except a grading fix as described under
+     [Grading fixes](#grading-fixes)
+
+   A change to a threshold, severity or weight of an existing rule in a bundled
+   pack is in the full tier. So is a new rule in a bundled pack. Each one can
+   change the grade of a snapshot that graded before, and with `--fail-below`
+   it can change exit code 0 into exit code 2. CONTRIBUTING.md asks for an
+   admitted, human-reviewed calibration cohort and a candidate-bound run of
+   `scripts/calibrate_thresholds.py` for such a change, and the full tier holds
+   both.
 2. Does the release add a feature or a new output that existing users can
-   ignore? Examples are a new option, a new output field, a new rule, or a new
-   threshold, severity or weight in a bundled pack. If yes, the release is in
-   the **minor tier**.
+   ignore, e.g., a new option or a new output field? Does it touch a
+   [security-relevant path](#security-relevant-paths) or the packaging? If any
+   answer is yes, the release is in the **minor tier**. A fix that touches one
+   of these paths is in the minor tier, not the patch tier.
 3. Otherwise the release is in the **patch tier**. A patch is a fix, a docs
    change, or an addition that breaks nothing.
 
-The version number does not set the tier. A release numbered as a patch that
+The tier is not set by the version number. A release numbered as a patch that
 meets a full-tier condition is in the full tier. The record names the tier and
 the answer to each question.
+
+### Grading fixes
+
+A fix that changes the grade of a snapshot that graded before can stay in the
+patch tier only when all of these hold:
+
+- The fix makes a rule work as its published description and the docs already
+  say. It corrects incorrect grading logic, as CONTRIBUTING.md names a bug fix.
+- It changes no threshold, severity, weight, rule set or pack version.
+- The record and the changelog name each rule whose results change. They say
+  that some grades of snapshots that graded before change, and that the
+  `--fail-below` result can change.
+
+Otherwise the change is in the full tier. A grade change is never silent.
+
+### Security-relevant paths
+
+A change to one of these paths needs the owner's security review of that diff,
+and the record says so. The paths follow the human security review of the full
+tier:
+
+- code that starts a child process or builds its arguments or environment:
+  `src/sdr_grader/input/shell_out.py`
+- code that bounds untrusted input or keeps paths safe:
+  `src/sdr_grader/core/structure_limits.py`, `src/sdr_grader/input/json_io.py`,
+  `src/sdr_grader/input/loader.py` and `src/sdr_grader/cli/output.py`
+- code that escapes HTML or marks it as safe: `src/sdr_grader/render/` and its
+  templates
+- plugin authority: `skills/` and `.claude-plugin/`
+- the sanitizer for private data: `scripts/sanitize_sdr.py`
+- a workflow, a local action or a permission: `.github/workflows/`,
+  `.github/actions/` and `.github/scripts/`
+- a runtime dependency: `dependencies` in `pyproject.toml`, or the locked
+  version of a runtime dependency in `uv.lock`
+
+The packaging is `pyproject.toml` outside its dependencies and the package data
+that the wheel and sdist carry.
 
 ### What each tier needs
 
@@ -54,6 +103,7 @@ says whether it applied.
 | Actors named for the tag and each protected approval | Yes | Yes | Yes |
 | Recovery procedure for a failed release run | Yes | Yes | Yes |
 | Rules set aside named with the reason | Yes | Yes | Yes |
+| Grade changes named in the record and the changelog | Yes | Yes | Yes |
 | Release record | Patch record template | Minor record template | Full record template |
 | Record finished | After the publication checks, before any announcement and before the next release | Before publication approval, with publication receipts added after | Before publication approval, with publication receipts added after |
 | Run URLs of the stable required checks | No, the `main` ruleset enforces them | No, the `main` ruleset enforces them | Yes |
@@ -65,9 +115,11 @@ says whether it applied.
 | Remote Claude marketplace install after publication | No | When plugin or skill files changed | Yes |
 | GitHub Pages shows the tag and the six synthetic examples | No | When rendering, templates or examples changed | Yes |
 | Calibration-cohort attestation | No | No | Yes |
+| Candidate-bound run of `scripts/calibrate_thresholds.py` on the admitted cohort | No | No | When a threshold, severity or weight of an existing rule changed, or a new rule was added |
+| Owner's security review of the diff | No | When a security-relevant path changed | Yes, as the human security review |
 | Beta validation and exit decision | No | No | Yes |
 | Source/tag-preparation authorization | No | No | Yes |
-| Immutable candidate verification record | No, the workflow gates run | No, the workflow gates run | Yes |
+| Immutable candidate verification record | No, the workflow gates run | When the packaging changed | Yes |
 | Fresh evidence about hosted controls | No, the controls stay on | No, the controls stay on | Yes |
 | History and namespace scan | No | No | Yes |
 | Human security review | No | No | Yes |
@@ -131,11 +183,12 @@ decision and no sign-off by several roles.
 - Version and tag: <version>, `v<version>`, tag object `<SHA>`
 - Commit: `<40-character SHA>`
 - Release workflow run: <URL>, attempt <n>; `Require complete release verification` passed
-- Reruns: none, or each attempt with the row of the recovery table that it used
+- Reruns: none, or each attempt with the row of the recovery table that it used and who started it
 - Changelog, version files and lock: agree (`check_version_sync.py --tag`, `uv lock --check`)
 - Digest check: the PyPI and GitHub release SHA-256 digests match (wheel `<SHA-256>`, sdist `<SHA-256>`)
 - Owner's go: <who, when and where>
-- Actors: tag created by <who>, signed with <key>, pushed by <who>; `pypi` and `github-release` approved by <who>. One person held every role.
+- Actors: tag created by <who>, signed with <key>, pushed by <who>; `pypi` and `github-release` approved by <who>; reruns started by <who>. One person held every role.
+- Grade changes: none, or each rule whose results change, as the changelog names them
 - Rules set aside: none, or each rule with the reason
 ```
 
@@ -158,6 +211,8 @@ and add this table:
 | Code that starts a generator changed | yes or no | Owner's live check with a real generator |
 | Plugin or skill files changed | yes or no | Strict plugin and clean local marketplace smoke, and the remote Claude marketplace install after publication |
 | Rendering, templates or examples changed | yes or no | GitHub Pages shows the tag and the six synthetic examples |
+| A security-relevant path changed | yes or no | Owner's security review of the diff, with the paths and the result |
+| The packaging changed | yes or no | Immutable candidate verification record |
 ```
 
 ## Full tier
@@ -244,6 +299,9 @@ Record the successful run URLs for these stable checks:
 - [ ] Strict plugin and clean local marketplace smoke: `________`
 - [ ] Private compatibility-cohort attestation and entry count: `________`
 - [ ] Calibration-cohort attestation and admitted entry count: `________`
+- [ ] Candidate-bound run of `scripts/calibrate_thresholds.py` on the admitted
+      cohort, when a threshold, severity or weight of an existing rule changed
+      or a new rule was added: `________`
 - [ ] Aggregate beta validation and exit decision (see `BETA_VALIDATION.md`):
       `________`
 
