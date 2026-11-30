@@ -417,3 +417,152 @@ def test_shell_out_rejects_option_like_or_empty_ids_before_spawning(
         shell(identifier)
 
     assert str(exc_info.value) == f"{flag} requires an ID that is not empty and does not start with '-'"
+
+
+# ---------------------------------------------------------------------------
+# The generator's notice lines
+# ---------------------------------------------------------------------------
+
+# The two notice forms of the generators. cja_auto_sdr 3.14.0 prints
+# "Notice [code]: text". aa_auto_sdr 1.26.0 prints "notice: text".
+CJA_NOTICE = (
+    "Notice [partial_source_skipped]: The environment variables set some credential "
+    "fields and not SECRET, so they were skipped. Release 3.15 will stop with an error."
+)
+AA_NOTICE = (
+    "notice: config.json set some credential fields and not scopes, so this source "
+    "was skipped. Release 1.27.0 will stop with an error in this situation."
+)
+SUPPRESSED_LINE = "warning [shell-child-diagnostics]: fake_snapshot_tool emitted diagnostics; content suppressed\n"
+
+
+def _write_stderr(text: str) -> str:
+    return f"import sys;sys.stderr.write({text!r});sys.stderr.flush();"
+
+
+def test_notice_lines_pass_when_the_child_succeeds(monkeypatch, capsys) -> None:
+    stderr = (
+        f"{STDERR_CANARY} starting\n{CJA_NOTICE}\n{PATH_CANARY}\n{AA_NOTICE}\r\n{CONTROL_CANARY}\n"
+    )
+    snapshot, _source = _run_python(
+        monkeypatch,
+        _write_stderr(stderr) + "import json;print(json.dumps({}))",
+    )
+
+    assert snapshot == {}
+    err = capsys.readouterr().err
+    assert err == f"{CJA_NOTICE}\n{AA_NOTICE}\n{SUPPRESSED_LINE}"
+    _assert_private_values_absent(err)
+
+
+def test_notice_lines_pass_when_the_child_fails(monkeypatch, capsys) -> None:
+    stderr = f"{STDERR_CANARY}\n{CJA_NOTICE}\nTraceback: {PATH_CANARY}\n"
+
+    with pytest.raises(InvalidSnapshotError) as raised:
+        _run_python(monkeypatch, _write_stderr(stderr) + "sys.exit(7)")
+
+    assert "shell error [child-exit]" in str(raised.value)
+    err = capsys.readouterr().err
+    assert err == f"{CJA_NOTICE}\n"
+    _assert_private_values_absent(err + str(raised.value))
+
+
+def test_notice_lines_pass_when_the_child_output_is_too_long(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(shell_out, "MAX_STDERR_BYTES", 1024)
+    stderr = f"{CJA_NOTICE}\n" + STDERR_CANARY * 200
+
+    with pytest.raises(InvalidSnapshotError, match=r"shell error \[output-limit\]"):
+        _run_python(monkeypatch, _write_stderr(stderr) + "import time;time.sleep(1)")
+
+    err = capsys.readouterr().err
+    assert err == f"{CJA_NOTICE}\n"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Notice [Partial]: a code in upper case",
+        "Notice [partial-source]: a code with a hyphen",
+        "Notice []: no code",
+        "Notice [code] no colon",
+        " Notice [partial_source_skipped]: a leading space",
+        "\x1b[1mNotice [partial_source_skipped]: an escape sequence first",
+        "xNotice [partial_source_skipped]: text before the notice",
+        "NOTICE: Both environment variables AND config file detected",
+        "Notice: no code",
+        "Warning [file_readable_by_others]: a warning is not a notice",
+        "warning: a warning is not a notice",
+        "notice:no space",
+        "Notice [mixed_sources]: \x1b[2K\x07",
+        '{"level": "WARNING", "kind": "notice", "code": "partial_source_skipped"}',
+    ],
+)
+def test_lines_that_are_not_notice_lines_stay_hidden(monkeypatch, capsys, line) -> None:
+    _run_python(monkeypatch, _write_stderr(line + "\n") + "print('{}')")
+
+    assert capsys.readouterr().err == SUPPRESSED_LINE
+
+
+def test_a_secret_in_a_line_that_is_not_a_notice_stays_hidden(monkeypatch, capsys) -> None:
+    fixtures = Path(__file__).parent / "standard_cases" / "fixtures.json"
+    secret = json.loads(fixtures.read_text(encoding="utf-8"))["credentials"]["A"]["secret"]
+    stderr = (
+        f"ERROR sign-in failed with client_secret={secret}\n"
+        f"{CJA_NOTICE}\n"
+        f"Notice [partial_source_skipped] {secret}\n"
+        f"secret: {secret}\n"
+    )
+
+    with pytest.raises(InvalidSnapshotError):
+        _run_python(monkeypatch, _write_stderr(stderr) + "sys.exit(1)")
+
+    err = capsys.readouterr().err
+    assert err == f"{CJA_NOTICE}\n"
+    assert secret not in err
+    windows = {secret[index : index + 4] for index in range(len(secret) - 3)}
+    assert not any(window in err.replace(CJA_NOTICE, "") for window in windows)
+
+
+def test_notice_lines_lose_control_characters_and_escape_sequences(monkeypatch, capsys) -> None:
+    line = (
+        "Notice [mixed_sources]: \x1b[31mred\x1b[0m \x1b]8;;file:///x\x07link\x1b]8;;\x07 "
+        "bell\x07 back\x08 cr\rnul\x00 c1\x9b2J bidi‮ end next"
+    )
+    _run_python(monkeypatch, _write_stderr(line + "\n") + "print('{}')")
+
+    err = capsys.readouterr().err
+    assert err == (
+        "Notice [mixed_sources]: red link bell back crnul c12J bidi endnext\n" + SUPPRESSED_LINE
+    )
+
+
+def test_each_distinct_notice_line_is_printed_once(monkeypatch, capsys) -> None:
+    stderr = f"{CJA_NOTICE}\n{AA_NOTICE}\n{CJA_NOTICE}\n{CJA_NOTICE}\x07\n{AA_NOTICE}\n"
+    _run_python(monkeypatch, _write_stderr(stderr) + "print('{}')")
+
+    assert capsys.readouterr().err == f"{CJA_NOTICE}\n{AA_NOTICE}\n{SUPPRESSED_LINE}"
+
+
+def test_notice_line_length_and_count_are_limited(monkeypatch, capsys) -> None:
+    long_line = "Notice [mixed_sources]: " + "y" * 5000
+    many = "".join(
+        f"Notice [mixed_sources]: line {number}\n"
+        for number in range(shell_out.MAX_CHILD_NOTICE_LINES + 5)
+    )
+    _run_python(monkeypatch, _write_stderr(long_line + "\n" + many) + "print('{}')")
+
+    lines = capsys.readouterr().err.splitlines()
+    limit = shell_out.MAX_CHILD_NOTICE_LINES
+    assert lines[0] == long_line[: shell_out.MAX_CHILD_NOTICE_CHARS] + "..."
+    assert lines[1:limit] == [f"Notice [mixed_sources]: line {n}" for n in range(limit - 1)]
+    assert lines[limit:] == [
+        "warning [shell-child-notices]: fake_snapshot_tool printed more notice lines; 6 not shown",
+        SUPPRESSED_LINE.rstrip("\n"),
+    ]
+
+
+def test_notice_limits_are_above_real_notices() -> None:
+    # A real notice is one sentence or three, with at most one file path, and
+    # a generator has fewer than ten notice codes.
+    assert shell_out.MAX_CHILD_NOTICE_CHARS >= 2000
+    assert shell_out.MAX_CHILD_NOTICE_LINES >= 20
