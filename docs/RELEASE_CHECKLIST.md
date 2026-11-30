@@ -50,8 +50,8 @@ the answer to each question.
 
 ### Grading fixes
 
-A fix that changes the grade of a snapshot that graded before can stay in the
-patch tier only when all of these hold:
+A fix that changes the grade of a snapshot that graded before stays out of the
+full tier only when all of these hold:
 
 - The fix makes a rule work as its published description and the docs already
   say. It corrects incorrect grading logic, as CONTRIBUTING.md names a bug fix.
@@ -60,29 +60,51 @@ patch tier only when all of these hold:
   that some grades of snapshots that graded before change, and that the
   `--fail-below` result can change.
 
-Otherwise the change is in the full tier. A grade change is never silent.
+Otherwise the change is in the full tier. A grade change is never silent. When
+a fix meets these conditions, the other questions of the tier test still decide
+between the patch tier and the minor tier, e.g., a fix that touches a
+security-relevant path is in the minor tier.
 
 ### Security-relevant paths
 
 A change to one of these paths needs the owner's security review of that diff,
-and the record says so. The paths follow the human security review of the full
-tier:
+and the record says so. A path that ends with `/` covers every file below it,
+including a new file. The list follows the human security review of the full
+tier. It was built from searches of the code, and a test in
+`tests/test_release_documentation.py` repeats those searches and fails when a
+file that they find is not covered.
 
-- code that starts a child process or builds its arguments or environment:
-  `src/sdr_grader/input/shell_out.py`
-- code that bounds untrusted input or keeps paths safe:
-  `src/sdr_grader/core/structure_limits.py`, `src/sdr_grader/input/json_io.py`,
-  `src/sdr_grader/input/loader.py` and `src/sdr_grader/cli/output.py`
-- code that escapes HTML or marks it as safe: `src/sdr_grader/render/` and its
-  templates
-- plugin authority: `skills/` and `.claude-plugin/`
-- the sanitizer for private data: `scripts/sanitize_sdr.py`
-- a workflow, a local action or a permission: `.github/workflows/`,
-  `.github/actions/` and `.github/scripts/`
-- a runtime dependency: `dependencies` in `pyproject.toml`, or the locked
-  version of a runtime dependency in `uv.lock`
+- Code that starts a child process or builds its arguments or environment:
+  `src/sdr_grader/input/`, which holds `shell_out.py`.
+- Code that reads untrusted input or bounds it:
+  - snapshots and their embedded JSON: `src/sdr_grader/input/`,
+    `src/sdr_grader/adapters/`, `src/sdr_grader/core/structure_limits.py` and
+    `src/sdr_grader/rules/checks/_helpers.py`
+  - rubric packs and suppression files from `--rubric` and `--suppress-config`:
+    `src/sdr_grader/rules/yaml_io.py`, `src/sdr_grader/rules/rubric.py`,
+    `src/sdr_grader/rules/params.py` and `src/sdr_grader/rules/suppression.py`
+  - `--extra-input`, `--distribution-data` and snapshot folders for trends:
+    `src/sdr_grader/cli/`, `src/sdr_grader/render/` and `src/sdr_grader/trend/`
+- Code that builds an output path from user input or writes a report:
+  `src/sdr_grader/cli/`.
+- Code that escapes HTML, marks it as safe with `Markup`, sets `autoescape`, or
+  holds a Content-Security-Policy: `src/sdr_grader/render/` and its templates,
+  `src/sdr_grader/trend/` and its templates, `src/sdr_grader/core/grader.py`,
+  `src/sdr_grader/rules/checks/naming.py` and
+  `src/sdr_grader/rules/checks/schema_hygiene.py`.
+- Plugin authority: `skills/` and `.claude-plugin/`.
+- Every repository script, including the sanitizer for private data, the
+  calibration and corpus scripts, and the release and security scripts that
+  the workflows run: `scripts/`.
+- Workflows, local actions, their scripts, Dependabot and the review rules:
+  `.github/`.
+- The hash-locked tooling that the workflows install: `requirements/`.
+- Dependencies that a workflow or a user installs: the `dependencies` list,
+  the `[dependency-groups]` table and the `[build-system]` table in
+  `pyproject.toml`, and every locked package in `uv.lock` except the entry of
+  `sdr-grader` itself.
 
-The packaging is `pyproject.toml` outside its dependencies and the package data
+The packaging is `pyproject.toml` outside those tables and the package data
 that the wheel and sdist carry.
 
 ### What each tier needs
