@@ -5,8 +5,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.8.0 — 2026-11-29
 
-Prepared November 29, 2026. Not yet published; see the
-[readiness record](docs/releases/1.8.0-readiness.md).
+Published November 29, 2026 as a scoped public preview. Announcement remains on
+HOLD; see the [release record](docs/releases/1.8.0-readiness.md).
 
 This minor release adds the `--profile` option to the `--dataview` and `--rsid`
 modes. With it, sdr-grader meets the parts of the Adobe credentials standard,
