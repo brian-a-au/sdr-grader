@@ -40,13 +40,40 @@ you are not sure of an answer, treat it as yes.
    ignore, e.g., a new option or a new output field? Does it touch a
    [security-relevant path](#security-relevant-paths) or the packaging? If any
    answer is yes, the release is in the **minor tier**. A fix that touches one
-   of these paths is in the minor tier, not the patch tier.
+   of these paths is in the minor tier, not the patch tier. The
+   [release commit](#the-release-commit) alone does not count here.
 3. Otherwise the release is in the **patch tier**. A patch is a fix, a docs
    change, or an addition that breaks nothing.
 
 The tier is not set by the version number. A release numbered as a patch that
 meets a full-tier condition is in the full tier. The record names the tier and
 the answer to each question.
+
+### The release commit
+
+The release commit sets the version of the release. On its own it sets off no
+trigger of the minor tier, and it does not make a path in
+[Security-relevant paths](#security-relevant-paths) count for question 2 of
+the tier test. This rule is the only exemption. The trigger lists and the path
+list stay as they are. The release commit changes these files, and only in
+these ways:
+
+- the version in `src/sdr_grader/__init__.py`, `.claude-plugin/plugin.json`
+  and `.claude-plugin/marketplace.json`
+- the version links `Documentation` and `Source` under `[project.urls]` in
+  `pyproject.toml`
+- `tool_version` in `known-differences.json`
+- the pinned version links and the version statements in `README.md`,
+  `skills/sdr-grader/README.md`, `skills/sdr-grader/SKILL.md` and the files
+  under `docs/`, e.g., "This guide targets grader X.Y.Z"
+- the regenerated files under `examples/`, when only the version footer changes
+- the version strings in the tests under `tests/`
+- the heading of the release in `CHANGELOG.md`, which takes the entries of the
+  unreleased heading
+
+A change to one of these files that is more than the version sets off its
+trigger as before, e.g., a new line in `pyproject.toml`, an example whose
+grade or findings change, or a changed sentence in a skill file.
 
 ### Grading fixes
 
@@ -218,7 +245,8 @@ decision and no sign-off by several roles.
 
 A minor release needs the patch items and each check below whose trigger
 applies. The record says which triggers applied, and it gives the evidence for
-each check that ran.
+each check that ran. The [release commit](#the-release-commit) alone sets off
+no trigger.
 
 ### Minor record template
 
