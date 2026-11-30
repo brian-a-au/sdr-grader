@@ -114,7 +114,8 @@ Changes that can affect generated output also need the
 [regeneration sequence](#regenerating-fixtures-and-examples) and a drift check.
 Packaging changes need the build and artifact checks documented in the
 [release checklist](docs/RELEASE_CHECKLIST.md) and the public-package job in
-[CI](.github/workflows/test.yml).
+[CI](.github/workflows/test.yml). The checklist sorts each release into a
+patch, minor or full tier, and each tier lists what the release needs.
 
 ## Dependency maintenance
 

@@ -12,7 +12,8 @@ Historical statements that beta rounds occurred are not an acceptance record.
 The documented 108 compatibility snapshots (100 CJA, 8 AA) are not counts of
 independent beta participants, organizations, or calibration-admitted entries.
 This document defines the aggregate evidence to collect; its existence does
-not satisfy the [release checklist](RELEASE_CHECKLIST.md).
+not satisfy the [release checklist](RELEASE_CHECKLIST.md). Beta evidence is a
+requirement of the full release tier. A patch or minor release needs none.
 
 ## Before the round
 
@@ -39,7 +40,7 @@ No minimum participant count or accuracy claim has been approved. Record actual
 independent participation and its limits rather than inventing a target after
 the results are known.
 
-For a new release, obtain source/tag-preparation authorization and use the
+For a new full-tier release, obtain source/tag-preparation authorization and use the
 protected tag workflow to build and retain the immutable wheel/sdist before
 running candidate-specific beta attempts. Keep the protected `pypi` approval
 pending; local pretag builds are engineering checks, not the approved pair. Install those exact artifacts for the

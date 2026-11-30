@@ -11,6 +11,7 @@ from dataclasses import fields, replace
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+import pytest
 import yaml
 
 from fixtures.demo_report import build_demo_report
@@ -712,3 +713,488 @@ def test_published_patch_records_are_not_marked_unpublished() -> None:
     assert "scoped public preview" in section
     beta = (REPO_ROOT / "docs/BETA_VALIDATION.md").read_text(encoding="utf-8")
     assert "The latest published release is [1.8.0](releases/1.8.0-readiness.md)" in beta
+
+
+# ---------------------------------------------------------------------------
+# Release tiers
+# ---------------------------------------------------------------------------
+
+CHECKLIST_PATH = REPO_ROOT / "docs" / "RELEASE_CHECKLIST.md"
+TIER_SECTIONS = ("## Patch tier", "## Minor tier", "## Full tier")
+EVERY_TIER = "Yes"
+# Each row of the tier table, and the kind of answer in the patch, minor and
+# full columns. "yes" means a cell that starts with "Yes", "no" a cell that
+# starts with "No", "when" a cell that starts with "When" (a minor trigger),
+# and "any" a cell that is not empty and does not start with "No".
+TIER_TABLE = {
+    "Tier and tier test answers in the record": ("yes", "yes", "yes"),
+    "Automated gates of `release.yml` pass, including `Require complete release verification`": (
+        "yes",
+        "yes",
+        "yes",
+    ),
+    "Changelog, version files and lock agree (`check_version_sync.py --tag`, `uv lock --check`)": (
+        "yes",
+        "yes",
+        "yes",
+    ),
+    "Installed smoke checks of the built artifacts that the workflow runs": ("yes", "yes", "yes"),
+    "PyPI and GitHub release digests match after publication": ("yes", "yes", "yes"),
+    "Owner's go before the protected `pypi` approval": ("yes", "yes", "yes"),
+    "Actors named for the tag and each protected approval": ("yes", "yes", "yes"),
+    "Recovery procedure for a failed release run": ("yes", "yes", "yes"),
+    "Rules set aside named with the reason": ("yes", "yes", "yes"),
+    "Grade changes named in the record and the changelog": ("yes", "yes", "yes"),
+    "Release record": ("any", "any", "any"),
+    "Record finished": ("any", "any", "any"),
+    "Run URLs of the stable required checks": ("no", "no", "yes"),
+    "Fresh generator snapshots": ("no", "when", "yes"),
+    "Private compatibility-cohort attestation": ("no", "when", "yes"),
+    "Sibling `sdr-visualizer` parity and color-pack comparator": ("no", "when", "yes"),
+    "Owner's live check with a real generator": ("no", "when", "yes"),
+    "Strict plugin and clean local marketplace smoke": ("no", "when", "yes"),
+    "Remote Claude marketplace install after publication": ("no", "when", "yes"),
+    "GitHub Pages shows the tag and the six synthetic examples": ("no", "when", "yes"),
+    "Calibration-cohort attestation": ("no", "no", "yes"),
+    "Candidate-bound run of `scripts/calibrate_thresholds.py` on the admitted cohort": (
+        "no",
+        "no",
+        "when",
+    ),
+    "Owner's security review of the diff": ("no", "when", "yes"),
+    "Beta validation and exit decision": ("no", "no", "yes"),
+    "Source/tag-preparation authorization": ("no", "no", "yes"),
+    "Immutable candidate verification record": ("no", "when", "yes"),
+    "Fresh evidence about hosted controls": ("no", "no", "yes"),
+    "History and namespace scan": ("no", "no", "yes"),
+    "Human security review": ("no", "no", "yes"),
+    "Publication approval with 24-hour expiry": ("no", "no", "yes"),
+    "48-hour soak": ("no", "no", "yes"),
+    "Post-48h private security clearance": ("no", "no", "yes"),
+    "Final readiness audit": ("no", "no", "yes"),
+    "Announcement decision": ("any", "any", "any"),
+}
+# The sections of the full rules. Each stays in the full tier.
+FULL_TIER_SECTIONS = (
+    "### Claim and evidence scope",
+    "### Candidate identity",
+    "### Required checks",
+    "### Artifact evidence",
+    "#### Source/tag-preparation authorization",
+    "#### Immutable candidate verification",
+    "### Hosted controls",
+    "### History and namespace scan",
+    "### Publication approval",
+    "### Announcement approval",
+)
+# Every checkbox item of the release checklist before the tiers existed. The
+# full tier must keep each one.
+FULL_TIER_ITEMS = (
+    "Version: `________`",
+    "Candidate commit SHA (40 characters): `________`",
+    "Annotated tag to create only after source/tag-preparation authorization: `v________`",
+    "Package/plugin/marketplace version: `________`",
+    "Bundled pack version: `________`",
+    "JSON schema version: `________`",
+    "Announcement scope and proposed copy: `________`",
+    "Evidence revision and durable evidence location: `________`",
+    "Verified environment/workflow matrix: `________`",
+    "Candidate is the reviewed `main` commit and the working tree is clean.",
+    "`python3 scripts/check_version_sync.py --tag v<version>` passes.",
+    "No code, workflow, manifest, pack, generated example, or hosted control changed after the final evidence run.",
+    "`Lint`: `________`",
+    "`Tests / Python 3.11`: `________`",
+    "`Tests / Python 3.12`: `________`",
+    "`Tests / Python 3.13`: `________`",
+    "`Tests / Python 3.14`: `________`",
+    "`Examples drift`: `________`",
+    "`Version identity`: `________`",
+    "`Dependency review`: `________`",
+    "`CodeQL / Python`: `________`",
+    "`Public README and installed wheel`: `________`",
+    "`actionlint`: `________`",
+    "`lockfile`: `________`",
+    "`dependabot-policy`: `________`",
+    "Cross-repository color-pack contract comparator against the exact grader and visualizer candidate commits, including mirrored text/non-text contrast-pair gates: `________`",
+    "Linked green sibling `sdr-visualizer` PR or commit from the same release cycle (URL and SHA): `________`",
+    "Strict plugin and clean local marketplace smoke: `________`",
+    "Private compatibility-cohort attestation and entry count: `________`",
+    "Calibration-cohort attestation and admitted entry count: `________`",
+    "Aggregate beta validation and exit decision (see `BETA_VALIDATION.md`): `________`",
+    "Reviewed source SHA, version, and source-check run URLs: `________`",
+    "Authorizer and authorization timestamp: `________`",
+    "Authorization permits the annotated tag, candidate build, validation, attestations, and immutable GitHub draft only; publication remains held.",
+    "The owner keeps the protected `pypi` environment approval pending until the exact retained pair satisfies all applicable publication gates.",
+    "Tag workflow run URL, attempt, source SHA, and retained artifact IDs: `________`",
+    "Command in that run was exactly `uv build --no-sources --clear --no-create-gitignore`; the log says the wheel was built from the source distribution.",
+    "Exactly one wheel and one sdist were produced.",
+    "`scripts/verify_release_artifacts.py` passed and its JSON evidence is attached to the draft release.",
+    "Wheel SHA-256: `________`",
+    "Sdist SHA-256: `________`",
+    "Wheel inventory tree SHA-256: `________`",
+    "Sdist inventory tree SHA-256: `________`",
+    "Wheel and sdist installed outside the checkout on Python 3.11 and 3.12; retain actual interpreter version, executable identity, OS, and installer version for each environment, not just the requested matrix.",
+    "Installed `sdr-grader --version`, CJA HTML+JSON, AA HTML+JSON, bundled packs/templates/CSS/data, and packaged Claude resources passed.",
+    "Wheel and sdist produced byte-identical CJA/AA HTML+JSON outputs.",
+    "GitHub attestation subject digests, issuer, repository, workflow, and candidate SHA match the evidence: `________`",
+    "Beta protocol and coverage were approved prospectively; independent beta used this exact retained pair and has a signed exit in `BETA_VALIDATION.md`.",
+    "Repository description, homepage, and topics are correct.",
+    "Private vulnerability reporting is enabled and a non-admin view exposes the Security policy/reporting route.",
+    "Secret scanning and push protection are enabled.",
+    "Dependency graph, Dependabot alerts, and security updates are enabled; no high/critical item is unresolved.",
+    "A `main` ruleset requires pull requests, conversation resolution, and the stable checks above, prevents force pushes/deletion, and applies to administrators except for a narrow emergency bypass.",
+    "A tag ruleset protects `v*` creation/update/deletion and prevents tag reuse.",
+    "The `pypi` environment has the intended required reviewer and deployment-branch/tag policy. PyPI trusted publishing names this repository, `release.yml`, and environment exactly; no long-lived PyPI token exists.",
+    "The `github-release` environment has the intended required reviewer and tag policy.",
+    "CODEOWNERS review is required where intended.",
+    "Code of Conduct, enforcement route, Security policy, issue templates, and community profile are visible publicly.",
+    "The maintainer has recorded the ruleset/environment IDs and a second verified recovery path before enforcement.",
+    "Scan every reachable commit and tag, not only the working tree.",
+    "Inspect `git lfs ls-files --all`, if LFS is configured.",
+    "Inspect current and historical GitHub release assets and source archives.",
+    "Inspect wheel/sdist member inventories and the public package namespace for every published version.",
+    "Inspect plugin/marketplace archives and installed caches.",
+    "Record each scanner/tool version and immutable build identity: `________`",
+    "Resolve every high-confidence result. Each suppression names an owner, rationale, and expiry.",
+    "Rotate a suspected live credential before history cleanup or disclosure investigation.",
+    "Human security review covers HTML execution, sanitization, diagnostics, plugin authority, artifact inventory/provenance, and private-corpus handling: `________`",
+    "Approver: `________`",
+    "Approval timestamp: `________`",
+    "Candidate SHA: `________`",
+    "Gate/evidence revision: `________`",
+    "Artifact digests: `________`",
+    "Approve the protected publication stages of that same tag workflow to publish the exact approved bytes; do not rebuild or substitute a local pair.",
+    "PyPI bytes, GitHub release bytes, attestations, and clean Python 3.11/3.12 installs match the candidate.",
+    "Remote Claude marketplace install and summary/findings/show/compare operations pass.",
+    "GitHub Pages shows this published tag and all six synthetic examples generated from it; check the landing page and report links after deploy.",
+    "Release commit, annotated tag object, and artifact digests: `________`",
+    "Frozen monitor revision and candidate configuration digest: `________`",
+    "Start checkpoint: `________`",
+    "`+4h` checkpoint: `________`",
+    "`+24h` checkpoint: `________`",
+    "`+48h` checkpoint: `________`",
+    "No observation gap exceeded four hours; measured maximum: `________`",
+    "Complete timeline URL, SHA-256, and durable retained copy: `________`",
+    "Post-48h owner-only private security clearance (at most two hours old): `________`",
+    "Inbound reports were triaged with severity and recovery class.",
+    "Final readiness audit path: `________`",
+    "Exact permitted claims and announcement scope: `________`",
+    "Announcement approver, timestamp, candidate SHA, and evidence revision: `________`",
+)
+
+
+def _checklist() -> str:
+    return CHECKLIST_PATH.read_text(encoding="utf-8")
+
+
+def _section(document: str, heading: str) -> str:
+    """Return the text under ``heading`` up to the next heading of the same or a higher level.
+
+    Lines inside fenced code blocks are not headings.
+    """
+    level = len(heading) - len(heading.lstrip("#"))
+    assert document.count(f"\n{heading}\n") == 1, heading
+    body = document.split(f"\n{heading}\n", 1)[1]
+    kept: list[str] = []
+    in_fence = False
+    for line in body.splitlines(keepends=True):
+        if line.startswith("```"):
+            in_fence = not in_fence
+        elif not in_fence and re.match(rf"#{{1,{level}}} ", line):
+            break
+        kept.append(line)
+    return "".join(kept)
+
+
+def _checkbox_items(text: str) -> list[str]:
+    return [
+        " ".join(item.split())
+        for item in re.findall(r"^- \[ \] (.*(?:\n      .*)*)", text, re.MULTILINE)
+    ]
+
+
+def _cell_kind(cell: str) -> str:
+    for kind, prefix in (("yes", "Yes"), ("no", "No"), ("when", "When")):
+        if cell.startswith(prefix):
+            return kind
+    return "other"
+
+
+def test_release_checklist_has_three_tiers_a_tier_test_and_shared_rules() -> None:
+    checklist = _checklist()
+    tiers = _section(checklist, "## Release tiers")
+    for heading in (
+        "### Tier test",
+        "### Grading fixes",
+        "### Security-relevant paths",
+        "### What each tier needs",
+        "### Rules for every tier",
+    ):
+        assert f"\n{heading}\n" in tiers
+    positions = [checklist.index(f"\n{heading}\n") for heading in TIER_SECTIONS]
+    assert positions == sorted(positions)
+    assert checklist.index("\n## Full tier\n") < checklist.index("\n## Recovery procedure\n")
+
+    tier_test = _section(checklist, "### Tier test")
+    assert re.findall(r"\*\*(full|minor|patch) tier\*\*", tier_test) == ["full", "minor", "patch"]
+    assert "treat it as yes" in tier_test
+    flat_test = " ".join(tier_test.split())
+    assert "The tier is not set by the version number." in flat_test
+    assert "loosen a published contract" in flat_test
+    # A change that can alter a grade or the --fail-below result is not a
+    # feature that users can ignore. CONTRIBUTING.md gates it on calibration.
+    assert "the grade or the `--fail-below` result of a snapshot that graded before" in flat_test
+    assert (
+        "A change to a threshold, severity or weight of an existing rule in a bundled "
+        "pack is in the full tier. So is a new rule in a bundled pack." in flat_test
+    )
+    assert "`scripts/calibrate_thresholds.py`" in flat_test
+    assert (
+        "A fix that touches one of these paths is in the minor tier, not the patch tier."
+        in flat_test
+    )
+
+    fixes = " ".join(_section(checklist, "### Grading fixes").split())
+    assert "changes no threshold, severity, weight, rule set or pack version" in fixes
+    assert "The record and the changelog name each rule whose results change." in fixes
+    assert "A grade change is never silent." in fixes
+
+    assert (
+        "the other questions of the tier test still decide between the patch tier and the minor tier"
+        in fixes
+    )
+    assert "stays out of the full tier only when all of these hold" in fixes
+
+
+# The searches that make a file security-relevant. Each pattern names one
+# reason from the section "Security-relevant paths" of the release checklist.
+SECURITY_SEARCHES = {
+    "starts a child process": r"\bsubprocess\b|\bPopen\b|os\.system\(|os\.exec|os\.spawn",
+    "marks HTML as safe or sets its policy": (
+        r"\bMarkup\b|markupsafe|\|\s*safe\b|autoescape|Content-Security-Policy"
+    ),
+    "reads input": (
+        r"json\.loads?\(|yaml\.(?:safe_)?load|SafeLoader|tomllib\.load|\.read_text\(|"
+        r"\.read_bytes\(|\.open\(|\bopen\(|sys\.stdin"
+    ),
+    "bounds untrusted input": (
+        r"structure_limits|unique_object|DuplicateJSONKey|yaml_io|\bMAX_[A-Z_]+\s*="
+    ),
+    "writes a file or builds an output path": (
+        r"os\.replace\(|\.write_text\(|\.write_bytes\(|os\.open\(|\.mkdir\(|tempfile"
+    ),
+    "removes or masks private data": r"(?i)redact|sanitiz|scrub|anonymi",
+}
+SEARCHED_ROOTS = ("src", "skills", "scripts", ".github", ".claude-plugin", "requirements")
+# A file that a search finds but that is not security-relevant goes here, with
+# the reason. Settle a new hit either by covering its path in the checklist
+# section or by adding it here with a reason that a reviewer can check.
+NOT_SECURITY_RELEVANT: dict[str, str] = {}
+# Paths that a workflow names but that are not security-relevant, with the reason.
+WORKFLOW_PATHS_NOT_SECURITY_RELEVANT = {
+    "tests/": "Test files and synthetic fixtures. CI runs them with read-only tokens, and they do not ship.",
+    "src/sdr_grader": "The coverage target of pytest. The security-relevant files under it are listed one by one.",
+}
+
+
+def _security_paths() -> list[str]:
+    section = _section(_checklist(), "### Security-relevant paths")
+    tokens = re.findall(r"`([^`]+)`", section)
+    # A path in the section is a token with a slash that names a repository
+    # file or folder, or one of the two root files. The section also names "/"
+    # and the test file itself, which are not entries of the list.
+    return [
+        token
+        for token in tokens
+        if ("/" in token and not token.startswith(("/", "tests/")))
+        or token in {"pyproject.toml", "uv.lock"}
+    ]
+
+
+def _covered(path: str, covered: list[str]) -> bool:
+    return any(
+        path == entry or (entry.endswith("/") and path.startswith(entry)) for entry in covered
+    )
+
+
+def test_security_paths_exist() -> None:
+    paths = _security_paths()
+    assert paths
+    for path in paths:
+        assert (REPO_ROOT / path).exists(), path
+    for path in (
+        "src/sdr_grader/input/",
+        "src/sdr_grader/trend/",
+        "src/sdr_grader/rules/yaml_io.py",
+        ".github/",
+        "scripts/",
+        "requirements/",
+        "pyproject.toml",
+        "uv.lock",
+    ):
+        assert path in paths, path
+
+
+def test_every_file_that_a_security_search_finds_is_a_security_path() -> None:
+    covered = _security_paths()
+    tracked = subprocess.check_output(
+        ["git", "ls-files", *SEARCHED_ROOTS], cwd=REPO_ROOT, text=True
+    ).splitlines()
+    uncovered: dict[str, list[str]] = {}
+    for path in tracked:
+        file = REPO_ROOT / path
+        if not file.is_file():
+            continue
+        text = file.read_text(encoding="utf-8", errors="replace")
+        reasons = [name for name, pattern in SECURITY_SEARCHES.items() if re.search(pattern, text)]
+        if reasons and not _covered(path, covered) and path not in NOT_SECURITY_RELEVANT:
+            uncovered[path] = reasons
+    assert uncovered == {}
+
+
+def test_every_file_that_a_workflow_runs_or_installs_from_is_a_security_path() -> None:
+    covered = _security_paths()
+    workflow_files = [
+        path
+        for path in subprocess.check_output(
+            ["git", "ls-files", ".github/workflows", ".github/actions", ".github/actionlint"],
+            cwd=REPO_ROOT,
+            text=True,
+        ).splitlines()
+    ]
+    named: set[str] = set()
+    for path in workflow_files:
+        text = (REPO_ROOT / path).read_text(encoding="utf-8")
+        named.update(
+            re.findall(
+                r"(?<![\w./-])\.?/?((?:scripts|requirements|skills|src|tests|\.github|\.claude-plugin)"
+                r"/[A-Za-z0-9_./-]*[A-Za-z0-9_])",
+                text,
+            )
+        )
+        if re.search(r"\buv (?:sync|run|lock|build)\b", text):
+            named.update({"uv.lock", "pyproject.toml"})
+    assert "requirements/release-validation.txt" in named
+    assert "scripts/verify_release_artifacts.py" in named
+    uncovered = sorted(
+        name
+        for name in named
+        if not _covered(name, covered)
+        and not any(name.startswith(prefix) for prefix in WORKFLOW_PATHS_NOT_SECURITY_RELEVANT)
+    )
+    assert uncovered == []
+
+
+def test_release_tier_table_is_complete() -> None:
+    rows = _markdown_table(_checklist(), "### What each tier needs")
+    assert list(rows[0]) == ["Requirement", "Patch", "Minor", "Full"]
+    by_requirement = {row["Requirement"]: row for row in rows}
+    assert len(by_requirement) == len(rows)
+    assert set(by_requirement) == set(TIER_TABLE)
+    for requirement, kinds in TIER_TABLE.items():
+        row = by_requirement[requirement]
+        for column, kind in zip(("Patch", "Minor", "Full"), kinds, strict=True):
+            cell = row[column]
+            assert cell, (requirement, column)
+            if kind == "any":
+                assert not cell.startswith("No"), (requirement, column)
+            else:
+                assert _cell_kind(cell) == kind, (requirement, column, cell)
+        # The full tier holds every requirement.
+        assert not row["Full"].startswith("No"), requirement
+
+
+def test_each_release_tier_names_its_record_template() -> None:
+    checklist = _checklist()
+    row = {
+        item["Requirement"]: item for item in _markdown_table(checklist, "### What each tier needs")
+    }["Release record"]
+    for heading, column in zip(TIER_SECTIONS, ("Patch", "Minor", "Full"), strict=True):
+        tier = heading.removeprefix("## ").removesuffix(" tier")
+        assert row[column] == f"{tier} record template"
+        assert f"\n### {tier} record template\n" in _section(checklist, heading)
+
+    patch = _section(checklist, "### Patch record template")
+    template = re.search(r"```markdown\n(.*?)\n```", patch, re.DOTALL)
+    assert template
+    fields = [
+        line.split(":", 1)[0] for line in template.group(1).splitlines() if line.startswith("- ")
+    ]
+    assert fields == [
+        "- Tier",
+        "- Version and tag",
+        "- Commit",
+        "- Release workflow run",
+        "- Reruns",
+        "- Changelog, version files and lock",
+        "- Digest check",
+        "- Owner's go",
+        "- Actors",
+        "- Grade changes",
+        "- Rules set aside",
+    ]
+    lines = {line.split(":", 1)[0]: line for line in template.group(1).splitlines()}
+    assert "who started it" in lines["- Reruns"]
+    assert "reruns started by <who>" in lines["- Actors"]
+
+    minor = _section(checklist, "### Minor record template")
+    trigger_rows = _markdown_table(minor, "and add this table:")
+    triggered_checks = " ".join(trigger["Check and evidence"] for trigger in trigger_rows)
+    for requirement, kinds in TIER_TABLE.items():
+        if kinds[1] == "when":
+            assert requirement.lower() in triggered_checks.lower(), requirement
+    assert all(trigger["Applied?"] == "yes or no" for trigger in trigger_rows)
+
+    full = _section(checklist, "### Full record template")
+    assert "Copy every checkbox item of the full tier" in full
+
+
+def test_full_tier_keeps_every_section_of_the_full_rules() -> None:
+    full = _section(_checklist(), "## Full tier")
+    assert any(
+        item.startswith("Candidate-bound run of `scripts/calibrate_thresholds.py`")
+        for item in _checkbox_items(full)
+    )
+    for heading in FULL_TIER_SECTIONS:
+        assert f"\n{heading}\n" in full, heading
+
+
+@pytest.mark.parametrize("item", FULL_TIER_ITEMS)
+def test_full_tier_keeps_each_requirement_of_the_full_rules(item: str) -> None:
+    assert item in _checkbox_items(_section(_checklist(), "## Full tier"))
+
+
+def test_rules_for_every_release_tier_stay_in_force() -> None:
+    checklist = _checklist()
+    rules = _section(checklist, "### Rules for every tier")
+    names = re.findall(r"^- \*\*([^*]+)\.\*\*", rules, re.MULTILINE)
+    assert names == [
+        "Automated gates",
+        "Hosted controls",
+        "One person",
+        "Actors",
+        "Rules set aside",
+        "Contracts",
+        "Recovery",
+        "Timing",
+        "Announcement",
+    ]
+    flat = " ".join(rules.split())
+    assert "No tier turns off or loosens a control." in flat
+    assert "Nothing is set aside without a word." in flat
+    assert "It does not also say that the owner did that step." in flat
+    assert "An announcement is a separate decision in every tier." in flat
+    assert "broader grading claim needs the full tier, whatever the version number" in flat
+    assert "publication is not announcement approval" in " ".join(checklist.split()[:120])
+
+    recovery = " ".join(_section(checklist, "## Recovery procedure").split())
+    assert recovery.startswith("This procedure holds in every tier.")
+    table = _markdown_table(checklist, "## Recovery procedure")
+    assert len(table) == 6
+
+
+def test_soak_and_beta_docs_name_the_full_tier() -> None:
+    soak = " ".join((REPO_ROOT / "docs" / "RELEASE_SOAK.md").read_text(encoding="utf-8").split())
+    beta = " ".join((REPO_ROOT / "docs" / "BETA_VALIDATION.md").read_text(encoding="utf-8").split())
+    assert "The 48-hour soak is a requirement of the full release tier only." in soak
+    assert "Beta evidence is a requirement of the full release tier." in beta
