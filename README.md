@@ -222,8 +222,12 @@ hyphens only. It starts with a letter or a digit, and it is 64 characters or
 fewer. `--profile` is an error without `--dataview` or `--rsid`, and an invalid
 name is an error before the generator starts.
 
-sdr-grader hides the generator's error output. When the generator fails, the
-error names the command that tests a profile, e.g.,
+sdr-grader hides the generator's error output, except its notice lines. A
+notice line says that a later release of the generator will use a different
+credential, e.g., `Notice [partial_source_skipped]: ...` from `cja_auto_sdr` or
+`notice: ...` from `aa_auto_sdr`. sdr-grader prints each such line once on its
+own stderr, when the generator succeeds and when it fails. When the generator
+fails, the error names the command that tests a profile, e.g.,
 `cja_auto_sdr --profile-test client-a`. Run that command to see whether the
 credential works.
 
