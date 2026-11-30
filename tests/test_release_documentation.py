@@ -744,6 +744,7 @@ TIER_TABLE = {
     "Actors named for the tag and each protected approval": ("yes", "yes", "yes"),
     "Recovery procedure for a failed release run": ("yes", "yes", "yes"),
     "Rules set aside named with the reason": ("yes", "yes", "yes"),
+    "Grade changes named in the record and the changelog": ("yes", "yes", "yes"),
     "Release record": ("any", "any", "any"),
     "Record finished": ("any", "any", "any"),
     "Run URLs of the stable required checks": ("no", "no", "yes"),
@@ -755,9 +756,15 @@ TIER_TABLE = {
     "Remote Claude marketplace install after publication": ("no", "when", "yes"),
     "GitHub Pages shows the tag and the six synthetic examples": ("no", "when", "yes"),
     "Calibration-cohort attestation": ("no", "no", "yes"),
+    "Candidate-bound run of `scripts/calibrate_thresholds.py` on the admitted cohort": (
+        "no",
+        "no",
+        "when",
+    ),
+    "Owner's security review of the diff": ("no", "when", "yes"),
     "Beta validation and exit decision": ("no", "no", "yes"),
     "Source/tag-preparation authorization": ("no", "no", "yes"),
-    "Immutable candidate verification record": ("no", "no", "yes"),
+    "Immutable candidate verification record": ("no", "when", "yes"),
     "Fresh evidence about hosted controls": ("no", "no", "yes"),
     "History and namespace scan": ("no", "no", "yes"),
     "Human security review": ("no", "no", "yes"),
@@ -916,7 +923,13 @@ def _cell_kind(cell: str) -> str:
 def test_release_checklist_has_three_tiers_a_tier_test_and_shared_rules() -> None:
     checklist = _checklist()
     tiers = _section(checklist, "## Release tiers")
-    for heading in ("### Tier test", "### What each tier needs", "### Rules for every tier"):
+    for heading in (
+        "### Tier test",
+        "### Grading fixes",
+        "### Security-relevant paths",
+        "### What each tier needs",
+        "### Rules for every tier",
+    ):
         assert f"\n{heading}\n" in tiers
     positions = [checklist.index(f"\n{heading}\n") for heading in TIER_SECTIONS]
     assert positions == sorted(positions)
@@ -925,8 +938,38 @@ def test_release_checklist_has_three_tiers_a_tier_test_and_shared_rules() -> Non
     tier_test = _section(checklist, "### Tier test")
     assert re.findall(r"\*\*(full|minor|patch) tier\*\*", tier_test) == ["full", "minor", "patch"]
     assert "treat it as yes" in tier_test
-    assert "version number does not set the tier" in tier_test
-    assert "loosen a published contract" in " ".join(tier_test.split())
+    flat_test = " ".join(tier_test.split())
+    assert "The tier is not set by the version number." in flat_test
+    assert "loosen a published contract" in flat_test
+    # A change that can alter a grade or the --fail-below result is not a
+    # feature that users can ignore. CONTRIBUTING.md gates it on calibration.
+    assert "the grade or the `--fail-below` result of a snapshot that graded before" in flat_test
+    assert (
+        "A change to a threshold, severity or weight of an existing rule in a bundled "
+        "pack is in the full tier. So is a new rule in a bundled pack." in flat_test
+    )
+    assert "`scripts/calibrate_thresholds.py`" in flat_test
+    assert (
+        "A fix that touches one of these paths is in the minor tier, not the patch tier."
+        in flat_test
+    )
+
+    fixes = " ".join(_section(checklist, "### Grading fixes").split())
+    assert "changes no threshold, severity, weight, rule set or pack version" in fixes
+    assert "The record and the changelog name each rule whose results change." in fixes
+    assert "A grade change is never silent." in fixes
+
+    paths = _section(checklist, "### Security-relevant paths")
+    for path in (
+        "src/sdr_grader/input/shell_out.py",
+        "src/sdr_grader/core/structure_limits.py",
+        "src/sdr_grader/cli/output.py",
+        "src/sdr_grader/render/",
+        ".github/workflows/",
+        "`dependencies` in `pyproject.toml`",
+    ):
+        assert path in paths, path
+        assert (REPO_ROOT / path.strip("`").split("`")[0]).exists() or "dependencies" in path
 
 
 def test_release_tier_table_is_complete() -> None:
@@ -974,8 +1017,12 @@ def test_each_release_tier_names_its_record_template() -> None:
         "- Digest check",
         "- Owner's go",
         "- Actors",
+        "- Grade changes",
         "- Rules set aside",
     ]
+    lines = {line.split(":", 1)[0]: line for line in template.group(1).splitlines()}
+    assert "who started it" in lines["- Reruns"]
+    assert "reruns started by <who>" in lines["- Actors"]
 
     minor = _section(checklist, "### Minor record template")
     trigger_rows = _markdown_table(minor, "and add this table:")
@@ -991,6 +1038,10 @@ def test_each_release_tier_names_its_record_template() -> None:
 
 def test_full_tier_keeps_every_section_of_the_full_rules() -> None:
     full = _section(_checklist(), "## Full tier")
+    assert any(
+        item.startswith("Candidate-bound run of `scripts/calibrate_thresholds.py`")
+        for item in _checkbox_items(full)
+    )
     for heading in FULL_TIER_SECTIONS:
         assert f"\n{heading}\n" in full, heading
 
