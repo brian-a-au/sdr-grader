@@ -3,44 +3,61 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.8.1 — 2026-11-30
+
+This release shows the notice lines of `cja_auto_sdr` and `aa_auto_sdr` in the
+`--dataview` and `--rsid` modes. The grading code is unchanged. The bundled
+`strict`, `pragmatic` and `aa-admin` packs are unchanged, and the report schema
+is unchanged at 1. For the same snapshot, grades and report bytes are the same
+apart from the version footer. No exit code changes. sdr-grader still reads no
+Adobe credential, and the generator starts with the same arguments, environment
+and working folder as in 1.8.0, so the credential that it looks up is the same.
 
 ### Adobe credentials
 
-- In the `--dataview` and `--rsid` modes, sdr-grader now prints the notice
-  lines of `cja_auto_sdr` and `aa_auto_sdr` on its own stderr. A notice says
-  that a later release of the generator, e.g., `cja_auto_sdr` 3.15 or
+- (#192) In the `--dataview` and `--rsid` modes, sdr-grader now prints the
+  notice lines of `cja_auto_sdr` and `aa_auto_sdr` on its own stderr. A notice
+  says that a later release of the generator, e.g., `cja_auto_sdr` 3.15 or
   `aa_auto_sdr` 1.27.0, will use a different credential in your setup. Before,
   sdr-grader hid every line of the generator's stderr, so you got no warning.
   The lines pass when the generator succeeds and when it fails.
-- Only two forms of line pass. One starts with `Notice [code]: `, where the
-  code holds lower-case letters, digits and underscores, as `cja_auto_sdr`
+- (#192) Only two forms of line pass. One starts with `Notice [code]: `, where
+  the code holds lower-case letters, digits and underscores, as `cja_auto_sdr`
   prints it. The other starts with `notice: `, as `aa_auto_sdr` prints it.
-  Every other line of the generator's stderr stays hidden, as before.
-- sdr-grader removes control characters and terminal escape sequences from
-  each notice line. It prints each distinct line once and cuts a line after
-  2000 characters. It prints at most 20 notice lines. When the generator
-  printed more, sdr-grader prints a line that starts with
-  `warning [shell-child-notices]` and says how many were not shown.
-- The line `warning [shell-child-diagnostics]: <tool> emitted diagnostics;
-  content suppressed` still follows a successful run that wrote to stderr.
-- The error after a failed generator now says `The error output of <tool> is
-  hidden, except its notice lines.` A script that compares the whole line
-  needs an update. The exit codes are unchanged.
-- `--profile ""` now gives the error `invalid profile name
+  `cja_auto_sdr` 3.14.0 and `aa_auto_sdr` 1.26.0 print their notices in these
+  forms. Every other line of the generator's stderr stays hidden, as before.
+- (#192) sdr-grader removes control characters and terminal escape sequences
+  from each notice line. It prints each distinct line once and cuts a line
+  after 2000 characters. It prints at most 20 notice lines. When the generator
+  printed more, sdr-grader prints a line that starts with `warning
+  [shell-child-notices]` and says how many were not shown.
+- (#192) The line `warning [shell-child-diagnostics]: <tool> emitted
+  diagnostics; content suppressed` still follows a successful run that wrote
+  to stderr.
+- (#192) The error after a failed generator now says `The error output of
+  <tool> is hidden, except its notice lines.` A script that compares the whole
+  line needs an update. The exit codes are unchanged.
+- (#192) `--profile ""` now gives the error `invalid profile name
   [invalid_profile_name]`, as any other invalid name does. Before, it gave
   `--profile requires a non-empty value` with no code. The exit status is 1,
   as before.
-- `docs/TROUBLESHOOTING.md` and the README now say which generator lines
-  sdr-grader shows.
+- (#192) `docs/TROUBLESHOOTING.md` and the README now say which generator
+  lines sdr-grader shows.
 
 ### Tests and repository files
 
 These files are not part of the published package.
 
-- The adapter test of the shared cases now fails when a rule that applies in
-  part, e.g., `L1.1`, gets a case that `known-differences.json` does not name.
-  Before, the test skipped such a case without a failure.
+- (#192) The adapter test of the shared cases now fails when a rule that
+  applies in part, e.g., `L1.1`, gets a case that `known-differences.json`
+  does not name. Before, the test skipped such a case without a failure.
+- (#193) `tests/standard_cases` holds a new copy of the shared cases of the
+  standard, from the standard's commit ba04324. Only `codes-v1.json` changed.
+  It has four new notice codes, and sdr-grader prints none of them itself.
+- (#194) `docs/RELEASE_CHECKLIST.md` sorts the release rules into patch, minor
+  and full tiers, with a tier test, a table of what each tier needs, and a
+  record template for each tier. The soak, the beta evidence and the final
+  audit belong to the full tier. Tests pin the tiers and the full-tier rules.
 
 ## 1.8.0 — 2026-11-29
 
