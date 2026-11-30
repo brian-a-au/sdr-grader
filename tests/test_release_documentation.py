@@ -959,17 +959,130 @@ def test_release_checklist_has_three_tiers_a_tier_test_and_shared_rules() -> Non
     assert "The record and the changelog name each rule whose results change." in fixes
     assert "A grade change is never silent." in fixes
 
-    paths = _section(checklist, "### Security-relevant paths")
+    assert (
+        "the other questions of the tier test still decide between the patch tier and the minor tier"
+        in fixes
+    )
+    assert "stays out of the full tier only when all of these hold" in fixes
+
+
+# The searches that make a file security-relevant. Each pattern names one
+# reason from the section "Security-relevant paths" of the release checklist.
+SECURITY_SEARCHES = {
+    "starts a child process": r"\bsubprocess\b|\bPopen\b|os\.system\(|os\.exec|os\.spawn",
+    "marks HTML as safe or sets its policy": (
+        r"\bMarkup\b|markupsafe|\|\s*safe\b|autoescape|Content-Security-Policy"
+    ),
+    "reads input": (
+        r"json\.loads?\(|yaml\.(?:safe_)?load|SafeLoader|tomllib\.load|\.read_text\(|"
+        r"\.read_bytes\(|\.open\(|\bopen\(|sys\.stdin"
+    ),
+    "bounds untrusted input": (
+        r"structure_limits|unique_object|DuplicateJSONKey|yaml_io|\bMAX_[A-Z_]+\s*="
+    ),
+    "writes a file or builds an output path": (
+        r"os\.replace\(|\.write_text\(|\.write_bytes\(|os\.open\(|\.mkdir\(|tempfile"
+    ),
+    "removes or masks private data": r"(?i)redact|sanitiz|scrub|anonymi",
+}
+SEARCHED_ROOTS = ("src", "skills", "scripts", ".github", ".claude-plugin", "requirements")
+# A file that a search finds but that is not security-relevant goes here, with
+# the reason. Settle a new hit either by covering its path in the checklist
+# section or by adding it here with a reason that a reviewer can check.
+NOT_SECURITY_RELEVANT: dict[str, str] = {}
+# Paths that a workflow names but that are not security-relevant, with the reason.
+WORKFLOW_PATHS_NOT_SECURITY_RELEVANT = {
+    "tests/": "Test files and synthetic fixtures. CI runs them with read-only tokens, and they do not ship.",
+    "src/sdr_grader": "The coverage target of pytest. The security-relevant files under it are listed one by one.",
+}
+
+
+def _security_paths() -> list[str]:
+    section = _section(_checklist(), "### Security-relevant paths")
+    tokens = re.findall(r"`([^`]+)`", section)
+    # A path in the section is a token with a slash that names a repository
+    # file or folder, or one of the two root files. The section also names "/"
+    # and the test file itself, which are not entries of the list.
+    return [
+        token
+        for token in tokens
+        if ("/" in token and not token.startswith(("/", "tests/")))
+        or token in {"pyproject.toml", "uv.lock"}
+    ]
+
+
+def _covered(path: str, covered: list[str]) -> bool:
+    return any(
+        path == entry or (entry.endswith("/") and path.startswith(entry)) for entry in covered
+    )
+
+
+def test_security_paths_exist() -> None:
+    paths = _security_paths()
+    assert paths
+    for path in paths:
+        assert (REPO_ROOT / path).exists(), path
     for path in (
-        "src/sdr_grader/input/shell_out.py",
-        "src/sdr_grader/core/structure_limits.py",
-        "src/sdr_grader/cli/output.py",
-        "src/sdr_grader/render/",
-        ".github/workflows/",
-        "`dependencies` in `pyproject.toml`",
+        "src/sdr_grader/input/",
+        "src/sdr_grader/trend/",
+        "src/sdr_grader/rules/yaml_io.py",
+        ".github/",
+        "scripts/",
+        "requirements/",
+        "pyproject.toml",
+        "uv.lock",
     ):
         assert path in paths, path
-        assert (REPO_ROOT / path.strip("`").split("`")[0]).exists() or "dependencies" in path
+
+
+def test_every_file_that_a_security_search_finds_is_a_security_path() -> None:
+    covered = _security_paths()
+    tracked = subprocess.check_output(
+        ["git", "ls-files", *SEARCHED_ROOTS], cwd=REPO_ROOT, text=True
+    ).splitlines()
+    uncovered: dict[str, list[str]] = {}
+    for path in tracked:
+        file = REPO_ROOT / path
+        if not file.is_file():
+            continue
+        text = file.read_text(encoding="utf-8", errors="replace")
+        reasons = [name for name, pattern in SECURITY_SEARCHES.items() if re.search(pattern, text)]
+        if reasons and not _covered(path, covered) and path not in NOT_SECURITY_RELEVANT:
+            uncovered[path] = reasons
+    assert uncovered == {}
+
+
+def test_every_file_that_a_workflow_runs_or_installs_from_is_a_security_path() -> None:
+    covered = _security_paths()
+    workflow_files = [
+        path
+        for path in subprocess.check_output(
+            ["git", "ls-files", ".github/workflows", ".github/actions", ".github/actionlint"],
+            cwd=REPO_ROOT,
+            text=True,
+        ).splitlines()
+    ]
+    named: set[str] = set()
+    for path in workflow_files:
+        text = (REPO_ROOT / path).read_text(encoding="utf-8")
+        named.update(
+            re.findall(
+                r"(?<![\w./-])\.?/?((?:scripts|requirements|skills|src|tests|\.github|\.claude-plugin)"
+                r"/[A-Za-z0-9_./-]*[A-Za-z0-9_])",
+                text,
+            )
+        )
+        if re.search(r"\buv (?:sync|run|lock|build)\b", text):
+            named.update({"uv.lock", "pyproject.toml"})
+    assert "requirements/release-validation.txt" in named
+    assert "scripts/verify_release_artifacts.py" in named
+    uncovered = sorted(
+        name
+        for name in named
+        if not _covered(name, covered)
+        and not any(name.startswith(prefix) for prefix in WORKFLOW_PATHS_NOT_SECURITY_RELEVANT)
+    )
+    assert uncovered == []
 
 
 def test_release_tier_table_is_complete() -> None:
