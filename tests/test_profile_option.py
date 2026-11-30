@@ -281,8 +281,8 @@ def test_failed_child_names_the_generator_profile_test(
 
     assert str(raised.value) == (
         f"shell error [child-exit]: {tool} returned status 2. "
-        f"The error output of {tool} is hidden. To test the credential of a "
-        f"profile, run: {tool} --profile-test {command_name}"
+        f"The error output of {tool} is hidden, except its notice lines. To test the "
+        f"credential of a profile, run: {tool} --profile-test {command_name}"
     )
 
 
@@ -297,10 +297,60 @@ def test_cli_prints_the_profile_test_hint_on_stderr_only(tmp_path, capsys, monke
     assert captured.out == ""
     assert captured.err == (
         "error: shell error [child-exit]: aa_auto_sdr returned status 1. "
-        "The error output of aa_auto_sdr is hidden. To test the credential of a "
-        "profile, run: aa_auto_sdr --profile-test client-a\n"
+        "The error output of aa_auto_sdr is hidden, except its notice lines. To test the "
+        "credential of a profile, run: aa_auto_sdr --profile-test client-a\n"
     )
     assert "PRIVATE" not in captured.err
+
+
+@pytest.mark.parametrize(
+    ("mode", "tool", "notice"),
+    [
+        (
+            ["--dataview", "dv_test"],
+            "cja_auto_sdr",
+            "Notice [profile_and_config_both_given]: A profile and --config-file are both given.",
+        ),
+        (
+            ["--rsid", "test.rsid"],
+            "aa_auto_sdr",
+            "notice: The .env file sets SECRET with ${NAME}. Release 1.27.0 will read it as written.",
+        ),
+    ],
+)
+def test_cli_passes_the_notice_lines_of_a_failed_child(
+    tmp_path, capsys, monkeypatch, mode, tool, notice
+) -> None:
+    stderr = f"PRIVATE auth token expired\n{notice}\nPRIVATE trace\n".encode()
+    _capture_popen(monkeypatch, returncode=1, stderr=stderr)
+    monkeypatch.chdir(tmp_path)
+
+    rc = main([*mode, "--profile", "client-a"])
+
+    captured = capsys.readouterr()
+    assert rc == RUNTIME_ERROR
+    assert captured.out == ""
+    assert captured.err.splitlines() == [
+        notice,
+        f"error: shell error [child-exit]: {tool} returned status 1. "
+        f"The error output of {tool} is hidden, except its notice lines. To test the "
+        f"credential of a profile, run: {tool} --profile-test client-a",
+    ]
+    assert "PRIVATE" not in captured.err
+
+
+@pytest.mark.parametrize("mode", [["--dataview", "dv_test"], ["--rsid", "test.rsid"]])
+def test_cli_gives_the_invalid_name_code_for_an_empty_profile(
+    tmp_path, capsys, monkeypatch, mode
+) -> None:
+    calls = _capture_popen(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+
+    rc = main([*mode, "--profile", ""])
+
+    assert rc == RUNTIME_ERROR
+    assert capsys.readouterr().err == INVALID_NAME_ERROR
+    assert calls == []
 
 
 # ---------------------------------------------------------------------------

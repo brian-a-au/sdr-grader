@@ -3,6 +3,45 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+### Adobe credentials
+
+- In the `--dataview` and `--rsid` modes, sdr-grader now prints the notice
+  lines of `cja_auto_sdr` and `aa_auto_sdr` on its own stderr. A notice says
+  that a later release of the generator, e.g., `cja_auto_sdr` 3.15 or
+  `aa_auto_sdr` 1.27.0, will use a different credential in your setup. Before,
+  sdr-grader hid every line of the generator's stderr, so you got no warning.
+  The lines pass when the generator succeeds and when it fails.
+- Only two forms of line pass. One starts with `Notice [code]: `, where the
+  code holds lower-case letters, digits and underscores, as `cja_auto_sdr`
+  prints it. The other starts with `notice: `, as `aa_auto_sdr` prints it.
+  Every other line of the generator's stderr stays hidden, as before.
+- sdr-grader removes control characters and terminal escape sequences from
+  each notice line. It prints each distinct line once and cuts a line after
+  2000 characters. It prints at most 20 notice lines. When the generator
+  printed more, sdr-grader prints a line that starts with
+  `warning [shell-child-notices]` and says how many were not shown.
+- The line `warning [shell-child-diagnostics]: <tool> emitted diagnostics;
+  content suppressed` still follows a successful run that wrote to stderr.
+- The error after a failed generator now says `The error output of <tool> is
+  hidden, except its notice lines.` A script that compares the whole line
+  needs an update. The exit codes are unchanged.
+- `--profile ""` now gives the error `invalid profile name
+  [invalid_profile_name]`, as any other invalid name does. Before, it gave
+  `--profile requires a non-empty value` with no code. The exit status is 1,
+  as before.
+- `docs/TROUBLESHOOTING.md` and the README now say which generator lines
+  sdr-grader shows.
+
+### Tests and repository files
+
+These files are not part of the published package.
+
+- The adapter test of the shared cases now fails when a rule that applies in
+  part, e.g., `L1.1`, gets a case that `known-differences.json` does not name.
+  Before, the test skipped such a case without a failure.
+
 ## 1.8.0 — 2026-11-29
 
 Published November 29, 2026 as a scoped public preview. Announcement remains on

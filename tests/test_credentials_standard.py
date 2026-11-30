@@ -60,6 +60,13 @@ def _load_cases() -> list[dict]:
 
 ALL_CASES = _load_cases()
 NOT_APPLICABLE = {entry["rule"] for entry in KNOWN_DIFFERENCES["not_applicable"]}
+# A rule that applies in part names the cases that do not apply. Only those
+# cases are skipped for the rule.
+NOT_APPLICABLE_CASES = {
+    entry["rule"]: set(entry["cases"])
+    for entry in KNOWN_DIFFERENCES["not_applicable"]
+    if "cases" in entry
+}
 LISTED_FAILURES = {
     case_id
     for difference in KNOWN_DIFFERENCES["differences"]
@@ -87,7 +94,9 @@ def _skip_reason(case: dict) -> str | None:
         return f"sdr-grader has no {command} command"
     if command == "run_child" or _is_profile_name_case(case):
         return None
-    if case["rule"] in NOT_APPLICABLE:
+    if case["rule"] in NOT_APPLICABLE and case["id"] in NOT_APPLICABLE_CASES.get(
+        case["rule"], {case["id"]}
+    ):
         return f"{case['rule']} does not apply to sdr-grader"
     raise AssertionError(f"case {case['id']} is not run and has no reason to be skipped")
 
@@ -157,6 +166,26 @@ def test_the_adapter_runs_exactly_the_cases_that_apply() -> None:
     assert len({case["id"] for case in ALL_CASES}) == len(ALL_CASES)
 
 
+def test_a_new_case_of_a_partly_applicable_rule_is_not_skipped_silently() -> None:
+    """A rule listed with named cases skips only those cases.
+
+    L1.1 applies in part, so its entry names the cases that do not apply. A new
+    L1.1 case that the entry does not name must fail the run until the adapter
+    runs it or the entry names it.
+    """
+    new_case = {
+        "id": "mask-999",
+        "level": 1,
+        "rule": "L1.1",
+        "title": "A made-up new case",
+        "given": {"command": "generate"},
+        "expect": {"output_excludes_secret": True},
+    }
+
+    with pytest.raises(AssertionError, match="mask-999 is not run"):
+        _skip_reason(new_case)
+
+
 def test_listed_cases_exist_in_the_shared_cases() -> None:
     assert {case["id"] for case in ALL_CASES} >= LISTED_FAILURES
 
@@ -214,11 +243,9 @@ def test_profile_name_cases_through_the_cli(case, tmp_path, capsys, monkeypatch)
         assert calls == [{"profile": name}]
     else:
         assert calls == []
+        assert "[invalid_profile_name]" in err
         if name:
-            assert "[invalid_profile_name]" in err
             assert name not in err
-        else:
-            assert err == "error: --profile requires a non-empty value\n"
 
 
 def test_the_invalid_name_code_is_a_code_of_the_standard() -> None:

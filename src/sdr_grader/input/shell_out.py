@@ -7,6 +7,10 @@ parses the emitted snapshot as if it were a Mode 1 file.
 The grader never reads an Adobe credential. The upstream tool looks up the
 credential itself, so the child inherits the grader's environment and working
 folder unchanged. ``--profile`` only passes a profile name to the child.
+
+The child's stderr stays hidden, except its notice lines. A notice says that a
+later release of the generator will use a different credential, so the person
+must see it. See :func:`_pass_child_notices`.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any, BinaryIO
 
@@ -42,6 +47,24 @@ _POST_EXIT_PIPE_GRACE_SECONDS = 5.0
 # option, and it holds no path separator.
 MAX_PROFILE_NAME_LENGTH = 64
 _PROFILE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
+
+# The notice lines of the generator child, the only part of its stderr that
+# sdr-grader shows. cja_auto_sdr 3.14.0 prints "Notice [code]: text" and
+# aa_auto_sdr 1.26.0 prints "notice: text". Both forms pass. The child's stderr
+# is untrusted text, so each line loses its control characters and terminal
+# escape sequences, and the length and number of lines are limited. A real
+# notice is a few sentences with at most one file path, and a generator has
+# fewer than ten notice codes, so no real notice reaches these limits.
+MAX_CHILD_NOTICE_CHARS = 2000
+MAX_CHILD_NOTICE_LINES = 20
+_CHILD_NOTICE_START = re.compile(r"(?:Notice \[[a-z0-9_]+\]|notice): ")
+_CHILD_NOTICE_LINE = re.compile(r"(?:Notice \[[a-z0-9_]+\]|notice): \S.*")
+_TERMINAL_ESCAPE = re.compile(
+    r"\x1b(?:\[[0-?]*[ -/]*[@-~]?|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[PX^_][^\x1b]*(?:\x1b\\)?|.?)",
+    re.DOTALL,
+)
+_HIDDEN_CHARACTER_CATEGORIES = {"Cc", "Cf", "Zl", "Zp", "Cs", "Co", "Cn"}
 
 
 def is_valid_profile_name(name: object) -> bool:
@@ -79,9 +102,51 @@ def _profile_test_hint(tool: str, profile: str | None) -> str:
     # whether the credential works.
     name = profile if profile is not None else "NAME"
     return (
-        f"The error output of {tool} is hidden. To test the credential of a "
-        f"profile, run: {tool} --profile-test {name}"
+        f"The error output of {tool} is hidden, except its notice lines. To test "
+        f"the credential of a profile, run: {tool} --profile-test {name}"
     )
+
+
+def _clean_child_line(line: str) -> str:
+    """Remove terminal escape sequences and characters that a terminal acts on."""
+    line = _TERMINAL_ESCAPE.sub("", line)
+    return "".join(
+        character
+        for character in line
+        if unicodedata.category(character) not in _HIDDEN_CHARACTER_CATEGORIES
+    )
+
+
+def _child_notice_lines(stderr: bytes) -> list[str]:
+    """Return the distinct, cleaned notice lines of the child's stderr, in order."""
+    found: list[str] = []
+    seen: set[str] = set()
+    for raw_line in stderr.decode("utf-8", errors="replace").split("\n"):
+        raw_line = raw_line.removesuffix("\r")
+        if _CHILD_NOTICE_START.match(raw_line) is None:
+            continue
+        line = _clean_child_line(raw_line).rstrip()
+        if _CHILD_NOTICE_LINE.fullmatch(line) is None:
+            continue
+        if len(line) > MAX_CHILD_NOTICE_CHARS:
+            line = line[:MAX_CHILD_NOTICE_CHARS] + "..."
+        if line not in seen:
+            seen.add(line)
+            found.append(line)
+    return found
+
+
+def _pass_child_notices(tool: str, stderr: bytes) -> None:
+    """Print the child's notice lines on stderr. Every other line stays hidden."""
+    lines = _child_notice_lines(stderr)
+    for line in lines[:MAX_CHILD_NOTICE_LINES]:
+        print(line, file=sys.stderr)
+    if len(lines) > MAX_CHILD_NOTICE_LINES:
+        print(
+            f"warning [shell-child-notices]: {tool} printed more notice lines; "
+            f"{len(lines) - MAX_CHILD_NOTICE_LINES} not shown",
+            file=sys.stderr,
+        )
 
 
 def shell_cja(
@@ -187,6 +252,7 @@ def _shell_out(
         ) from None
 
     stdout, stderr = _communicate_bounded(process, tool=tool)
+    _pass_child_notices(tool, stderr)
     if process.returncode:
         raise InvalidSnapshotError(
             f"shell error [child-exit]: {tool} returned status {process.returncode}. "
@@ -283,6 +349,9 @@ def _communicate_bounded(
                 if not chunk:
                     break
                 if len(chunk) > remaining:
+                    # Keep the part within the limit, so the notice lines in
+                    # it can still be shown.
+                    captured.extend(chunk[:remaining])
                     with state_lock:
                         over_limit.add(name)
                     stop_requested.set()
@@ -349,13 +418,19 @@ def _communicate_bounded(
     if readers_still_alive:
         for reader in readers:
             reader.join(timeout=0.1)
+    pipes_open = any(reader.is_alive() for reader in readers)
+    if timed_out or lingering or pipes_open or over_limit or read_failures:
+        # The child was stopped, so its last line can be cut. Show the notice
+        # lines among the whole lines that arrived.
+        partial = buffers.get("stderr", b"")
+        _pass_child_notices(tool, partial[: partial.rfind(b"\n") + 1])
     if timed_out:
         raise InvalidSnapshotError(f"shell error [timeout]: {tool} exceeded the execution deadline")
     if lingering:
         raise InvalidSnapshotError(
             f"shell error [io-failed]: {tool} descendants kept output pipes open after exit"
         )
-    if any(reader.is_alive() for reader in readers):
+    if pipes_open:
         raise InvalidSnapshotError(f"shell error [io-failed]: {tool} output pipes did not close")
     if over_limit:
         stream_name = "stdout" if "stdout" in over_limit else "stderr"
