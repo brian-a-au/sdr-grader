@@ -1198,3 +1198,88 @@ def test_soak_and_beta_docs_name_the_full_tier() -> None:
     beta = " ".join((REPO_ROOT / "docs" / "BETA_VALIDATION.md").read_text(encoding="utf-8").split())
     assert "The 48-hour soak is a requirement of the full release tier only." in soak
     assert "Beta evidence is a requirement of the full release tier." in beta
+
+
+# The files that the release commit changes, as the section "The release
+# commit" of the release checklist names them. A folder ends with "/".
+RELEASE_COMMIT_FILES = [
+    "src/sdr_grader/__init__.py",
+    ".claude-plugin/plugin.json",
+    ".claude-plugin/marketplace.json",
+    "pyproject.toml",
+    "known-differences.json",
+    "README.md",
+    "skills/sdr-grader/README.md",
+    "skills/sdr-grader/SKILL.md",
+    "docs/",
+    "examples/",
+    "tests/",
+    "CHANGELOG.md",
+]
+
+
+def _release_commit_files() -> list[str]:
+    section = _section(_checklist(), "### The release commit")
+    tokens = [
+        token
+        for token in re.findall(r"`([^`]+)`", section)
+        if (REPO_ROOT / token).exists() and token not in {".", "/"}
+    ]
+    return list(dict.fromkeys(tokens))
+
+
+def test_the_release_commit_sets_off_no_trigger_and_names_its_files() -> None:
+    checklist = _checklist()
+    assert "\n### The release commit\n" in _section(checklist, "## Release tiers")
+    section = " ".join(_section(checklist, "### The release commit").split())
+    assert "On its own it sets off no trigger of the minor tier" in section
+    assert (
+        "This rule is the only exemption. The trigger lists and the path list stay as they are."
+        in section
+    )
+    assert (
+        "A change to one of these files that is more than the version sets off its trigger as before"
+        in section
+    )
+    assert "only the version footer changes" in section
+    assert _release_commit_files() == RELEASE_COMMIT_FILES
+
+    tier_test = " ".join(_section(checklist, "### Tier test").split())
+    assert "The [release commit](#the-release-commit) alone does not count here." in tier_test
+    minor = " ".join(_section(checklist, "## Minor tier").split())
+    assert "The [release commit](#the-release-commit) alone sets off no trigger." in minor
+
+
+def _covered_by(path: str, entries: list[str]) -> bool:
+    return any(
+        path == entry or (entry.endswith("/") and path.startswith(entry)) for entry in entries
+    )
+
+
+def test_the_release_commit_rule_covers_every_file_that_holds_the_version() -> None:
+    """Every file that holds the current version is one that the rule names.
+
+    The release commit changes these files. Past release records under
+    docs/releases/ hold old versions and are not changed by it. The test
+    does not copy the triggers. It checks that the rule's file list is
+    complete, and that each security-relevant path that a version bump touches
+    is named by the rule, which is what keeps such a bump out of the triggers.
+    """
+    version = re.search(
+        r'^__version__ = "([^"]+)"',
+        (REPO_ROOT / "src" / "sdr_grader" / "__init__.py").read_text(encoding="utf-8"),
+        re.MULTILINE,
+    ).group(1)
+    holders = subprocess.check_output(
+        ["git", "grep", "-l", "-F", version], cwd=REPO_ROOT, text=True
+    ).splitlines()
+    holders = [path for path in holders if not path.startswith("docs/releases/")]
+    assert "src/sdr_grader/__init__.py" in holders
+    entries = _release_commit_files()
+    assert [path for path in holders if not _covered_by(path, entries)] == []
+
+    security = _security_paths()
+    touched = [path for path in holders if _covered(path, security)]
+    assert touched, "a version bump touches no security-relevant path; review this test"
+    for path in touched:
+        assert _covered_by(path, entries), path
