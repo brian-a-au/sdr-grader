@@ -27,6 +27,9 @@ format commands and guidance on choosing relevant checks. Follow its
 when a change can affect generated output. For packaging changes, follow the
 [release checklist](docs/RELEASE_CHECKLIST.md) and the public-package job in
 [CI](.github/workflows/test.yml) to build and verify the wheel and sdist.
+A release is in one of three tiers: patch, minor or full. The tier test at the
+top of the release checklist sets the tier, and the tier sets what the release
+needs and which record template it uses.
 
 ## Repository guidance and pull requests
 

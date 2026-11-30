@@ -3,6 +3,8 @@
 The monitor ships **inactive**. This runbook describes maintainer operations for
 an approved published candidate; merging it does not start a soak or approve an
 announcement. The [release checklist](RELEASE_CHECKLIST.md) remains authoritative.
+The 48-hour soak is a requirement of the full release tier only. A patch or
+minor release needs no soak.
 
 ## Prepare identities before activation
 

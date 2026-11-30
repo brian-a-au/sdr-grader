@@ -1,17 +1,185 @@
 # Release checklist
 
-This is the canonical checklist for a release candidate. Copy its applicable
-checks into a tracked `docs/releases/<version>-readiness.md` record and complete
-that record against one immutable release commit. Preserve earlier records.
-Before version selection, use `docs/releases/next-readiness.md` with identity
-fields explicitly pending; rename it when the candidate is selected. A passing
-build is not publication approval, and publication is not announcement approval.
+This is the canonical checklist for a release. Every release falls into one of
+three tiers: patch, minor or full. The tier sets what the release needs. Find
+the tier with the tier test below, then follow the section of that tier and the
+rules for every tier. Record the release in a tracked
+`docs/releases/<version>-readiness.md` file, using the template of its tier.
+Preserve earlier records. A passing build is not publication approval, and
+publication is not announcement approval.
 
-## Claim and evidence scope
+## Release tiers
 
-Both announcement scopes require current publication, hosted-control, security,
-plugin, beta, compatibility, final-audit, and 48-hour soak evidence. Missing or
-stale evidence means **Hold**, including for a public preview.
+### Tier test
+
+Answer these questions in order. The first answer of yes sets the tier. When
+you are not sure of an answer, treat it as yes.
+
+1. Is the release a new major version? Does it change or loosen a published
+   contract? Does it, or its announcement, make a public claim broader than the
+   current scoped public preview? If any answer is yes, the release is in the
+   **full tier**. A published contract here is any of these:
+   - a command-line option, its meaning, or an exit code
+   - an output format or the report JSON schema, when the change can break a
+     reader
+   - a published budget or limit, e.g., the input structure budget
+   - what the generator child receives: its arguments, its environment or its
+     working folder, which decide the credential that the generator uses
+2. Does the release add a feature or a new output that existing users can
+   ignore? Examples are a new option, a new output field, a new rule, or a new
+   threshold, severity or weight in a bundled pack. If yes, the release is in
+   the **minor tier**.
+3. Otherwise the release is in the **patch tier**. A patch is a fix, a docs
+   change, or an addition that breaks nothing.
+
+The version number does not set the tier. A release numbered as a patch that
+meets a full-tier condition is in the full tier. The record names the tier and
+the answer to each question.
+
+### What each tier needs
+
+The minor tier needs every patch item. The full tier needs every patch and
+minor item and the items in the [full tier](#full-tier) section. "When ..."
+means that the item is needed only when that trigger applies, and the record
+says whether it applied.
+
+| Requirement | Patch | Minor | Full |
+| --- | --- | --- | --- |
+| Tier and tier test answers in the record | Yes | Yes | Yes |
+| Automated gates of `release.yml` pass, including `Require complete release verification` | Yes | Yes | Yes |
+| Changelog, version files and lock agree (`check_version_sync.py --tag`, `uv lock --check`) | Yes | Yes | Yes |
+| Installed smoke checks of the built artifacts that the workflow runs | Yes | Yes | Yes |
+| PyPI and GitHub release digests match after publication | Yes | Yes | Yes |
+| Owner's go before the protected `pypi` approval | Yes | Yes | Yes, as the full publication approval |
+| Actors named for the tag and each protected approval | Yes | Yes | Yes |
+| Recovery procedure for a failed release run | Yes | Yes | Yes |
+| Rules set aside named with the reason | Yes | Yes | Yes |
+| Release record | Patch record template | Minor record template | Full record template |
+| Record finished | After the publication checks, before any announcement and before the next release | Before publication approval, with publication receipts added after | Before publication approval, with publication receipts added after |
+| Run URLs of the stable required checks | No, the `main` ruleset enforces them | No, the `main` ruleset enforces them | Yes |
+| Fresh generator snapshots | No | When input handling or an adapter changed | Yes, when input handling or an adapter changed |
+| Private compatibility-cohort attestation | No | When input handling or an adapter changed | Yes |
+| Sibling `sdr-visualizer` parity and color-pack comparator | No | When shared code or a shared contract changed | Yes, or not applicable with the reviewed diff and reason |
+| Owner's live check with a real generator | No | When code that starts a generator changed | Yes, when code that starts a generator changed |
+| Strict plugin and clean local marketplace smoke | No | When plugin or skill files changed | Yes |
+| Remote Claude marketplace install after publication | No | When plugin or skill files changed | Yes |
+| GitHub Pages shows the tag and the six synthetic examples | No | When rendering, templates or examples changed | Yes |
+| Calibration-cohort attestation | No | No | Yes |
+| Beta validation and exit decision | No | No | Yes |
+| Source/tag-preparation authorization | No | No | Yes |
+| Immutable candidate verification record | No, the workflow gates run | No, the workflow gates run | Yes |
+| Fresh evidence about hosted controls | No, the controls stay on | No, the controls stay on | Yes |
+| History and namespace scan | No | No | Yes |
+| Human security review | No | No | Yes |
+| Publication approval with 24-hour expiry | No | No | Yes |
+| 48-hour soak | No | No | Yes |
+| Post-48h private security clearance | No | No | Yes |
+| Final readiness audit | No | No | Yes |
+| Announcement decision | Separate decision, if any | Separate decision, if any | Separate decision |
+
+### Rules for every tier
+
+- **Automated gates.** The jobs and steps of the release workflow run in every
+  tier, in the same order. No tier skips or weakens one.
+- **Hosted controls.** The hosted security controls listed under
+  [Hosted controls](#hosted-controls) stay on in every tier. A patch or minor
+  release does not collect fresh evidence about them. No tier turns off or
+  loosens a control.
+- **One person.** The owner is the only reviewer. One person may hold every
+  role that this checklist names, e.g., author, reviewer, authorizer and
+  approver. The record says so once.
+- **Actors.** The record names who created the tag, who signed it and with
+  which key, who pushed it, who approved the protected `pypi` and
+  `github-release` gates, and who started each rerun. When a tool or a helper
+  did a step for the owner, the record says so in that one place. It does not
+  also say that the owner did that step.
+- **Rules set aside.** When a release goes ahead while a rule of its tier is
+  not met, the record lists that rule under "Rules set aside" with the reason
+  and the owner's decision. Nothing is set aside without a word. In the minor
+  and full tiers this list is written before the publication approval. A rule
+  of the tier that shows pending in a published record, and is not on this
+  list, is a fault in the record.
+- **Contracts.** A release that loosens a published budget, limit or contract
+  is in the full tier. If it is not, the record names the conflict and the
+  owner's decision.
+- **Recovery.** The [recovery procedure](#recovery-procedure) holds in every
+  tier. The record lists each attempt of the release run with the row of the
+  recovery table that it used.
+- **Timing.** The patch record may be finished after the publication checks.
+  It must exist before any announcement and before the next release. The minor
+  and full records keep the timing of the full rules: the gates are met, or set
+  aside in the record, before the publication approval, and the publication
+  receipts are added after publication.
+- **Announcement.** An announcement is a separate decision in every tier. It
+  needs the finished record of the release and a recorded owner decision with
+  the exact copy. A patch or minor announcement may claim no more than the
+  current scoped public preview. An announcement of a broader grading claim
+  needs the full tier, whatever the version number.
+
+## Patch tier
+
+A patch needs only the patch items in the table above. It needs no soak, no
+beta evidence, no private corpus run, no sibling review, no announcement
+decision and no sign-off by several roles.
+
+### Patch record template
+
+```markdown
+# <version> patch record
+
+- Tier: patch. Tier test answers: 1 no, 2 no.
+- Version and tag: <version>, `v<version>`, tag object `<SHA>`
+- Commit: `<40-character SHA>`
+- Release workflow run: <URL>, attempt <n>; `Require complete release verification` passed
+- Reruns: none, or each attempt with the row of the recovery table that it used
+- Changelog, version files and lock: agree (`check_version_sync.py --tag`, `uv lock --check`)
+- Digest check: the PyPI and GitHub release SHA-256 digests match (wheel `<SHA-256>`, sdist `<SHA-256>`)
+- Owner's go: <who, when and where>
+- Actors: tag created by <who>, signed with <key>, pushed by <who>; `pypi` and `github-release` approved by <who>. One person held every role.
+- Rules set aside: none, or each rule with the reason
+```
+
+## Minor tier
+
+A minor release needs the patch items and each check below whose trigger
+applies. The record says which triggers applied, and it gives the evidence for
+each check that ran.
+
+### Minor record template
+
+Copy the patch record template, change its first two lines to the minor tier,
+and add this table:
+
+```markdown
+| Trigger | Applied? | Check and evidence |
+| --- | --- | --- |
+| Input handling or an adapter changed | yes or no | Fresh generator snapshots and the private compatibility-cohort attestation |
+| Shared code or a shared contract with `sdr-visualizer` changed | yes or no | Sibling `sdr-visualizer` parity and color-pack comparator |
+| Code that starts a generator changed | yes or no | Owner's live check with a real generator |
+| Plugin or skill files changed | yes or no | Strict plugin and clean local marketplace smoke, and the remote Claude marketplace install after publication |
+| Rendering, templates or examples changed | yes or no | GitHub Pages shows the tag and the six synthetic examples |
+```
+
+## Full tier
+
+The full tier keeps every rule below. It needs the patch items and every minor
+check whose trigger applies.
+
+### Full record template
+
+Copy every checkbox item of the full tier sections below into the record, with
+the lines of the patch record template and the trigger table of the minor
+record template. Before version selection, use
+`docs/releases/next-readiness.md` with identity fields explicitly pending, and
+rename it when the candidate is selected. Complete the record against one
+immutable release commit.
+
+### Claim and evidence scope
+
+A full-tier announcement, in either scope below, requires current publication,
+hosted-control, security, plugin, beta, compatibility, final-audit, and 48-hour
+soak evidence. Missing or stale evidence means **Hold**, including for a public
+preview.
 
 - **Scoped public preview:** provisional, versioned maintainer-judgment grades;
   the default packs contain 31 rule definitions, with 27 applicable to each
@@ -34,7 +202,7 @@ Record the intended announcement scope, exact proposed copy, unresolved risks,
 and permitted claims. A completed soak is evidence for the human decision,
 never automatic announcement approval.
 
-## Candidate identity
+### Candidate identity
 
 - [ ] Version: `________`
 - [ ] Candidate commit SHA (40 characters): `________`
@@ -51,7 +219,7 @@ never automatic announcement approval.
 - [ ] No code, workflow, manifest, pack, generated example, or hosted
       control changed after the final evidence run.
 
-## Required checks
+### Required checks
 
 Record the successful run URLs for these stable checks:
 
@@ -94,13 +262,13 @@ one-sided grader or visualizer color-pack change. If no color-pack contract
 changes, record these paired gates as not applicable with the reviewed diff
 and rationale; do not inherit an unrelated companion release as a gate.
 
-## Artifact evidence
+### Artifact evidence
 
 The first protected tag workflow builds the release pair itself; it does not
 ingest a locally approved pair. Pretag builds are disposable engineering
 verification, not the immutable candidate for beta or publication approval.
 
-### Source/tag-preparation authorization
+#### Source/tag-preparation authorization
 
 - [ ] Reviewed source SHA, version, and source-check run URLs: `________`
 - [ ] Authorizer and authorization timestamp: `________`
@@ -116,7 +284,7 @@ pair and manifest for independent verification and prospective beta testing.
 Keep the protected `github-release` approval gated as well. Neither authorization
 to prepare a tag nor successful draft creation approves publication.
 
-### Immutable candidate verification
+#### Immutable candidate verification
 
 - [ ] Tag workflow run URL, attempt, source SHA, and retained artifact IDs:
       `________`
@@ -145,7 +313,7 @@ to prepare a tag nor successful draft creation approves publication.
 Never rebuild this pair after its immutable-artifact evidence. A failed candidate is discarded; do not
 move or reuse a published tag or version.
 
-## Hosted controls
+### Hosted controls
 
 Save the before/after JSON or screenshots in the restricted release
 evidence store. A repository file is not proof that a hosted setting is
@@ -174,7 +342,7 @@ effective.
 - [ ] The maintainer has recorded the ruleset/environment IDs and a
       second verified recovery path before enforcement.
 
-## History and namespace scan
+### History and namespace scan
 
 - [ ] Scan every reachable commit and tag, not only the working tree.
 - [ ] Inspect `git lfs ls-files --all`, if LFS is configured.
@@ -197,7 +365,109 @@ Confirmed private artifacts, live credentials, unexplained
 high-confidence results, or unresolved high/critical advisories block
 publication.
 
+### Publication approval
+
+This is separate from source/tag-preparation authorization. Complete beta,
+candidate-bound private attestations, hosted-control and security review, and
+all other applicable gates against the retained tag-workflow-built pair first.
+Approval expires after 24 hours and is invalidated by any candidate or
+control change.
+
+- [ ] Approver: `________`
+- [ ] Approval timestamp: `________`
+- [ ] Candidate SHA: `________`
+- [ ] Gate/evidence revision: `________`
+- [ ] Artifact digests: `________`
+- [ ] Each gate of the full tier is met, or the record names it under "Rules
+      set aside" with the reason and the owner's decision: `________`
+- [ ] Approve the protected publication stages of that same tag workflow to
+      publish the exact approved bytes; do not rebuild or substitute a local pair.
+- [ ] PyPI bytes, GitHub release bytes, attestations, and clean Python
+      3.11/3.12 installs match the candidate.
+- [ ] Remote Claude marketplace install and summary/findings/show/compare
+      operations pass.
+- [ ] GitHub Pages shows this published tag and all six synthetic examples
+      generated from it; check the landing page and report links after deploy.
+
+### Announcement approval
+
+Start the 48-hour soak only when PyPI, GitHub, provenance, and the remote
+plugin are simultaneously live and healthy.
+
+- [ ] Release commit, annotated tag object, and artifact digests: `________`
+- [ ] Frozen monitor revision and candidate configuration digest: `________`
+- [ ] Start checkpoint: `________`
+- [ ] `+4h` checkpoint: `________`
+- [ ] `+24h` checkpoint: `________`
+- [ ] `+48h` checkpoint: `________`
+- [ ] No observation gap exceeded four hours; measured maximum: `________`
+- [ ] Complete timeline URL, SHA-256, and durable retained copy: `________`
+- [ ] Post-48h owner-only private security clearance (at most two hours old):
+      `________`
+- [ ] Inbound reports were triaged with severity and recovery class.
+- [ ] Final readiness audit path: `________`
+- [ ] Exact permitted claims and announcement scope: `________`
+- [ ] Announcement approver, timestamp, candidate SHA, and evidence revision:
+      `________`
+
+The reusable `.github/workflows/release-soak.yml` reads the reviewed
+`.github/release-soak/candidate.json`. It ships inactive: merging preparation
+work must not begin an observation window. See [the soak runbook](RELEASE_SOAK.md)
+for activation, authenticated start proof, evidence retention, and finalization.
+
+Bind three identities separately: the published release commit, the earlier
+reviewed monitoring implementation commit, and the frozen activation/main
+revision containing the candidate configuration. Verify monitoring code against
+its pinned implementation commit; retain the configuration digest. Freeze main,
+monitoring code, and applicable hosted controls throughout observation. Changes
+invalidate the window rather than inheriting observations from another revision.
+Before activation, save and pause only dependency auto-merge and drain its
+in-flight runs as described in [the automation procedure](DEPENDABOT_AUTOMATION.md#frozen-main-release-window).
+Keep required checks and security scans enabled. Restore the recorded automation
+state only after the human decision or abandonment, retaining the restoration
+receipt outside the frozen branch during observation.
+
+GitHub scheduled runs are best-effort and have skipped for 5–13 hours. During a
+window, run the external driver in
+[the soak runbook](RELEASE_SOAK.md#keep-observations-within-the-gap-limit).
+
+Start evidence must prove that all required public surfaces actually passed; the
+48 hours run from that successful observation, not from publication time or a
+configured clock value alone. New or updated grader issues block until a
+maintainer applies `soak-triaged-nonblocking` or `soak-triaged-resolved`. Every
+new update requires
+fresh triage; an old disposition must not excuse a newly reported regression.
+
+A failed workflow run does not count as an observation. Infrastructure-only
+failures need an owner disposition bound to this release/window/run and cannot
+excuse an excessive gap. Release-health failures restart observation after
+repair. Never rerun a failed observation: use a new manual dispatch so the failed
+attempt remains visible. Missing, skipped, duplicate, or failed required jobs
+cannot establish a completed checkpoint, including the current finalizing run.
+
+The workflow token cannot establish private vulnerability-report or secret-
+scanning clearance. Finalization requires a separate owner-authenticated,
+post-48h clearance, no more than two hours old, containing aggregate counts
+only. Refresh it if it expires before the human announcement decision.
+
+Retain the complete timeline and digest durably in the reviewed evidence
+location, not only in expiring workflow artifacts. Automated `SOAK_COMPLETE`
+means observation evidence is ready for review. It is not an announcement GO,
+a claim that live Adobe flows passed, or a waiver of the final readiness audit.
+The release owner records the final audit and a separate approval with the exact
+candidate, evidence revision, timestamp, scope, and permitted announcement copy.
+
+In the full tier, do not announce while any release, security, control,
+calibration, plugin, or soak evidence is missing or stale.
+
 ## Recovery procedure
+
+This procedure holds in every tier. Before each rerun of a failed release run,
+find the observed state in the release-state recovery table below and use only
+the recovery that its row permits. While the GitHub release is still a draft,
+the table asks for a rerun of the complete release workflow, not a rerun of the
+failed jobs only. The release record lists each attempt with the row that it
+used.
 
 Before changing a rule or environment, export its current configuration
 and record its numeric ID. Confirm that the maintainer can still reach
@@ -280,99 +550,6 @@ cannot change that tag's historical workflow run or make it load a new local
 action. Apply this recovery path only to future tags that contain it; preserve
 older red runs as incident evidence and use a new main-branch verification or
 soak run to prove the fix.
-
-## Publication approval
-
-This is separate from source/tag-preparation authorization. Complete beta,
-candidate-bound private attestations, hosted-control and security review, and
-all other applicable gates against the retained tag-workflow-built pair first.
-Approval expires after 24 hours and is invalidated by any candidate or
-control change.
-
-- [ ] Approver: `________`
-- [ ] Approval timestamp: `________`
-- [ ] Candidate SHA: `________`
-- [ ] Gate/evidence revision: `________`
-- [ ] Artifact digests: `________`
-- [ ] Approve the protected publication stages of that same tag workflow to
-      publish the exact approved bytes; do not rebuild or substitute a local pair.
-- [ ] PyPI bytes, GitHub release bytes, attestations, and clean Python
-      3.11/3.12 installs match the candidate.
-- [ ] Remote Claude marketplace install and summary/findings/show/compare
-      operations pass.
-- [ ] GitHub Pages shows this published tag and all six synthetic examples
-      generated from it; check the landing page and report links after deploy.
-
-## Announcement approval
-
-Start the 48-hour soak only when PyPI, GitHub, provenance, and the remote
-plugin are simultaneously live and healthy.
-
-- [ ] Release commit, annotated tag object, and artifact digests: `________`
-- [ ] Frozen monitor revision and candidate configuration digest: `________`
-- [ ] Start checkpoint: `________`
-- [ ] `+4h` checkpoint: `________`
-- [ ] `+24h` checkpoint: `________`
-- [ ] `+48h` checkpoint: `________`
-- [ ] No observation gap exceeded four hours; measured maximum: `________`
-- [ ] Complete timeline URL, SHA-256, and durable retained copy: `________`
-- [ ] Post-48h owner-only private security clearance (at most two hours old):
-      `________`
-- [ ] Inbound reports were triaged with severity and recovery class.
-- [ ] Final readiness audit path: `________`
-- [ ] Exact permitted claims and announcement scope: `________`
-- [ ] Announcement approver, timestamp, candidate SHA, and evidence revision:
-      `________`
-
-The reusable `.github/workflows/release-soak.yml` reads the reviewed
-`.github/release-soak/candidate.json`. It ships inactive: merging preparation
-work must not begin an observation window. See [the soak runbook](RELEASE_SOAK.md)
-for activation, authenticated start proof, evidence retention, and finalization.
-
-Bind three identities separately: the published release commit, the earlier
-reviewed monitoring implementation commit, and the frozen activation/main
-revision containing the candidate configuration. Verify monitoring code against
-its pinned implementation commit; retain the configuration digest. Freeze main,
-monitoring code, and applicable hosted controls throughout observation. Changes
-invalidate the window rather than inheriting observations from another revision.
-Before activation, save and pause only dependency auto-merge and drain its
-in-flight runs as described in [the automation procedure](DEPENDABOT_AUTOMATION.md#frozen-main-release-window).
-Keep required checks and security scans enabled. Restore the recorded automation
-state only after the human decision or abandonment, retaining the restoration
-receipt outside the frozen branch during observation.
-
-GitHub scheduled runs are best-effort and have skipped for 5–13 hours. During a
-window, run the external driver in
-[the soak runbook](RELEASE_SOAK.md#keep-observations-within-the-gap-limit).
-
-Start evidence must prove that all required public surfaces actually passed; the
-48 hours run from that successful observation, not from publication time or a
-configured clock value alone. New or updated grader issues block until a
-maintainer applies `soak-triaged-nonblocking` or `soak-triaged-resolved`. Every
-new update requires
-fresh triage; an old disposition must not excuse a newly reported regression.
-
-A failed workflow run does not count as an observation. Infrastructure-only
-failures need an owner disposition bound to this release/window/run and cannot
-excuse an excessive gap. Release-health failures restart observation after
-repair. Never rerun a failed observation: use a new manual dispatch so the failed
-attempt remains visible. Missing, skipped, duplicate, or failed required jobs
-cannot establish a completed checkpoint, including the current finalizing run.
-
-The workflow token cannot establish private vulnerability-report or secret-
-scanning clearance. Finalization requires a separate owner-authenticated,
-post-48h clearance, no more than two hours old, containing aggregate counts
-only. Refresh it if it expires before the human announcement decision.
-
-Retain the complete timeline and digest durably in the reviewed evidence
-location, not only in expiring workflow artifacts. Automated `SOAK_COMPLETE`
-means observation evidence is ready for review. It is not an announcement GO,
-a claim that live Adobe flows passed, or a waiver of the final readiness audit.
-The release owner records the final audit and a separate approval with the exact
-candidate, evidence revision, timestamp, scope, and permitted announcement copy.
-
-Do not announce while any release, security, control, calibration,
-plugin, or soak evidence is missing or stale.
 
 ## Reference-policy 2.1 implementation verification
 
