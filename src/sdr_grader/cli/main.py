@@ -585,7 +585,8 @@ def _string_option_values(args) -> list[tuple[str, str | None]]:
     return [
         ("--dataview", args.dataview),
         ("--rsid", args.rsid),
-        ("--profile", args.profile),
+        # An empty --profile is not listed. main() checks it as a profile
+        # name and reports it with the code invalid_profile_name.
         ("--at", args.at),
         ("--rubric", args.rubric),
         ("--pack", args.pack),
