@@ -1200,8 +1200,9 @@ def test_soak_and_beta_docs_name_the_full_tier() -> None:
     assert "Beta evidence is a requirement of the full release tier." in beta
 
 
-# The files that the release commit changes, as the section "The release
-# commit" of the release checklist names them. A folder ends with "/".
+# The files that the release commit changes, as the bullet list of the section
+# "The release commit" of the release checklist names them, in order. A folder
+# ends with "/". "<version>" stands for the version of the release.
 RELEASE_COMMIT_FILES = [
     "src/sdr_grader/__init__.py",
     ".claude-plugin/plugin.json",
@@ -1211,37 +1212,77 @@ RELEASE_COMMIT_FILES = [
     "README.md",
     "skills/sdr-grader/README.md",
     "skills/sdr-grader/SKILL.md",
-    "docs/",
+    "docs/AA_ADMIN_INPUT.md",
+    "docs/RUBRIC_FORMAT.md",
+    "docs/TROUBLESHOOTING.md",
+    "docs/CI_INTEGRATION.md",
+    "docs/BETA_VALIDATION.md",
+    "docs/releases/<version>-readiness.md",
     "examples/",
-    "tests/",
+    "tests/test_release_documentation.py",
     "CHANGELOG.md",
 ]
 
 
-def _release_commit_files() -> list[str]:
+def _release_commit_bullets() -> str:
+    """Return the text of the bullet list of files, and nothing else of the section."""
     section = _section(_checklist(), "### The release commit")
+    list_start = section.index("The release commit changes these files")
+    lines: list[str] = []
+    for line in section[list_start:].splitlines()[1:]:
+        if line.startswith("- ") or (line.startswith("  ") and lines):
+            lines.append(line)
+        elif lines:
+            break
+    return "\n".join(lines)
+
+
+def _release_commit_files() -> list[str]:
     tokens = [
         token
-        for token in re.findall(r"`([^`]+)`", section)
-        if (REPO_ROOT / token).exists() and token not in {".", "/"}
+        for token in re.findall(r"`([^`]+)`", _release_commit_bullets())
+        if "/" in token or "." in token
     ]
-    return list(dict.fromkeys(tokens))
+    # Skip the TOML table name and the install command, which are not files.
+    return [token for token in dict.fromkeys(tokens) if not token.startswith(("[", "uv tool"))]
+
+
+def _current_version() -> str:
+    match = re.search(
+        r'^__version__ = "([^"]+)"',
+        (REPO_ROOT / "src" / "sdr_grader" / "__init__.py").read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    assert match
+    return match.group(1)
 
 
 def test_the_release_commit_sets_off_no_trigger_and_names_its_files() -> None:
     checklist = _checklist()
     assert "\n### The release commit\n" in _section(checklist, "## Release tiers")
     section = " ".join(_section(checklist, "### The release commit").split())
-    assert "On its own it sets off no trigger of the minor tier" in section
     assert (
-        "This rule is the only exemption. The trigger lists and the path list stay as they are."
+        "On its own it gives no yes to question 2 of the tier test, in any of its parts" in section
+    )
+    for part in (
+        "It sets off no trigger of the minor tier.",
+        "It does not count as a change to a [security-relevant path](#security-relevant-paths).",
+        "It does not count as a change to the packaging.",
+    ):
+        assert part in section, part
+    assert "This rule is the only exemption." in section
+    assert (
+        "A change to one of these files that is more than this sets off its trigger as before"
         in section
     )
     assert (
-        "A change to one of these files that is more than the version sets off its trigger as before"
+        "A new changelog entry about a change that the release commit itself makes is not exempt."
         in section
     )
-    assert "only the version footer changes" in section
+    bullets = " ".join(_release_commit_bullets().split())
+    assert "`uv tool install sdr-grader==X.Y.Z`" in bullets
+    assert "the summary paragraph of the release" in bullets
+    assert "only the version footer changes" in bullets
     assert _release_commit_files() == RELEASE_COMMIT_FILES
 
     tier_test = " ".join(_section(checklist, "### Tier test").split())
@@ -1250,36 +1291,31 @@ def test_the_release_commit_sets_off_no_trigger_and_names_its_files() -> None:
     assert "The [release commit](#the-release-commit) alone sets off no trigger." in minor
 
 
-def _covered_by(path: str, entries: list[str]) -> bool:
-    return any(
-        path == entry or (entry.endswith("/") and path.startswith(entry)) for entry in entries
-    )
+def _named_by(path: str, entries: list[str], version: str) -> bool:
+    for entry in entries:
+        entry = entry.replace("<version>", version)
+        if path == entry or (entry.endswith("/") and path.startswith(entry)):
+            return True
+    return False
 
 
 def test_the_release_commit_rule_covers_every_file_that_holds_the_version() -> None:
     """Every file that holds the current version is one that the rule names.
 
-    The release commit changes these files. Past release records under
-    docs/releases/ hold old versions and are not changed by it. The test
-    does not copy the triggers. It checks that the rule's file list is
-    complete, and that each security-relevant path that a version bump touches
-    is named by the rule, which is what keeps such a bump out of the triggers.
+    The release commit writes the version into these files, so each one must
+    be in the list. The release record of the current version holds it too,
+    and the rule names that record. A security-relevant path that a version
+    bump touches must be named as an exact file, not only by a folder, so that
+    the exemption is never wider than the version edit.
     """
-    version = re.search(
-        r'^__version__ = "([^"]+)"',
-        (REPO_ROOT / "src" / "sdr_grader" / "__init__.py").read_text(encoding="utf-8"),
-        re.MULTILINE,
-    ).group(1)
+    version = _current_version()
     holders = subprocess.check_output(
         ["git", "grep", "-l", "-F", version], cwd=REPO_ROOT, text=True
     ).splitlines()
-    holders = [path for path in holders if not path.startswith("docs/releases/")]
     assert "src/sdr_grader/__init__.py" in holders
     entries = _release_commit_files()
-    assert [path for path in holders if not _covered_by(path, entries)] == []
+    assert [path for path in holders if not _named_by(path, entries, version)] == []
 
-    security = _security_paths()
-    touched = [path for path in holders if _covered(path, security)]
+    touched = [path for path in holders if _covered(path, _security_paths())]
     assert touched, "a version bump touches no security-relevant path; review this test"
-    for path in touched:
-        assert _covered_by(path, entries), path
+    assert [path for path in touched if path not in entries] == []
