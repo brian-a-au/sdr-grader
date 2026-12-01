@@ -44,7 +44,7 @@ runs:
         RETENTION_HARNESS: ${{ inputs.harness }}
       run: |
         set -euo pipefail
-        gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" > retained-artifacts.json
+        python3 scripts/retry_gh.py gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" > retained-artifacts.json
         python3 - <<'PYTHON'
         import json, os, re
         pages = json.load(open("retained-artifacts.json"))
@@ -130,14 +130,16 @@ runs:
       run: |
         set -euo pipefail
         mkdir -p "${DIST_DIR}" "${EVIDENCE_DIR}"
-        gh release download "${GITHUB_REF_NAME}" \
+        python3 scripts/retry_gh.py gh release download "${GITHUB_REF_NAME}" \
           --repo "${GITHUB_REPOSITORY}" \
           --pattern "*.whl" \
           --pattern "*.tar.gz" \
+          --clobber \
           --dir "${DIST_DIR}"
-        gh release download "${GITHUB_REF_NAME}" \
+        python3 scripts/retry_gh.py gh release download "${GITHUB_REF_NAME}" \
           --repo "${GITHUB_REPOSITORY}" \
           --pattern "release-artifacts.json" \
+          --clobber \
           --dir "${EVIDENCE_DIR}"
 
     - name: Verify recovered distribution provenance
@@ -148,7 +150,7 @@ runs:
       run: |
         set -euo pipefail
         for ARTIFACT in "${DIST_DIR}"/*; do
-          gh attestation verify "${ARTIFACT}" \
+          python3 scripts/retry_gh.py gh attestation verify "${ARTIFACT}" \
             --repo "${GITHUB_REPOSITORY}" \
             --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml" \
             --source-ref "${GITHUB_REF}" \

@@ -77,13 +77,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          REF_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${GITHUB_REF_NAME}")"
+          # Each API read is retried on a transient answer within 60 seconds;
+          # a failed check below is never retried.
+          REF_JSON="$(python3 scripts/retry_gh.py gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${GITHUB_REF_NAME}")"
           test "$(jq -r '.object.type' <<<"${REF_JSON}")" = tag
-          TAG_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/$(jq -r '.object.sha' <<<"${REF_JSON}")")"
+          TAG_JSON="$(python3 scripts/retry_gh.py gh api "repos/${GITHUB_REPOSITORY}/git/tags/$(jq -r '.object.sha' <<<"${REF_JSON}")")"
           test "$(jq -r '.tag' <<<"${TAG_JSON}")" = "${GITHUB_REF_NAME}"
           test "$(jq -r '.object.sha' <<<"${TAG_JSON}")" = "${GITHUB_SHA}"
           test "$(jq -r '.verification.verified' <<<"${TAG_JSON}")" = true
-          STATUS="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq '.status')"
+          STATUS="$(python3 scripts/retry_gh.py gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq '.status')"
           case "${STATUS}" in
             identical|ahead) ;;
             *) echo "tagged commit is not on main: ${STATUS}" >&2; exit 1 ;;
@@ -438,7 +440,8 @@ jobs:
     needs: [install-smoke, plugin-smoke, draft-github]
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Fetch retries (up to 300 s) plus the paced link check (240 s) and setup.
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read
@@ -562,7 +565,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+          python3 scripts/retry_gh.py gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
             --json assets,isDraft,tagName > draft-metadata.json
           python3 scripts/verify_github_release_assets.py \
             --release-metadata draft-metadata.json \
@@ -631,8 +634,9 @@ jobs:
     needs: publish-pypi
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    # PyPI propagation (300 s) plus the paced README link check (240 s) and setup.
-    timeout-minutes: 15
+    # Fetch retries (300 s), PyPI propagation (300 s), the paced README link
+    # check (240 s) and setup.
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
@@ -706,7 +710,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+          python3 scripts/retry_gh.py gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
             --json assets,isDraft,tagName > draft-metadata.json
           python3 scripts/verify_github_release_assets.py \
             --release-metadata draft-metadata.json \
@@ -727,7 +731,8 @@ jobs:
     needs: publish-github
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Fetch retries (300 s), PyPI wait and link check (540 s), install retries (770 s) and setup.
+    timeout-minutes: 35
     permissions:
       contents: read
       actions: read
