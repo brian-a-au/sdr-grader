@@ -115,7 +115,8 @@ Changes that can affect generated output also need the
 Packaging changes need the build and artifact checks documented in the
 [release checklist](docs/RELEASE_CHECKLIST.md) and the public-package job in
 [CI](.github/workflows/test.yml). The checklist sorts each release into a
-patch, minor or full tier, and each tier lists what the release needs.
+patch, minor or full tier, and each tier lists what the release needs. The
+signed release tag publishes with no manual approval.
 
 ## Dependency maintenance
 
