@@ -24,6 +24,7 @@ from install_public_release import install_public_release, run_process
 from verify_github_release_assets import verify_release_assets
 from verify_published_readme import (
     _candidate_context,
+    _check_url,
     _live_links,
     _tag_url,
     verify_candidate,
@@ -60,7 +61,7 @@ class FixtureTransport:
         self.payloads = {
             _tag_url(version): b'<html>synthetic frozen tag fixture</html>',
             **{url: b'<html>synthetic README link fixture</html>'
-               for url in _live_links(description, version=version)},
+               for url in map(_check_url, _live_links(description, version=version))},
         }
         entries = []
         for filename, record in records.items():

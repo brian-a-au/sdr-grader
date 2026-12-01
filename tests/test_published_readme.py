@@ -108,7 +108,10 @@ def test_prepublication_checks_candidate_digests_and_exact_tag_links(tmp_path):
     )
 
     assert "https://github.com/brian-a-au/sdr-grader/tree/v1.2.3" in seen
-    assert "https://github.com/brian-a-au/sdr-grader/blob/v1.2.3/README.md" in seen
+    # A file page is proved through the raw file at the same ref, which
+    # answers reliably where the github.com file page answers 503 now and then.
+    assert "https://raw.githubusercontent.com/brian-a-au/sdr-grader/v1.2.3/README.md" in seen
+    assert not any("/blob/" in url for url in seen)
     assert "https://github.com/brian-a-au/cja_auto_sdr#install-from-pypi-recommended" in seen
 
 
@@ -155,7 +158,7 @@ def test_postpublication_requires_pypi_description_and_byte_digest_equality(tmp_
         wheel_url: wheel.read_bytes(),
         sdist_url: sdist.read_bytes(),
         "https://github.com/brian-a-au/sdr-grader/tree/v1.2.3": b"tag",
-        "https://github.com/brian-a-au/sdr-grader/blob/v1.2.3/README.md": b"readme",
+        "https://raw.githubusercontent.com/brian-a-au/sdr-grader/v1.2.3/README.md": b"readme",
     }
     fetches = []
 
@@ -483,3 +486,59 @@ def test_readme_link_checks_use_the_paced_client_within_the_job_timeouts():
         assert jobs[name]["timeout-minutes"] * 60 >= (
             module.PYPI_PROPAGATION_TIMEOUT_SECONDS + module.LINK_CHECK_BUDGET_SECONDS + margin
         )
+
+
+def test_file_links_are_proved_through_the_raw_file_at_the_same_ref():
+    module = _load_module()
+    raw = "https://raw.githubusercontent.com/brian-a-au/sdr-grader"
+    assert module._check_url(
+        "https://github.com/brian-a-au/sdr-grader/blob/v1.2.3/docs/JSON_OUTPUT.md#schema"
+    ) == f"{raw}/v1.2.3/docs/JSON_OUTPUT.md"
+    assert module._check_url(
+        "https://github.com/brian-a-au/sdr-grader/blob/main/SECURITY.md"
+    ) == f"{raw}/main/SECURITY.md"
+    assert module._check_url(
+        "https://github.com/brian-a-au/sdr-grader/blob/v1.2.3/docs/a%20b.md"
+    ) == f"{raw}/v1.2.3/docs/a%20b.md"
+    # Tree pages, the tag page and the generator pages are fetched as written.
+    for link in (
+        "https://github.com/brian-a-au/sdr-grader/tree/v1.2.3/skills/sdr-grader",
+        "https://github.com/brian-a-au/sdr-grader/issues",
+        "https://github.com/brian-a-au/cja_auto_sdr#install-from-pypi-recommended",
+    ):
+        assert module._check_url(link) == link
+
+
+def test_a_file_link_to_a_missing_path_still_fails_at_once(tmp_path):
+    module = _load_module()
+    dist, _wheel, evidence = _artifacts(
+        tmp_path,
+        "[gone](https://github.com/brian-a-au/sdr-grader/blob/v1.2.3/docs/GONE.md)\n",
+    )
+    raw = "https://raw.githubusercontent.com/brian-a-au/sdr-grader/v1.2.3/docs/GONE.md"
+    client = module.BoundedClient(
+        opener=_Opener([_Response(b"tag"), urllib.error.HTTPError(raw, 404, "Not Found", {}, None)]),
+        sleep=lambda _delay: pytest.fail("a missing file must not be retried"),
+    )
+
+    with pytest.raises(module.ContentError, match="persistent HTTP 404"):
+        module.verify_prepublication(dist, evidence, version=VERSION, fetch=client.fetch)
+    assert [request.full_url for request, _timeout in client._opener.requests] == [
+        "https://github.com/brian-a-au/sdr-grader/tree/v1.2.3",
+        raw,
+    ]
+
+
+def test_the_tag_page_is_fetched_once_when_the_readme_also_links_it(tmp_path):
+    module = _load_module()
+    dist, _wheel, evidence = _artifacts(
+        tmp_path, "[source](https://github.com/brian-a-au/sdr-grader/tree/v1.2.3)\n"
+    )
+    seen = []
+
+    result = module.verify_prepublication(
+        dist, evidence, version=VERSION, fetch=lambda url, **_kwargs: seen.append(url) or b"ok"
+    )
+
+    assert seen == ["https://github.com/brian-a-au/sdr-grader/tree/v1.2.3"]
+    assert result["links_checked"] == 1

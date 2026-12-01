@@ -18,14 +18,15 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.parse import unquote, urldefrag, urljoin, urlparse
+from urllib.parse import quote, unquote, urldefrag, urljoin, urlparse
 
 PROJECT = "sdr-grader"
 REPOSITORY_OWNER = "brian-a-au"
 REPOSITORY_NAME = "sdr-grader"
-# github.com answers HTTP 503 or 429 to a quick burst of page fetches and 200
-# a few seconds later. The bounds below let a release ride out that rate limit
-# and still fail at once on a persistent error, e.g., HTTP 404.
+# github.com can answer HTTP 503 or 429 for a while and 200 later. A file page
+# there is not fetched at all (see _check_url). For the pages that are still
+# fetched, the bounds below ride out a short outage and still fail at once on
+# a persistent error, e.g., HTTP 404.
 # One URL gets at most MAX_ATTEMPTS tries within TOTAL_TIMEOUT_SECONDS. The
 # waits between tries are 2, 4, 8, 16 and 30 seconds, or longer up to
 # MAX_RETRY_DELAY_SECONDS when the server sends Retry-After.
@@ -492,10 +493,35 @@ def _verify_live_links(
     fetcher: Callable[..., bytes],
 ) -> int:
     links = _live_links(description, version=version)
-    urls = [_tag_url(version), *links]
+    urls = list(dict.fromkeys([_tag_url(version), *(_check_url(link) for link in links)]))
     for url in urls:
         fetcher(url, max_bytes=MAX_LINK_BYTES)
     return len(urls)
+
+
+def _check_url(link: str) -> str:
+    """Return the URL that proves a README link.
+
+    A file page on github.com (``/blob/<ref>/<path>``) answers HTTP 503 now and
+    then, even at a slow pace, and one page can stay at 503 for a minute. The
+    raw file at the same ref on raw.githubusercontent.com proves the same
+    thing, that the file exists at that ref and is public, and it answers
+    reliably. A missing file there is HTTP 404, which fails at once. The
+    fragment of a link was never checked, because the check reads only the
+    status of the page. Every other link is fetched as written.
+    """
+    parsed = urlparse(link)
+    parts = [part for part in _decoded_path(parsed.path).split("/") if part]
+    if (
+        _is_same_repository(parsed)
+        and parsed.hostname == "github.com"
+        and len(parts) >= 5
+        and parts[2] == "blob"
+    ):
+        owner, name, _blob, ref, *path = parts
+        segments = "/".join(quote(part, safe="") for part in (owner, name, ref, *path))
+        return _validated_url(f"https://raw.githubusercontent.com/{segments}")
+    return link
 
 
 def _tag_url(version: str) -> str:
