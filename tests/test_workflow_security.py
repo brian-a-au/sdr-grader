@@ -206,7 +206,7 @@ def test_release_workflow_builds_before_isolated_frozen_wheel_plugin_smoke():
     assert "uv build --no-sources --clear --no-create-gitignore" in build
     assert "npm install" not in build
     assert "claude plugin" not in build
-    assert "needs: [candidate, build, recover]" in plugin_smoke
+    assert "needs: [candidate, build, recover, draft-github]" in plugin_smoke
     assert "Fetch frozen release candidate" in plugin_smoke
     assert "uv pip install" in plugin_smoke
     assert "dist/*.whl" in plugin_smoke
@@ -275,7 +275,7 @@ def test_release_workflow_pins_validation_and_builds_candidate_only_once():
         if next_job:
             job = job[: next_job.start()]
         assert "always()" in job
-        assert "needs: [candidate, build, recover]" in job
+        assert "needs: [candidate, build, recover, draft-github]" in job
         assert "!cancelled()" in job
         assert "needs.candidate.result" not in job
         assert "needs.build.result" not in job
@@ -623,12 +623,18 @@ def test_frozen_draft_exists_before_the_live_link_check_and_gates_stay_in_place(
     jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
 
     # Order: the draft right after the build or the recovery, then every
-    # verifier, then the protected upload, which requires each of them.
+    # verifier, then the protected upload, which requires each of them. Each
+    # verifier needs the draft job directly, so none starts before the draft
+    # job ends.
     assert jobs["draft-github"]["needs"] == ["candidate", "build", "recover"]
     verifiers = ("install-smoke", "plugin-smoke", "verify-prepublication")
-    for verifier in verifiers:
-        assert verifier not in jobs["draft-github"]["needs"]
-    assert "draft-github" in jobs["verify-prepublication"]["needs"]
+    assert jobs["install-smoke"]["needs"] == ["candidate", "build", "recover", "draft-github"]
+    assert jobs["plugin-smoke"]["needs"] == ["candidate", "build", "recover", "draft-github"]
+    assert jobs["verify-prepublication"]["needs"] == [
+        "install-smoke",
+        "plugin-smoke",
+        "draft-github",
+    ]
     assert set(jobs["publish-pypi"]["needs"]) == {"draft-github", *verifiers}
     publish_if = " ".join(jobs["publish-pypi"]["if"].split())
     for dependency in ("draft-github", *verifiers):
@@ -649,6 +655,19 @@ def test_frozen_draft_exists_before_the_live_link_check_and_gates_stay_in_place(
     # The protected environments still gate the upload and the public release.
     assert "'pypi'" in jobs["publish-pypi"]["environment"]["name"]
     assert "'github-release'" in jobs["publish-github"]["environment"]["name"]
+
+    # The smoke jobs take the pair from the run artifacts, never from the
+    # draft, and keep read-only permissions.
+    for smoke in ("install-smoke", "plugin-smoke"):
+        assert set(jobs[smoke]["permissions"].values()) == {"read"}
+        fetches = [
+            s
+            for s in jobs[smoke]["steps"]
+            if s.get("uses") == "./.github/actions/fetch-release-candidate"
+        ]
+        assert fetches and all(
+            s.get("with", {}).get("source", "artifacts") == "artifacts" for s in fetches
+        )
 
     # The permissions of the moved jobs did not grow.
     assert jobs["draft-github"]["permissions"] == {

@@ -229,7 +229,11 @@ jobs:
 
   install-smoke:
     name: Artifact smoke / Python ${{ matrix.python-version }}
-    needs: [candidate, build, recover]
+    # The smoke jobs wait for the frozen draft, so that every verifier runs
+    # after it exists. They still take the pair from the retained or recovered
+    # run artifacts, not from the draft, and they run even when the draft job
+    # failed; publish-pypi then stays skipped.
+    needs: [candidate, build, recover, draft-github]
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -298,7 +302,7 @@ jobs:
 
   plugin-smoke:
     name: Frozen wheel Claude plugin smoke
-    needs: [candidate, build, recover]
+    needs: [candidate, build, recover, draft-github]
     if: >-
       ${{
         always() &&
