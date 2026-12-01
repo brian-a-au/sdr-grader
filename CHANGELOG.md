@@ -3,6 +3,27 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+### Release process
+
+These files are not part of the published package.
+
+- A signed `v*` tag on the merged release commit now publishes the release to
+  PyPI and GitHub with no manual approval, once the owner removes the required
+  reviewers of the `pypi` and `github-release` environments. The owner's go for
+  the exact commit comes before the tag push. The release checklist, the beta
+  validation page, `AGENTS.md` and `CONTRIBUTING.md` say so.
+- The release workflow now checks what a person checked before each approval:
+  - The candidate job checks that the tag is an annotated tag whose signature
+    GitHub verifies, and that it points to a commit on `main`.
+  - The draft job checks that the new draft holds exactly the candidate files,
+    before the upload can start.
+  - The job that publishes the GitHub release checks the draft against the
+    candidate again before it makes the release public.
+  - The installed-package checks now compare the exact output of `--version`
+    with the release version and run `--help`.
+
 ## 1.8.2 — 2026-12-01
 
 Prepared December 1, 2026. Not yet published.
