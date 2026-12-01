@@ -740,8 +740,8 @@ TIER_TABLE = {
     ),
     "Installed smoke checks of the built artifacts that the workflow runs": ("yes", "yes", "yes"),
     "PyPI and GitHub release digests match after publication": ("yes", "yes", "yes"),
-    "Owner's go before the protected `pypi` approval": ("yes", "yes", "yes"),
-    "Actors named for the tag and each protected approval": ("yes", "yes", "yes"),
+    "Owner's go for the exact release commit before the tag push": ("yes", "yes", "yes"),
+    "Actors named for the merge, the tag and each rerun": ("yes", "yes", "yes"),
     "Recovery procedure for a failed release run": ("yes", "yes", "yes"),
     "Rules set aside named with the reason": ("yes", "yes", "yes"),
     "Grade changes named in the record and the changelog": ("yes", "yes", "yes"),
@@ -768,7 +768,12 @@ TIER_TABLE = {
     "Fresh evidence about hosted controls": ("no", "no", "yes"),
     "History and namespace scan": ("no", "no", "yes"),
     "Human security review": ("no", "no", "yes"),
-    "Publication approval with 24-hour expiry": ("no", "no", "yes"),
+    "Publication go with 24-hour expiry": ("no", "no", "yes"),
+    "Required reviewer restored on `pypi` before the tag push and removed after publication": (
+        "no",
+        "no",
+        "yes",
+    ),
     "48-hour soak": ("no", "no", "yes"),
     "Post-48h private security clearance": ("no", "no", "yes"),
     "Final readiness audit": ("no", "no", "yes"),
@@ -784,11 +789,21 @@ FULL_TIER_SECTIONS = (
     "#### Immutable candidate verification",
     "### Hosted controls",
     "### History and namespace scan",
-    "### Publication approval",
+    "### Publication go",
     "### Announcement approval",
 )
 # Every checkbox item of the release checklist before the tiers existed. The
-# full tier must keep each one.
+# full tier must keep each one. Eight items changed their wording when the tag
+# push began to publish with no environment approval (the owner's decision).
+# Each keeps its evidence intent:
+# - the source/tag-preparation authorization is now the publication go;
+# - the pending `pypi` approval became a reviewer that the owner restores before
+#   the tag push of every full tier release, so the gates that need the
+#   tag-built pair run before publication;
+# - both environments allow only release tags and have no required reviewer;
+# - the approver and the approval time became the owner and the time of the go;
+# - the artifact digests are recorded from the tag run while it waits at `pypi`;
+# - approving the protected stages became pushing the signed tag.
 FULL_TIER_ITEMS = (
     "Version: `________`",
     "Candidate commit SHA (40 characters): `________`",
@@ -823,8 +838,8 @@ FULL_TIER_ITEMS = (
     "Aggregate beta validation and exit decision (see `BETA_VALIDATION.md`): `________`",
     "Reviewed source SHA, version, and source-check run URLs: `________`",
     "Authorizer and authorization timestamp: `________`",
-    "Authorization permits the annotated tag, candidate build, validation, attestations, and immutable GitHub draft only; publication remains held.",
-    "The owner keeps the protected `pypi` environment approval pending until the exact retained pair satisfies all applicable publication gates.",
+    "The authorization is the publication go. The tag run publishes the tag-built pair only when every gate of the workflow passes and the owner approves the deployment at the restored `pypi` reviewer.",
+    "Before the tag push, the owner restores a required reviewer on the `pypi` environment for this release, so that the tag run waits there while the beta round and the other gates that need the tag-built pair run on the exact pair. A full tier tag is never pushed without it.",
     "Tag workflow run URL, attempt, source SHA, and retained artifact IDs: `________`",
     "Command in that run was exactly `uv build --no-sources --clear --no-create-gitignore`; the log says the wheel was built from the source distribution.",
     "Exactly one wheel and one sdist were produced.",
@@ -844,8 +859,8 @@ FULL_TIER_ITEMS = (
     "Dependency graph, Dependabot alerts, and security updates are enabled; no high/critical item is unresolved.",
     "A `main` ruleset requires pull requests, conversation resolution, and the stable checks above, prevents force pushes/deletion, and applies to administrators except for a narrow emergency bypass.",
     "A tag ruleset protects `v*` creation/update/deletion and prevents tag reuse.",
-    "The `pypi` environment has the intended required reviewer and deployment-branch/tag policy. PyPI trusted publishing names this repository, `release.yml`, and environment exactly; no long-lived PyPI token exists.",
-    "The `github-release` environment has the intended required reviewer and tag policy.",
+    "The `pypi` environment allows only release tags and has no required reviewer. PyPI trusted publishing names this repository, `release.yml`, and environment exactly; no long-lived PyPI token exists.",
+    "The `github-release` environment allows only release tags and has no required reviewer.",
     "CODEOWNERS review is required where intended.",
     "Code of Conduct, enforcement route, Security policy, issue templates, and community profile are visible publicly.",
     "The maintainer has recorded the ruleset/environment IDs and a second verified recovery path before enforcement.",
@@ -858,12 +873,12 @@ FULL_TIER_ITEMS = (
     "Resolve every high-confidence result. Each suppression names an owner, rationale, and expiry.",
     "Rotate a suspected live credential before history cleanup or disclosure investigation.",
     "Human security review covers HTML execution, sanitization, diagnostics, plugin authority, artifact inventory/provenance, and private-corpus handling: `________`",
-    "Approver: `________`",
-    "Approval timestamp: `________`",
+    "Owner who gave the go: `________`",
+    "Time of the go: `________`",
     "Candidate SHA: `________`",
     "Gate/evidence revision: `________`",
-    "Artifact digests: `________`",
-    "Approve the protected publication stages of that same tag workflow to publish the exact approved bytes; do not rebuild or substitute a local pair.",
+    "Artifact digests of the tag run, recorded while the run waits at `pypi`, before the owner approves the deployment: `________`",
+    "Push the signed tag on that exact commit; the tag run publishes the exact bytes that it built; do not rebuild or substitute a local pair.",
     "PyPI bytes, GitHub release bytes, attestations, and clean Python 3.11/3.12 installs match the candidate.",
     "Remote Claude marketplace install and summary/findings/show/compare operations pass.",
     "GitHub Pages shows this published tag and all six synthetic examples generated from it; check the landing page and report links after deploy.",
@@ -1172,6 +1187,7 @@ def test_rules_for_every_release_tier_stay_in_force() -> None:
         "Automated gates",
         "Hosted controls",
         "One person",
+        "Tag publishes",
         "Actors",
         "Rules set aside",
         "Contracts",
@@ -1362,3 +1378,105 @@ def test_the_release_commit_rule_covers_every_file_that_holds_the_version() -> N
     touched = [path for path in holders if _covered(path, _security_paths())]
     assert touched, "a version bump touches no security-relevant path; review this test"
     assert [path for path in touched if path not in entries] == []
+
+
+def test_release_docs_ask_for_no_environment_approval():
+    """The tag push publishes. The owner's go comes before it, and no rule asks
+    a person to approve an environment, except the reviewer that the owner
+    restores on `pypi` for every full tier release."""
+    checklist = " ".join(_checklist().split())
+    assert "The signed tag publishes the release." in checklist
+    assert "with no further approval when every gate of the workflow passes" in checklist
+    assert (
+        "So in the patch and minor tiers every check that a person must make happens "
+        "before the tag push." in checklist
+    )
+    for stale in (
+        "Approve the protected publication stages",
+        "environment approval pending",
+        "Keep the protected `github-release` approval gated",
+        "approved by <who>",
+        "before waiting at `pypi`",
+        "has the intended required reviewer",
+    ):
+        assert stale not in checklist, stale
+    rules = " ".join(_section(_checklist(), "### Rules for every tier").split())
+    assert "The owner's go for the exact release commit comes before the tag push." in rules
+    beta = " ".join((REPO_ROOT / "docs" / "BETA_VALIDATION.md").read_text(encoding="utf-8").split())
+    assert "Keep the protected `pypi` approval pending" not in beta
+    assert "restores a required reviewer on the `pypi` environment" in beta
+    for name in ("AGENTS.md", "CONTRIBUTING.md"):
+        text = " ".join((REPO_ROOT / name).read_text(encoding="utf-8").split())
+        assert "publishes" in text and "no manual approval" in text, name
+    for name in ("AGENTS.md", "CONTRIBUTING.md", "docs/BETA_VALIDATION.md"):
+        text = " ".join((REPO_ROOT / name).read_text(encoding="utf-8").split())
+        assert "last stop" in text, name
+        assert "removes the reviewer again after publication" in text, name
+
+
+# The order of a full tier publication, as the "Publication go" section numbers
+# it. Each step names the words that must appear in it. The beta round needs the
+# pair that only the tag run builds, so the reviewer on `pypi` must be in place
+# before the tag push, and the approval of that deployment is the last stop.
+FULL_TIER_PUBLICATION_ORDER = (
+    ("owner gives the go", "exact release commit"),
+    ("restores a required reviewer", "`pypi`"),
+    ("pushes the signed tag",),
+    ("tag run builds the pair", "waits at `pypi`"),
+    ("beta round", "exact pair that the tag run built"),
+    ("approves the `pypi` deployment",),
+    ("uploads to PyPI", "publishes the GitHub release"),
+    ("removes the reviewer from `pypi`",),
+)
+
+
+def test_full_tier_publication_go_restores_the_reviewer_before_the_tag_push() -> None:
+    go = _section(_checklist(), "### Publication go")
+    steps = [
+        " ".join(step.split()) for step in re.findall(r"^\d+\. (.*(?:\n   .*)*)", go, re.MULTILINE)
+    ]
+    assert len(steps) == len(FULL_TIER_PUBLICATION_ORDER), steps
+    for step, words in zip(steps, FULL_TIER_PUBLICATION_ORDER, strict=True):
+        for word in words:
+            assert word in step, (word, step)
+
+    flat = " ".join(go.split())
+    assert "Complete beta" not in flat
+    assert (
+        "The owner's approval of the `pypi` deployment is the last stop in the full tier." in flat
+    )
+    assert "A tag pushed in the full tier without the restored reviewer publishes at once" in flat
+    assert (
+        "The `github-release` environment allows only release tags and has no required reviewer in any tier."
+        in flat
+    )
+    assert (
+        "Required reviewer restored on the `pypi` environment before the tag push, by whom and when: `________`"
+        in _checkbox_items(go)
+    )
+    assert (
+        "Reviewer removed from the `pypi` environment after publication, by whom and when: `________`"
+        in _checkbox_items(go)
+    )
+
+    source = " ".join(_section(_checklist(), "#### Source/tag-preparation authorization").split())
+    assert "A full tier tag is never pushed without it." in source
+    assert "when a gate needs the tag-built pair" not in source
+    assert "the tag push publishes the tag-built pair when every gate" not in source
+
+    checklist = " ".join(_checklist().split())
+    rules = " ".join(_section(_checklist(), "### Rules for every tier").split())
+    assert (
+        "In the full tier the record also names who restored the reviewer on `pypi`, who "
+        "approved the `pypi` deployment, and who removed the reviewer." in rules
+    )
+    assert (
+        "| Actors named for the merge, the tag and each rerun | Yes | Yes | Yes, and also for "
+        "restoring the `pypi` reviewer, approving the `pypi` deployment and removing the "
+        "reviewer |" in checklist
+    )
+    recovery = " ".join(_section(_checklist(), "## Recovery procedure").split())
+    assert "In the patch and minor tiers a complete rerun uploads and publishes" in recovery
+    assert "a complete rerun before publication stops at it again" in recovery
+    assert not re.search(r"(?<!tiers )A complete rerun uploads and publishes", recovery)
+    assert "recorded after publication" not in flat

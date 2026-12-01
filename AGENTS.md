@@ -29,7 +29,15 @@ when a change can affect generated output. For packaging changes, follow the
 [CI](.github/workflows/test.yml) to build and verify the wheel and sdist.
 A release is in one of three tiers: patch, minor or full. The tier test at the
 top of the release checklist sets the tier, and the tier sets what the release
-needs and which record template it uses.
+needs and which record template it uses. A signed `v*` tag on the merged release
+commit publishes the release to PyPI and GitHub with no manual approval, so the
+owner's go for the exact commit comes before the tag push. The full tier is the
+one exception. For a full tier release only, the owner restores a required
+reviewer on the `pypi` environment before the tag push, the run waits there
+while the beta round runs on the pair that the tag run built, and the owner's
+approval of that deployment is the last stop. The owner removes the reviewer
+again after publication. A full tier tag pushed without that reviewer publishes
+at once.
 
 ## Repository guidance and pull requests
 

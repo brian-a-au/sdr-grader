@@ -3,6 +3,41 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+### Release process
+
+These files are not part of the published package.
+
+- A signed `v*` tag on the merged release commit now publishes the release to
+  PyPI and GitHub with no manual approval, once the owner removes the required
+  reviewers of the `pypi` and `github-release` environments. The owner's go for
+  the exact commit comes before the tag push. For a full tier release only,
+  the owner restores a required reviewer on `pypi` before the tag push. The run
+  waits there while the beta round runs on the pair that the tag run built, the
+  owner's approval of that deployment is the last stop, and the owner removes
+  the reviewer again after publication. The release checklist, the beta
+  validation page, `AGENTS.md` and `CONTRIBUTING.md` say so.
+- The release workflow now checks what a person checked before each approval:
+  - The candidate job checks that the tag is an annotated tag whose signature
+    GitHub verifies, and that it points to a commit on `main`.
+  - The draft job checks that the new draft holds exactly the candidate files,
+    before the upload can start.
+  - The job that publishes the GitHub release checks the draft against the
+    candidate again before it makes the release public.
+  - The installed-package checks now compare the exact output of `--version`
+    with the release version and run `--help`.
+- Every GitHub CLI call of the release workflow and of the candidate fetch is
+  retried on HTTP 429 or 5xx, a network error, or a try that runs past its own
+  limit of 15 seconds. It gets up to 5 tries within 60 seconds, so that a short
+  GitHub outage or a hung call does not cost a version. Any other error fails
+  at once, and the check for an existing release still reads "release not
+  found" as its answer. Five job timeouts grew to fit the worst case. A test
+  requires the retry for every such call.
+- The release workflow tests now also fail when the draft check of the draft
+  job or of the job that publishes the GitHub release loses its verifier, is
+  skipped, or may fail and go on.
+
 ## 1.8.2 — 2026-12-01
 
 Published November 30, 2026 (Pacific), which is December 1, 2026 in UTC, as a

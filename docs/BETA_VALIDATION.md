@@ -42,9 +42,14 @@ independent participation and its limits rather than inventing a target after
 the results are known.
 
 For a new full-tier release, obtain source/tag-preparation authorization and use the
-protected tag workflow to build and retain the immutable wheel/sdist before
-running candidate-specific beta attempts. Keep the protected `pypi` approval
-pending; local pretag builds are engineering checks, not the approved pair. Install those exact artifacts for the
+tag workflow to build and retain the immutable wheel/sdist before running
+candidate-specific beta attempts. The tag push publishes with no approval, so
+the owner first restores a required reviewer on the `pypi` environment for this
+release, and the run waits there during the round. The owner's approval of
+that deployment is the last stop, and comes only after the exit decision. The
+owner removes the reviewer again after publication. The
+[publication go](RELEASE_CHECKLIST.md#publication-go) gives the full order.
+Local pretag builds are engineering checks, not the approved pair. Install those exact artifacts for the
 prepublication round; confirm public installation after publication. A public
 install cannot be a prerequisite for publishing that same new candidate.
 For an already published candidate, run a prospective round against the exact

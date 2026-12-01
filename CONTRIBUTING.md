@@ -115,7 +115,12 @@ Changes that can affect generated output also need the
 Packaging changes need the build and artifact checks documented in the
 [release checklist](docs/RELEASE_CHECKLIST.md) and the public-package job in
 [CI](.github/workflows/test.yml). The checklist sorts each release into a
-patch, minor or full tier, and each tier lists what the release needs.
+patch, minor or full tier, and each tier lists what the release needs. The
+signed release tag publishes with no manual approval in the patch and minor
+tiers. For a full tier release only, the owner restores a required reviewer on
+the `pypi` environment before the tag push, so the run waits there for the beta
+round on the pair that it built. The owner's approval of that deployment is the
+last stop, and the owner removes the reviewer again after publication.
 
 ## Dependency maintenance
 

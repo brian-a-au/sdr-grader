@@ -67,6 +67,30 @@ jobs:
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           python3 scripts/check_version_sync.py --tag "v${RELEASE_VERSION#v}"
 
+      # The tag push publishes with no manual approval, so the tag itself is
+      # checked: it is an annotated tag whose signature GitHub verifies, and it
+      # points to a commit on main.
+      - name: Verify signed tag on a main commit
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Each API read is retried on a transient answer within 60 seconds;
+          # a failed check below is never retried.
+          REF_JSON="$(python3 scripts/retry_gh.py gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${GITHUB_REF_NAME}")"
+          test "$(jq -r '.object.type' <<<"${REF_JSON}")" = tag
+          TAG_JSON="$(python3 scripts/retry_gh.py gh api "repos/${GITHUB_REPOSITORY}/git/tags/$(jq -r '.object.sha' <<<"${REF_JSON}")")"
+          test "$(jq -r '.tag' <<<"${TAG_JSON}")" = "${GITHUB_REF_NAME}"
+          test "$(jq -r '.object.sha' <<<"${TAG_JSON}")" = "${GITHUB_SHA}"
+          test "$(jq -r '.verification.verified' <<<"${TAG_JSON}")" = true
+          STATUS="$(python3 scripts/retry_gh.py gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq '.status')"
+          case "${STATUS}" in
+            identical|ahead) ;;
+            *) echo "tagged commit is not on main: ${STATUS}" >&2; exit 1 ;;
+          esac
+
       - name: Lint
         if: ${{ github.event_name != 'workflow_dispatch' }}
         run: uv run ruff check
@@ -283,7 +307,8 @@ jobs:
             uv pip install --python "${ENV_DIR}/bin/python" "${ARTIFACT[0]}"
             (
               cd "${OUTPUT_DIR}"
-              "${ENV_DIR}/bin/sdr-grader" --version
+              test "$("${ENV_DIR}/bin/sdr-grader" --version)" = "sdr-grader ${RELEASE_VERSION#v}"
+              "${ENV_DIR}/bin/sdr-grader" --help > /dev/null
               "${ENV_DIR}/bin/sdr-grader" \
                 "${GITHUB_WORKSPACE}/tests/fixtures/cja_snapshot_messy.json" \
                 --output cja.html --json cja.json --quiet
@@ -415,7 +440,8 @@ jobs:
     needs: [install-smoke, plugin-smoke, draft-github]
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Fetch retries (up to 300 s) plus the paced link check (240 s) and setup.
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read
@@ -463,7 +489,7 @@ jobs:
       ${{ always() && !cancelled() && needs.candidate.result == 'success' &&
           (needs.build.result == 'success' || needs.recover.result == 'success') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     permissions:
       contents: write
       actions: read
@@ -487,23 +513,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
+        # This call runs before the draft exists, so it is retried on a
+        # transient error. "release not found" is a real answer: the retry
+        # returns it at once with the same exit code. Its stderr is kept apart
+        # from the JSON, and the answer is read from its last line, after any
+        # retry note.
         run: |
           set -euo pipefail
           set +e
-          RELEASE_METADATA="$(
-            gh release view "${GITHUB_REF_NAME}" \
-              --repo "${GITHUB_REPOSITORY}" \
-              --json assets,isDraft,tagName 2>&1
-          )"
+          python3 scripts/retry_gh.py gh release view "${GITHUB_REF_NAME}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --json assets,isDraft,tagName > release-view.out 2> release-view.err
           RELEASE_STATUS=$?
           set -e
+          RELEASE_ERROR="$(tail -n 1 release-view.err)"
           if [ "${RELEASE_STATUS}" -eq 0 ]; then
-            printf '%s\n' "${RELEASE_METADATA}" > release-metadata.json
+            mv release-view.out release-metadata.json
             echo "exists=true" >> "${GITHUB_OUTPUT}"
-          elif [ "${RELEASE_METADATA}" = "release not found" ]; then
+          elif [ "${RELEASE_ERROR}" = "release not found" ]; then
             echo "exists=false" >> "${GITHUB_OUTPUT}"
           else
-            printf '%s\n' "${RELEASE_METADATA}" >&2
+            cat release-view.err >&2
             exit "${RELEASE_STATUS}"
           fi
 
@@ -529,6 +559,23 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
             release-evidence/release-artifacts.json
+
+      # No person compares the draft with the candidate before the upload, so
+      # this job does: the draft must hold exactly the verified candidate files.
+      - name: Verify the draft holds the exact candidate
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/retry_gh.py gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+            --json assets,isDraft,tagName > draft-metadata.json
+          python3 scripts/verify_github_release_assets.py \
+            --release-metadata draft-metadata.json \
+            --evidence release-evidence/release-artifacts.json \
+            --dist-dir dist \
+            --expected-tag "${GITHUB_REF_NAME}" --release-state either
 
   publish-pypi:
     name: Publish PyPI and attest
@@ -591,8 +638,9 @@ jobs:
     needs: publish-pypi
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    # PyPI propagation (300 s) plus the paced README link check (240 s) and setup.
-    timeout-minutes: 15
+    # Fetch retries (300 s), PyPI propagation (300 s), the paced README link
+    # check (240 s) and setup.
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
@@ -636,7 +684,7 @@ jobs:
     needs: [publish-pypi, verify-pypi-publication]
     if: ${{ always() && !cancelled() && needs.publish-pypi.result == 'success' && needs.verify-pypi-publication.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     environment:
       name: ${{ github.event_name == 'workflow_dispatch' && 'release-verifier-harness' || 'github-release' }}
       url: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
@@ -650,20 +698,45 @@ jobs:
           persist-credentials: false
           ref: ${{ github.sha }}
 
+      - name: Fetch frozen release candidate
+        uses: ./.github/actions/fetch-release-candidate
+        with:
+          token: ${{ github.token }}
+          version: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          harness: ${{ github.event_name == 'workflow_dispatch' }}
+
+      # No person compares the draft with the candidate before it becomes
+      # public, so this step does.
+      - name: Verify the draft holds the exact candidate
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/retry_gh.py gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+            --json assets,isDraft,tagName > draft-metadata.json
+          python3 scripts/verify_github_release_assets.py \
+            --release-metadata draft-metadata.json \
+            --evidence release-evidence/release-artifacts.json \
+            --dist-dir dist \
+            --expected-tag "${GITHUB_REF_NAME}" --release-state either
+
       - name: Publish the existing draft
         if: ${{ github.event_name != 'workflow_dispatch' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          gh release edit "${GITHUB_REF_NAME}" --draft=false --latest
+          python3 scripts/retry_gh.py gh release edit "${GITHUB_REF_NAME}" --draft=false --latest
 
   verify-public:
     name: Public endpoints / Python ${{ matrix.python-version }}
     needs: publish-github
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Fetch retries (300 s), PyPI wait and link check (540 s), install retries (770 s) and setup.
+    timeout-minutes: 35
     permissions:
       contents: read
       actions: read
@@ -741,7 +814,8 @@ jobs:
             fi
             (
               cd "${OUTPUT_DIR}"
-              "${ENV_DIR}/bin/sdr-grader" --version
+              test "$("${ENV_DIR}/bin/sdr-grader" --version)" = "sdr-grader ${RELEASE_VERSION#v}"
+              "${ENV_DIR}/bin/sdr-grader" --help > /dev/null
               "${ENV_DIR}/bin/sdr-grader" \
                 "${GITHUB_WORKSPACE}/tests/fixtures/cja_snapshot_messy.json" \
                 --output cja.html --json cja.json --quiet

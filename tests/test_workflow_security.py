@@ -482,7 +482,7 @@ def test_codeql_dependency_updates_and_governance_files_are_configured():
         "Hosted controls",
         "History and namespace scan",
         "Recovery procedure",
-        "Publication approval",
+        "Publication go",
         "Announcement approval",
     ):
         assert required in checklist
@@ -690,3 +690,404 @@ def test_frozen_draft_exists_before_the_live_link_check_and_gates_stay_in_place(
         if s.get("uses") == "./.github/actions/fetch-release-candidate"
     )
     assert "'auto'" in recover_fetch["with"]["source"]
+
+
+# ---------------------------------------------------------------------------
+# The signed tag publishes with no manual approval
+# ---------------------------------------------------------------------------
+
+UPLOAD_GATES = ("draft-github", "install-smoke", "plugin-smoke", "verify-prepublication")
+# Jobs whose success the upload depends on, directly or through the draft job,
+# and the job that makes the draft public. None of them may fail and go on.
+GATE_JOBS = (
+    "candidate",
+    "build",
+    "draft-github",
+    *UPLOAD_GATES[1:],
+    "publish-pypi",
+    "publish-github",
+)
+DRAFT_CHECK_STEP = "Verify the draft holds the exact candidate"
+DRAFT_CHECK_COMMANDS = (
+    "set -euo pipefail",
+    'python3 scripts/retry_gh.py gh release view "${GITHUB_REF_NAME}" --repo '
+    '"${GITHUB_REPOSITORY}" --json assets,isDraft,tagName > draft-metadata.json',
+    "python3 scripts/verify_github_release_assets.py --release-metadata draft-metadata.json "
+    "--evidence release-evidence/release-artifacts.json --dist-dir dist "
+    '--expected-tag "${GITHUB_REF_NAME}" --release-state either',
+)
+TAG_STEP = "Verify signed tag on a main commit"
+TAG_STEP_LINES = (
+    'REF_JSON="$(python3 scripts/retry_gh.py gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${GITHUB_REF_NAME}")"',
+    'test "$(jq -r \'.object.type\' <<<"${REF_JSON}")" = tag',
+    'test "$(jq -r \'.tag\' <<<"${TAG_JSON}")" = "${GITHUB_REF_NAME}"',
+    'test "$(jq -r \'.object.sha\' <<<"${TAG_JSON}")" = "${GITHUB_SHA}"',
+    'test "$(jq -r \'.verification.verified\' <<<"${TAG_JSON}")" = true',
+    'STATUS="$(python3 scripts/retry_gh.py gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq \'.status\')"',
+    "identical|ahead) ;;",
+    '*) echo "tagged commit is not on main: ${STATUS}" >&2; exit 1 ;;',
+)
+SMOKE_LINES = (
+    'test "$("${ENV_DIR}/bin/sdr-grader" --version)" = "sdr-grader ${RELEASE_VERSION#v}"',
+    '"${ENV_DIR}/bin/sdr-grader" --help > /dev/null',
+)
+TAG_ONLY = "${{ github.event_name != 'workflow_dispatch' }}"
+
+
+def _condition(job_or_step: dict) -> str:
+    text = " ".join(str(job_or_step.get("if", "")).split())
+    return text.removeprefix("${{ ").removesuffix(" }}")
+
+
+def _live_lines(run: str) -> list[str]:
+    """Return the lines of a shell script that are not blank and not comments."""
+    return [
+        line.strip()
+        for line in run.splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+
+
+def _gate_problems(jobs: dict) -> list[str]:
+    problems: list[str] = []
+    upload = jobs["publish-pypi"]
+    terms = _condition(upload).split(" && ")
+    if terms[:2] != ["always()", "!cancelled()"] or "||" in _condition(upload):
+        problems.append("upload condition is not a plain conjunction")
+    for gate in UPLOAD_GATES:
+        if gate not in upload["needs"]:
+            problems.append(f"upload does not need {gate}")
+        if f"needs.{gate}.result == 'success'" not in terms:
+            problems.append(f"upload does not require the success of {gate}")
+    if _condition(jobs["draft-github"]).split(" && ") != [
+        "always()",
+        "!cancelled()",
+        "needs.candidate.result == 'success'",
+        "(needs.build.result == 'success' || needs.recover.result == 'success')",
+    ]:
+        problems.append("draft condition changed")
+    if "'pypi'" not in upload["environment"]["name"]:
+        problems.append("upload lost the pypi environment")
+    for name in GATE_JOBS:
+        job = jobs[name]
+        if job.get("continue-on-error"):
+            problems.append(f"{name} may fail without stopping the release")
+        for step in job["steps"]:
+            if step.get("continue-on-error"):
+                problems.append(f"{name} step {step.get('name')} may fail")
+    return problems
+
+
+def _candidate_problems(jobs: dict) -> list[str]:
+    problems: list[str] = []
+    steps = {step.get("name"): step for step in jobs["candidate"]["steps"]}
+    for name, command in (("Lint", "uv run ruff check"), ("Test", None)):
+        step = steps.get(name)
+        if step is None or step.get("if") != TAG_ONLY or step.get("continue-on-error"):
+            problems.append(f"{name} does not run on every tag push")
+            continue
+        lines = _live_lines(step["run"])
+        if command and lines != [command]:
+            problems.append(f"{name} runs another command")
+        if not command and not (lines and lines[0].startswith("uv run pytest")):
+            problems.append("Test does not run pytest")
+    tag = steps.get(TAG_STEP)
+    if tag is None or tag.get("if") != TAG_ONLY or tag.get("continue-on-error"):
+        return [*problems, "the tag step does not run on every tag push"]
+    lines = _live_lines(tag["run"])
+    if lines[:1] != ["set -euo pipefail"]:
+        problems.append("the tag step does not stop at the first failure")
+    for required in TAG_STEP_LINES:
+        if required not in lines:
+            problems.append(f"the tag step lost: {required}")
+    if any("|| true" in line for line in lines):
+        problems.append("the tag step ignores a failure")
+    return problems
+
+
+def _is_smoke_step(step: dict) -> bool:
+    return 'bin/sdr-grader" --version' in step.get("run", "")
+
+
+def _smoke_problems(jobs: dict) -> list[str]:
+    problems: list[str] = []
+    for name in ("install-smoke", "verify-public"):
+        steps = [step for step in jobs[name]["steps"] if _is_smoke_step(step)]
+        if len(steps) != 1:
+            problems.append(f"{name} has no single version check step")
+            continue
+        step = steps[0]
+        if "if" in step or step.get("continue-on-error"):
+            problems.append(f"{name} version check can be skipped")
+        lines = _live_lines(step["run"])
+        for required in SMOKE_LINES:
+            if required not in lines:
+                problems.append(f"{name} lost: {required}")
+    return problems
+
+
+def _commands(run: str) -> list[str]:
+    """Return the live commands of a shell script, with continued lines joined."""
+    return [" ".join(line.split()) for line in _live_lines(run.replace("\\\n", " "))]
+
+
+def _draft_check_problems(jobs: dict) -> list[str]:
+    """The draft is compared with the candidate before the upload and again
+    before it becomes public. No person makes that comparison."""
+    problems: list[str] = []
+    for name, before in (("draft-github", None), ("publish-github", "Publish the existing draft")):
+        steps = jobs[name]["steps"]
+        names = [step.get("name") for step in steps]
+        if names.count(DRAFT_CHECK_STEP) != 1:
+            problems.append(f"{name} has no single draft check")
+            continue
+        step = steps[names.index(DRAFT_CHECK_STEP)]
+        if step.get("if") != TAG_ONLY or step.get("continue-on-error"):
+            problems.append(f"{name} draft check does not run on every tag push")
+        commands = _commands(step.get("run", ""))
+        if commands != list(DRAFT_CHECK_COMMANDS):
+            problems.append(f"{name} draft check runs other commands")
+        if before is not None and (
+            before not in names or names.index(before) < names.index(DRAFT_CHECK_STEP)
+        ):
+            problems.append(f"{name} publishes before the draft check")
+    return problems
+
+
+def _workflow_jobs() -> dict:
+    return yaml.safe_load(_workflow_text("release.yml"))["jobs"]
+
+
+def test_release_gates_candidate_and_smoke_checks_hold():
+    jobs = _workflow_jobs()
+    assert _gate_problems(jobs) == []
+    assert _candidate_problems(jobs) == []
+    assert _smoke_problems(jobs) == []
+    assert _draft_check_problems(jobs) == []
+    with_environment = {name for name, job in jobs.items() if "environment" in job}
+    assert with_environment == {"publish-pypi", "publish-github"}
+    assert jobs["candidate"]["permissions"] == {
+        "contents": "read",
+        "actions": "read",
+        "attestations": "read",
+    }
+
+
+def _step(jobs, job, name):
+    return next(step for step in jobs[job]["steps"] if step.get("name") == name)
+
+
+def _smoke_step(jobs, job):
+    return next(step for step in jobs[job]["steps"] if _is_smoke_step(step))
+
+
+WEAKENINGS = {
+    "upload or instead of and": lambda j: j["publish-pypi"].update(
+        {"if": j["publish-pypi"]["if"].replace(" && needs.plugin-smoke", " || needs.plugin-smoke")}
+    ),
+    "gate job continue-on-error": lambda j: j["plugin-smoke"].update({"continue-on-error": True}),
+    "gate step continue-on-error": lambda j: j["draft-github"]["steps"][-1].update(
+        {"continue-on-error": True}
+    ),
+    "candidate step continue-on-error": lambda j: _step(j, "candidate", "Test").update(
+        {"continue-on-error": True}
+    ),
+    **{
+        f"upload drops {gate}": (
+            lambda gate: (
+                lambda j: j["publish-pypi"].update(
+                    {"needs": [need for need in j["publish-pypi"]["needs"] if need != gate]}
+                )
+            )
+        )(gate)
+        for gate in UPLOAD_GATES
+    },
+    "lint skipped": lambda j: _step(j, "candidate", "Lint").update({"if": "false"}),
+    "test skipped": lambda j: _step(j, "candidate", "Test").update({"if": "false"}),
+    "tag step without pipefail": lambda j: _step(j, "candidate", TAG_STEP).update(
+        {"run": _step(j, "candidate", TAG_STEP)["run"].replace("set -euo pipefail\n", "")}
+    ),
+    "tag name not compared": lambda j: _step(j, "candidate", TAG_STEP).update(
+        {
+            "run": _step(j, "candidate", TAG_STEP)["run"].replace(
+                TAG_STEP_LINES[2], "# " + TAG_STEP_LINES[2]
+            )
+        }
+    ),
+    "main check does not fail": lambda j: _step(j, "candidate", TAG_STEP).update(
+        {"run": _step(j, "candidate", TAG_STEP)["run"].replace("exit 1 ;;", "exit 0 ;;")}
+    ),
+    "signature check ignored": lambda j: _step(j, "candidate", TAG_STEP).update(
+        {"run": _step(j, "candidate", TAG_STEP)["run"].replace("= true\n", "= true || true\n")}
+    ),
+    "version check commented out": lambda j: _smoke_step(j, "install-smoke").update(
+        {
+            "run": _smoke_step(j, "install-smoke")["run"].replace(
+                SMOKE_LINES[0], "# " + SMOKE_LINES[0]
+            )
+        }
+    ),
+    "help removed": lambda j: _smoke_step(j, "verify-public").update(
+        {"run": _smoke_step(j, "verify-public")["run"].replace(SMOKE_LINES[1], "true")}
+    ),
+    "smoke step skipped": lambda j: _smoke_step(j, "install-smoke").update({"if": "false"}),
+    **{
+        f"{job} draft verifier removed": (
+            lambda job: (
+                lambda j: _step(j, job, DRAFT_CHECK_STEP).update(
+                    {
+                        "run": _step(j, job, DRAFT_CHECK_STEP)["run"].replace(
+                            "python3 scripts/verify_github_release_assets.py", "true"
+                        )
+                    }
+                )
+            )
+        )(job)
+        for job in ("draft-github", "publish-github")
+    },
+    **{
+        f"{job} draft check skipped": (
+            lambda job: lambda j: _step(j, job, DRAFT_CHECK_STEP).update({"if": "false"})
+        )(job)
+        for job in ("draft-github", "publish-github")
+    },
+    "publish-github draft check continue-on-error": lambda j: _step(
+        j, "publish-github", DRAFT_CHECK_STEP
+    ).update({"continue-on-error": True}),
+    "publish-github job continue-on-error": lambda j: j["publish-github"].update(
+        {"continue-on-error": True}
+    ),
+    "publish-github publish step continue-on-error": lambda j: _step(
+        j, "publish-github", "Publish the existing draft"
+    ).update({"continue-on-error": True}),
+    "publish-github publishes before the draft check": lambda j: j["publish-github"].update(
+        {
+            "steps": [
+                step
+                for step in j["publish-github"]["steps"]
+                if step.get("name") != DRAFT_CHECK_STEP
+            ]
+            + [_step(j, "publish-github", DRAFT_CHECK_STEP)]
+        }
+    ),
+}
+
+
+@pytest.mark.parametrize("weakening", sorted(WEAKENINGS))
+def test_each_weakened_gate_is_caught(weakening):
+    jobs = _workflow_jobs()
+    WEAKENINGS[weakening](jobs)
+    assert (
+        _gate_problems(jobs)
+        + _candidate_problems(jobs)
+        + _smoke_problems(jobs)
+        + _draft_check_problems(jobs)
+    )
+
+
+# A GitHub CLI call at the start of a command, not a name like ``retry_gh.py``.
+GH_CALL = re.compile(r"(?<![\w./-])gh\s+[a-z]")
+RETRY_PREFIX = "python3 scripts/retry_gh.py "
+# Calls of the release path that stay direct, keyed by (file, step name, the
+# call's first words), each with the reason. Every other call is retried.
+DIRECT_GH_CALLS: dict[tuple[str, str, str], str] = {}
+
+
+def _run_steps(steps, where):
+    for step in steps:
+        run = step.get("run")
+        if run:
+            yield where, step.get("name", ""), run
+
+
+def _release_path_gh_calls():
+    """Yield (file, step, line, offset) for every gh call in a run script."""
+    workflow = yaml.safe_load(_workflow_text("release.yml"))
+    action = yaml.safe_load(_action_text("fetch-release-candidate"))
+    sources = [
+        *(
+            item
+            for job in workflow["jobs"].values()
+            for item in _run_steps(job["steps"], "release.yml")
+        ),
+        *_run_steps(action["runs"]["steps"], "fetch-release-candidate"),
+    ]
+    for where, step, run in sources:
+        for line in _live_lines(run):
+            for match in GH_CALL.finditer(line):
+                yield where, step, line, match.start()
+
+
+def test_every_github_call_in_the_release_path_is_retried():
+    calls = list(_release_path_gh_calls())
+    # The tag step has three call sites, the fetch action five (one of them in
+    # a loop), and the draft and publish jobs two each.
+    assert len(calls) >= 12
+    for where, step, line, offset in calls:
+        words = " ".join(line[offset:].split()[:3])
+        if (where, step, words) in DIRECT_GH_CALLS:
+            continue
+        assert line[:offset].endswith(RETRY_PREFIX), (where, step, line)
+
+
+def test_a_missing_release_still_reads_as_not_found_through_the_retry():
+    """The inspect step runs before the draft exists. "release not found" is
+    the answer it reads, so the retry must hand it back at once, and the step
+    reads it from the last line of stderr, after any retry note."""
+    step = _step(_workflow_jobs(), "draft-github", "Inspect existing GitHub release")
+    lines = _live_lines(step["run"])
+    assert lines[0] == "set -euo pipefail"
+    assert any(line.startswith(RETRY_PREFIX + "gh release view") for line in lines)
+    assert "--json assets,isDraft,tagName > release-view.out 2> release-view.err" in lines
+    assert 'RELEASE_ERROR="$(tail -n 1 release-view.err)"' in lines
+    assert 'elif [ "${RELEASE_ERROR}" = "release not found" ]; then' in lines
+    assert 'exit "${RELEASE_STATUS}"' in lines
+
+
+def test_retry_time_fits_each_job_timeout():
+    """Every retried call ends within 60 s. Add each job's other bounded waits."""
+    import importlib.util
+
+    def load(name):
+        spec = importlib.util.spec_from_file_location(
+            f"bounds_{name}", REPO_ROOT / "scripts" / f"{name}.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    retry = load("retry_gh")
+    readme = load("verify_published_readme")
+    install = load("install_public_release")
+    link = readme.LINK_CHECK_BUDGET_SECONDS
+    postpublication = readme.PYPI_PROPAGATION_TIMEOUT_SECONDS + link
+    public_install = (
+        install.ATTEMPTS * install.TIMEOUT_SECONDS + (install.ATTEMPTS - 1) * install.DELAY_SECONDS
+    )
+    other_waits = {
+        "verify-prepublication": link,
+        "verify-pypi-publication": postpublication,
+        "verify-public": postpublication + public_install,
+    }
+    jobs = _workflow_jobs()
+    # The fetch action makes up to six retried calls: the artifact list, two
+    # release downloads, one attestation check for each of the two files, and
+    # the release view that checks the inventory.
+    fetch_calls = 6
+    margin = 180
+    for name, job in jobs.items():
+        if name == "verify-completion":
+            continue
+        direct = sum(
+            line.count("scripts/retry_gh.py")
+            for step in job["steps"]
+            for line in _live_lines(step.get("run", ""))
+        )
+        fetches = sum(
+            1
+            for step in job["steps"]
+            if step.get("uses") == "./.github/actions/fetch-release-candidate"
+        )
+        worst = (direct + fetches * fetch_calls) * retry.TOTAL_TIMEOUT_SECONDS
+        worst += other_waits.get(name, 0)
+        assert worst + margin <= job["timeout-minutes"] * 60, name
