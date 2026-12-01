@@ -1179,6 +1179,18 @@ def test_full_tier_keeps_each_requirement_of_the_full_rules(item: str) -> None:
     assert item in _checkbox_items(_section(_checklist(), "## Full tier"))
 
 
+def test_hosted_controls_name_both_tag_rulesets() -> None:
+    hosted = " ".join(_section(_checklist(), "### Hosted controls").split())
+    assert (
+        'The "Protect release tags" ruleset forbids deleting, force pushing and '
+        "updating a `v*` tag and has no bypass." in hosted
+    )
+    assert (
+        'The "Restrict release tag creation to owner" ruleset lets only the '
+        "owner's account create a `v*` tag." in hosted
+    )
+
+
 def test_rules_for_every_release_tier_stay_in_force() -> None:
     checklist = _checklist()
     rules = _section(checklist, "### Rules for every tier")
