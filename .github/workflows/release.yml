@@ -67,6 +67,28 @@ jobs:
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           python3 scripts/check_version_sync.py --tag "v${RELEASE_VERSION#v}"
 
+      # The tag push publishes with no manual approval, so the tag itself is
+      # checked: it is an annotated tag whose signature GitHub verifies, and it
+      # points to a commit on main.
+      - name: Verify signed tag on a main commit
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          REF_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${GITHUB_REF_NAME}")"
+          test "$(jq -r '.object.type' <<<"${REF_JSON}")" = tag
+          TAG_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/$(jq -r '.object.sha' <<<"${REF_JSON}")")"
+          test "$(jq -r '.tag' <<<"${TAG_JSON}")" = "${GITHUB_REF_NAME}"
+          test "$(jq -r '.object.sha' <<<"${TAG_JSON}")" = "${GITHUB_SHA}"
+          test "$(jq -r '.verification.verified' <<<"${TAG_JSON}")" = true
+          STATUS="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq '.status')"
+          case "${STATUS}" in
+            identical|ahead) ;;
+            *) echo "tagged commit is not on main: ${STATUS}" >&2; exit 1 ;;
+          esac
+
       - name: Lint
         if: ${{ github.event_name != 'workflow_dispatch' }}
         run: uv run ruff check
@@ -283,7 +305,8 @@ jobs:
             uv pip install --python "${ENV_DIR}/bin/python" "${ARTIFACT[0]}"
             (
               cd "${OUTPUT_DIR}"
-              "${ENV_DIR}/bin/sdr-grader" --version
+              test "$("${ENV_DIR}/bin/sdr-grader" --version)" = "sdr-grader ${RELEASE_VERSION#v}"
+              "${ENV_DIR}/bin/sdr-grader" --help > /dev/null
               "${ENV_DIR}/bin/sdr-grader" \
                 "${GITHUB_WORKSPACE}/tests/fixtures/cja_snapshot_messy.json" \
                 --output cja.html --json cja.json --quiet
@@ -530,6 +553,23 @@ jobs:
             dist/*.tar.gz
             release-evidence/release-artifacts.json
 
+      # No person compares the draft with the candidate before the upload, so
+      # this job does: the draft must hold exactly the verified candidate files.
+      - name: Verify the draft holds the exact candidate
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+            --json assets,isDraft,tagName > draft-metadata.json
+          python3 scripts/verify_github_release_assets.py \
+            --release-metadata draft-metadata.json \
+            --evidence release-evidence/release-artifacts.json \
+            --dist-dir dist \
+            --expected-tag "${GITHUB_REF_NAME}" --release-state either
+
   publish-pypi:
     name: Publish PyPI and attest
     needs: [draft-github, install-smoke, plugin-smoke, verify-prepublication]
@@ -650,6 +690,30 @@ jobs:
           persist-credentials: false
           ref: ${{ github.sha }}
 
+      - name: Fetch frozen release candidate
+        uses: ./.github/actions/fetch-release-candidate
+        with:
+          token: ${{ github.token }}
+          version: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          harness: ${{ github.event_name == 'workflow_dispatch' }}
+
+      # No person compares the draft with the candidate before it becomes
+      # public, so this step does.
+      - name: Verify the draft holds the exact candidate
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+            --json assets,isDraft,tagName > draft-metadata.json
+          python3 scripts/verify_github_release_assets.py \
+            --release-metadata draft-metadata.json \
+            --evidence release-evidence/release-artifacts.json \
+            --dist-dir dist \
+            --expected-tag "${GITHUB_REF_NAME}" --release-state either
+
       - name: Publish the existing draft
         if: ${{ github.event_name != 'workflow_dispatch' }}
         env:
@@ -741,7 +805,8 @@ jobs:
             fi
             (
               cd "${OUTPUT_DIR}"
-              "${ENV_DIR}/bin/sdr-grader" --version
+              test "$("${ENV_DIR}/bin/sdr-grader" --version)" = "sdr-grader ${RELEASE_VERSION#v}"
+              "${ENV_DIR}/bin/sdr-grader" --help > /dev/null
               "${ENV_DIR}/bin/sdr-grader" \
                 "${GITHUB_WORKSPACE}/tests/fixtures/cja_snapshot_messy.json" \
                 --output cja.html --json cja.json --quiet

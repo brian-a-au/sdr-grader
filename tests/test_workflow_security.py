@@ -482,7 +482,7 @@ def test_codeql_dependency_updates_and_governance_files_are_configured():
         "Hosted controls",
         "History and namespace scan",
         "Recovery procedure",
-        "Publication approval",
+        "Publication go",
         "Announcement approval",
     ):
         assert required in checklist
@@ -690,3 +690,113 @@ def test_frozen_draft_exists_before_the_live_link_check_and_gates_stay_in_place(
         if s.get("uses") == "./.github/actions/fetch-release-candidate"
     )
     assert "'auto'" in recover_fetch["with"]["source"]
+
+
+# ---------------------------------------------------------------------------
+# The signed tag publishes with no manual approval
+# ---------------------------------------------------------------------------
+
+UPLOAD_GATES = ("draft-github", "install-smoke", "plugin-smoke", "verify-prepublication")
+
+
+def _upload_job_requires_every_gate(jobs: dict) -> bool:
+    upload = jobs["publish-pypi"]
+    needs = set(upload["needs"])
+    condition = " ".join(upload["if"].split())
+    return all(
+        gate in needs and f"needs.{gate}.result == 'success'" in condition for gate in UPLOAD_GATES
+    )
+
+
+def test_upload_job_requires_every_gate_and_keeps_the_pypi_environment():
+    jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
+    assert _upload_job_requires_every_gate(jobs)
+    assert "always() && !cancelled()" in " ".join(jobs["publish-pypi"]["if"].split())
+    assert "'pypi'" in jobs["publish-pypi"]["environment"]["name"]
+    # The draft job needs the candidate job, which holds the tag, main, lint
+    # and test gates, and the build or the recovery.
+    draft_if = " ".join(jobs["draft-github"]["if"].split())
+    assert "needs.candidate.result == 'success'" in draft_if
+    assert "(needs.build.result == 'success' || needs.recover.result == 'success')" in draft_if
+    # Only the two publishing jobs use an environment.
+    with_environment = {name for name, job in jobs.items() if "environment" in job}
+    assert with_environment == {"publish-pypi", "publish-github"}
+
+
+@pytest.mark.parametrize("gate", UPLOAD_GATES)
+def test_removing_a_gate_from_the_upload_job_is_caught(gate):
+    jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
+    jobs["publish-pypi"]["needs"] = [need for need in jobs["publish-pypi"]["needs"] if need != gate]
+    assert not _upload_job_requires_every_gate(jobs)
+
+
+def test_candidate_job_checks_the_signed_tag_main_lint_and_tests():
+    jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
+    steps = {step.get("name"): step for step in jobs["candidate"]["steps"]}
+    assert (
+        'check_version_sync.py --tag "v${RELEASE_VERSION#v}"'
+        in steps["Verify immutable candidate identity"]["run"]
+    )
+    tag = steps["Verify signed tag on a main commit"]
+    assert tag["if"] == "${{ github.event_name != 'workflow_dispatch' }}"
+    for check in (
+        "git/ref/tags/${GITHUB_REF_NAME}",
+        'test "$(jq -r \'.object.type\' <<<"${REF_JSON}")" = tag',
+        'test "$(jq -r \'.object.sha\' <<<"${TAG_JSON}")" = "${GITHUB_SHA}"',
+        'test "$(jq -r \'.verification.verified\' <<<"${TAG_JSON}")" = true',
+        "compare/${GITHUB_SHA}...main",
+        "identical|ahead) ;;",
+    ):
+        assert check in tag["run"], check
+    assert steps["Lint"]["run"] == "uv run ruff check"
+    assert steps["Test"]["run"].startswith("uv run pytest")
+    assert jobs["candidate"]["permissions"] == {
+        "contents": "read",
+        "actions": "read",
+        "attestations": "read",
+    }
+
+
+def test_installed_wheel_smoke_checks_the_exact_version_and_help():
+    text = _workflow_text("release.yml")
+    for job_name in ("install-smoke", "verify-public"):
+        job = text.split(f"\n  {job_name}:", 1)[1]
+        next_job = re.search(r"\n  [a-z][a-z0-9-]+:", job)
+        if next_job:
+            job = job[: next_job.start()]
+        assert (
+            'test "$("${ENV_DIR}/bin/sdr-grader" --version)" = "sdr-grader ${RELEASE_VERSION#v}"'
+            in job
+        )
+        assert '"${ENV_DIR}/bin/sdr-grader" --help > /dev/null' in job
+        assert "--dataview" not in job and "--rsid" not in job
+
+
+def test_the_draft_is_checked_against_the_candidate_before_upload_and_publication():
+    jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
+    for name, last in (
+        ("draft-github", "Create draft from frozen bytes"),
+        ("publish-github", None),
+    ):
+        steps = jobs[name]["steps"]
+        names = [step.get("name") for step in steps]
+        check = names.index("Verify the draft holds the exact candidate")
+        run = steps[check]["run"]
+        assert "scripts/verify_github_release_assets.py" in run
+        assert "--evidence release-evidence/release-artifacts.json" in run
+        assert steps[check]["if"] == "${{ github.event_name != 'workflow_dispatch' }}"
+        fetch = next(
+            i
+            for i, step in enumerate(steps)
+            if step.get("uses") == "./.github/actions/fetch-release-candidate"
+        )
+        assert fetch < check
+        if last:
+            assert names.index(last) < check
+        else:
+            assert check < names.index("Publish the existing draft")
+    assert jobs["publish-github"]["permissions"] == {
+        "contents": "write",
+        "actions": "read",
+        "attestations": "read",
+    }
