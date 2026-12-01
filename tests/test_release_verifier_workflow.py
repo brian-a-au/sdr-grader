@@ -193,7 +193,7 @@ def test_production_and_harness_share_actual_graph():
 def test_dispatch_cannot_publish_and_tag_cannot_select_fixtures():
     jobs = workflow()['jobs']
     mutations = {
-        'draft-github': ['Inspect existing GitHub release', 'Create draft from tested bytes'],
+        'draft-github': ['Inspect existing GitHub release', 'Create draft from frozen bytes'],
         'publish-pypi': ['Verify recoverable PyPI state', 'Publish exact candidate to PyPI', 'Attest published distributions'],
         'publish-github': ['Publish the existing draft'],
     }

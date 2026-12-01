@@ -3,6 +3,54 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+1.8.1 was tagged and never published. The tag `v1.8.1` exists, but no files
+reached PyPI and no GitHub release was made. The release run stopped twice at
+the README link check before the draft release existed, because file pages on
+github.com answered HTTP 503. A rerun of the failed
+jobs then passed the link check, but GitHub skipped the draft job again. A
+complete rerun would have removed the only copy of the built files, and the
+release workflow never builds them a second time. So no rerun could publish
+the built 1.8.1 files. The next release carries the same product code as the
+`v1.8.1` tag, plus the release fixes below. These fixes change no grade, no
+output and no exit code of `sdr-grader`.
+
+### Release process
+
+These files are not part of the published package.
+
+- The README link check in `scripts/verify_published_readme.py` now proves a
+  file link, e.g., `https://github.com/brian-a-au/sdr-grader/blob/<ref>/<path>`,
+  through the raw file at the same ref on `raw.githubusercontent.com`. A file
+  page on github.com answers HTTP 503 now and then, even at a slow pace, and
+  one page can stay at 503 for a minute. The raw file proves the same thing:
+  the file exists at that ref and is public. A missing file still fails at
+  once with HTTP 404. The tag page, folder pages and the other pages are still
+  fetched as written. The check never read the anchor of a link, so nothing is
+  lost there.
+- The link check also rides out a short rate limit. It waits 1 second before
+  each link after the first. It tries one link up to 6 times within 120
+  seconds, with waits of 2, 4, 8, 16 and 30 seconds. A `Retry-After` header can
+  make a wait longer than this, up to 30 seconds, and never shorter. The whole
+  link check
+  ends within 240 seconds. A persistent error, e.g., HTTP 404, still fails at
+  once. Before, it tried a link 3 times with waits of 1 and 2 seconds.
+- The release workflow now creates the draft GitHub release right after the
+  build. The smoke jobs and the README link check wait for the draft job, and
+  the smoke jobs still take the built files from the run, not from the draft.
+  The draft is not
+  public, and the protected `pypi` and `github-release` environments still
+  gate the upload and the public release. The upload now requires the success
+  of the draft, both smoke jobs and the link check. A failed verifier now
+  leaves an exact draft, and a complete rerun recovers the same bytes from it.
+- The job "Verify PyPI publication before announcement" may now run for 15
+  minutes, up from 10, to fit the PyPI wait and the paced link check.
+- The recovery table in `docs/RELEASE_CHECKLIST.md` now names the kind of rerun
+  for each state, and it says what each kind does to the retained files. The
+  state with no draft says to stop and release a new version. Before, that row
+  named a recovery that did not work.
+
 ## 1.8.1 — 2026-11-30
 
 This release shows the notice lines of `cja_auto_sdr` and `aa_auto_sdr` in the

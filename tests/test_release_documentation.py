@@ -1193,6 +1193,49 @@ def test_rules_for_every_release_tier_stay_in_force() -> None:
     assert len(table) == 6
 
 
+def test_each_recovery_row_names_a_kind_of_rerun_that_works() -> None:
+    """Pin the recovery table after release run 46560107482, which no rerun could recover.
+
+    A rerun of the failed jobs left the draft job skipped, and a complete rerun
+    removes the retained pair. Each row now names the kind of rerun, or says
+    to stop, and the rerun kinds are explained once.
+    """
+    checklist = _checklist()
+    recovery = " ".join(_section(checklist, "## Recovery procedure").split())
+    for phrase in (
+        "with the kind of rerun that the row names",
+        "GitHub removes the artifacts of the earlier attempts",
+        "A complete rerun therefore works only when the exact draft exists.",
+        "keeps the artifacts and runs the failed jobs and the jobs that depend on them",
+        "Do not use this kind of rerun for a job behind such a condition.",
+        "A rerun of one job (`gh run rerun --job <id>`) acts like a rerun of the failed jobs.",
+        "The release workflow creates the exact draft right after the build, before every verifier.",
+        "Each verifier job, i.e., both smoke jobs and the README link check, needs the draft job",
+        "Its release record says how both went",
+    ):
+        assert phrase in recovery, phrase
+    rows = {
+        row["Observed state"]: row["Permitted recovery"]
+        for row in _markdown_table(checklist, "## Recovery procedure")
+    }
+    flat = " ".join(checklist.split())
+    assert "runs installed and plugin checks, then creates the immutable draft" not in flat
+    assert "creates the immutable draft, then runs the installed and plugin checks" in flat
+    no_draft = next(state for state in rows if state.startswith("No exact GitHub draft exists"))
+    assert rows[no_draft].startswith("Stop, and rerun nothing.")
+    assert "release a new version from a new commit" in rows[no_draft]
+    assert not any("failed run has no exact GitHub release" in state for state in rows)
+    for state, recovery_text in rows.items():
+        if state == no_draft:
+            continue
+        if "exact GitHub draft exists" in state or "still a draft" in state:
+            assert recovery_text.startswith("Run a complete rerun."), state
+        elif state.startswith("GitHub release is public"):
+            assert recovery_text.startswith("Rerun the failed jobs only."), state
+        else:
+            assert recovery_text.startswith("Stop"), state
+
+
 def test_soak_and_beta_docs_name_the_full_tier() -> None:
     soak = " ".join((REPO_ROOT / "docs" / "RELEASE_SOAK.md").read_text(encoding="utf-8").split())
     beta = " ".join((REPO_ROOT / "docs" / "BETA_VALIDATION.md").read_text(encoding="utf-8").split())
