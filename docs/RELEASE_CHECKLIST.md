@@ -51,12 +51,18 @@ the answer to each question.
 
 ### The release commit
 
-The release commit sets the version of the release. On its own it sets off no
-trigger of the minor tier, and it does not make a path in
-[Security-relevant paths](#security-relevant-paths) count for question 2 of
-the tier test. This rule is the only exemption. The trigger lists and the path
-list stay as they are. The release commit changes these files, and only in
-these ways:
+The release commit sets the version of the release. On its own it gives no
+yes to question 2 of the tier test, in any of its parts:
+
+- It sets off no trigger of the minor tier.
+- It does not count as a change to a
+  [security-relevant path](#security-relevant-paths).
+- It does not count as a change to the packaging.
+
+This rule is the only exemption. The trigger lists, the path list and the
+definition of the packaging stay as they are. The release pull requests #184,
+#188 and #195 are the model. The release commit changes these files, and only
+in these ways:
 
 - the version in `src/sdr_grader/__init__.py`, `.claude-plugin/plugin.json`
   and `.claude-plugin/marketplace.json`
@@ -64,16 +70,25 @@ these ways:
   `pyproject.toml`
 - `tool_version` in `known-differences.json`
 - the pinned version links and the version statements in `README.md`,
-  `skills/sdr-grader/README.md`, `skills/sdr-grader/SKILL.md` and the files
-  under `docs/`, e.g., "This guide targets grader X.Y.Z"
+  `skills/sdr-grader/README.md` and `skills/sdr-grader/SKILL.md`
+- the version statements "This guide targets grader X.Y.Z" or the like in
+  `docs/AA_ADMIN_INPUT.md`, `docs/RUBRIC_FORMAT.md` and
+  `docs/TROUBLESHOOTING.md`
+- the pinned install command `uv tool install sdr-grader==X.Y.Z` in
+  `docs/CI_INTEGRATION.md`
+- the line about the current preparation and the latest published release in
+  `docs/BETA_VALIDATION.md`
+- the release record `docs/releases/<version>-readiness.md`, when the release
+  commit adds it
 - the regenerated files under `examples/`, when only the version footer changes
-- the version strings in the tests under `tests/`
-- the heading of the release in `CHANGELOG.md`, which takes the entries of the
-  unreleased heading
+- the version strings in `tests/test_release_documentation.py`
+- in `CHANGELOG.md`, the heading of the release, the summary paragraph of the
+  release under it, and the entries moved from the unreleased heading
 
-A change to one of these files that is more than the version sets off its
-trigger as before, e.g., a new line in `pyproject.toml`, an example whose
-grade or findings change, or a changed sentence in a skill file.
+A change to one of these files that is more than this sets off its trigger as
+before, e.g., a new line in `pyproject.toml`, an example whose grade or
+findings change, or a changed sentence in a skill file. A new changelog entry
+about a change that the release commit itself makes is not exempt.
 
 ### Grading fixes
 
