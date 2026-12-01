@@ -401,9 +401,14 @@ jobs:
 
   # Read-only verifiers remain eligible after scheduler-created ancestor skips
   # on partial reruns. Publication jobs enforce every success prerequisite.
+  # Every verifier runs after the frozen draft exists. A failure here leaves an
+  # exact draft, and a complete rerun recovers the same bytes from it. Before,
+  # the draft came after the verifiers, and no rerun could recover: a
+  # failed-jobs rerun left the draft job skipped, and a complete rerun removes
+  # the only retained copy of the built files.
   verify-prepublication:
     name: Verify tagged README before publication
-    needs: [install-smoke, plugin-smoke]
+    needs: [install-smoke, plugin-smoke, draft-github]
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -446,12 +451,13 @@ jobs:
 
   draft-github:
     name: Create immutable GitHub draft
-    needs: [candidate, build, recover, install-smoke, plugin-smoke, verify-prepublication]
+    # The draft holds the built pair as soon as it is verified for identity and
+    # provenance. It stays a draft: the smoke jobs, the link check and the
+    # protected environments gate the upload and the public release.
+    needs: [candidate, build, recover]
     if: >-
       ${{ always() && !cancelled() && needs.candidate.result == 'success' &&
-          (needs.build.result == 'success' || needs.recover.result == 'success') &&
-          needs.install-smoke.result == 'success' && needs.plugin-smoke.result == 'success' &&
-          needs.verify-prepublication.result == 'success' }}
+          (needs.build.result == 'success' || needs.recover.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -508,7 +514,7 @@ jobs:
             --dist-dir dist \
             --expected-tag "${GITHUB_REF_NAME}" --release-state either
 
-      - name: Create draft from tested bytes
+      - name: Create draft from frozen bytes
         if: ${{ github.event_name != 'workflow_dispatch' && steps.release-state.outputs.exists != 'true' }}
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
@@ -522,8 +528,11 @@ jobs:
 
   publish-pypi:
     name: Publish PyPI and attest
-    needs: draft-github
-    if: ${{ always() && !cancelled() && needs.draft-github.result == 'success' }}
+    needs: [draft-github, install-smoke, plugin-smoke, verify-prepublication]
+    if: >-
+      ${{ always() && !cancelled() && needs.draft-github.result == 'success' &&
+          needs.install-smoke.result == 'success' && needs.plugin-smoke.result == 'success' &&
+          needs.verify-prepublication.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -578,7 +587,8 @@ jobs:
     needs: publish-pypi
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # PyPI propagation (300 s) plus the paced README link check (240 s) and setup.
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read

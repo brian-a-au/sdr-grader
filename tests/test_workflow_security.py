@@ -217,10 +217,7 @@ def test_release_workflow_builds_before_isolated_frozen_wheel_plugin_smoke():
     assert "plugin compare smoke" in plugin_smoke
     assert "--suppress-config" in plugin_smoke
     assert '"${RUNNER_TEMP}/plugin-grade-suppressed.json"' in plugin_smoke
-    assert (
-        "needs: [candidate, build, recover, install-smoke, plugin-smoke, verify-prepublication]"
-        in draft
-    )
+    assert "needs: [candidate, build, recover]" in draft
 
 
 def test_release_workflow_digest_gates_idempotent_pypi_recovery():
@@ -328,7 +325,7 @@ def test_release_workflow_reuses_an_existing_draft_during_recovery():
     assert (
         draft.index("Inspect existing GitHub release")
         < draft.index("Verify existing GitHub release assets")
-        < draft.index("Create draft from tested bytes")
+        < draft.index("Create draft from frozen bytes")
     )
 
 
@@ -340,13 +337,11 @@ def test_release_workflow_runs_bounded_readme_checks_before_and_after_publicatio
     post = text.split("\n  verify-pypi-publication:", 1)[1].split("\n  publish-github:", 1)[0]
     github_release = text.split("\n  publish-github:", 1)[1].split("\n  verify-public:", 1)[0]
 
-    assert "needs: [install-smoke, plugin-smoke]" in pre
+    assert "needs: [install-smoke, plugin-smoke, draft-github]" in pre
     assert "scripts/verify_published_readme.py prepublication" in pre
     assert "--evidence release-evidence/release-artifacts.json" in pre
-    assert (
-        "needs: [candidate, build, recover, install-smoke, plugin-smoke, verify-prepublication]"
-        in draft
-    )
+    assert "needs: [candidate, build, recover]" in draft
+    assert "needs: [draft-github, install-smoke, plugin-smoke, verify-prepublication]" in publish
     assert "needs: publish-pypi" in post
     assert "scripts/verify_published_readme.py postpublication" in post
     assert "--evidence release-evidence/release-artifacts.json" in post
@@ -534,15 +529,8 @@ def test_release_publication_jobs_override_skipped_ancestors_but_require_success
     """An unused build/recovery branch must not skip a tested release."""
     jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
     expected_dependencies = {
-        "draft-github": [
-            "candidate",
-            "build",
-            "recover",
-            "install-smoke",
-            "plugin-smoke",
-            "verify-prepublication",
-        ],
-        "publish-pypi": ["draft-github"],
+        "draft-github": ["candidate", "build", "recover"],
+        "publish-pypi": ["draft-github", "install-smoke", "plugin-smoke", "verify-prepublication"],
         "publish-github": ["publish-pypi", "verify-pypi-publication"],
     }
     for name, dependencies in expected_dependencies.items():
@@ -569,7 +557,7 @@ def test_release_publication_jobs_override_skipped_ancestors_but_require_success
 def test_read_only_verifiers_run_after_partial_rerun_ancestor_skips():
     jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
     for name, dependencies in (
-        ("verify-prepublication", ["install-smoke", "plugin-smoke"]),
+        ("verify-prepublication", ["install-smoke", "plugin-smoke", "draft-github"]),
         ("verify-pypi-publication", "publish-pypi"),
     ):
         job = jobs[name]
@@ -619,3 +607,67 @@ def test_smoke_checks_remain_eligible_on_partial_reruns_without_hiding_intention
         "!(github.event_name == 'workflow_dispatch' && inputs.scenario == 'skip')"
         in jobs["plugin-smoke"]["if"]
     )
+
+
+def test_frozen_draft_exists_before_the_live_link_check_and_gates_stay_in_place():
+    """A transient verifier failure must leave a draft that a complete rerun recovers.
+
+    In release run 46560107482 the link check ran before the draft. A
+    failed-jobs rerun passed the check but left the draft job skipped, and a
+    complete rerun removes the retained artifacts, so no rerun could publish
+    the built bytes. Now the draft comes first. These properties must hold:
+    no job rebuilds, every consumer fetches and verifies the frozen pair, the
+    draft is not public, the protected environments gate the upload and the
+    public release, and no job gains a permission.
+    """
+    jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
+
+    # Order: the draft right after the build or the recovery, then every
+    # verifier, then the protected upload, which requires each of them.
+    assert jobs["draft-github"]["needs"] == ["candidate", "build", "recover"]
+    verifiers = ("install-smoke", "plugin-smoke", "verify-prepublication")
+    for verifier in verifiers:
+        assert verifier not in jobs["draft-github"]["needs"]
+    assert "draft-github" in jobs["verify-prepublication"]["needs"]
+    assert set(jobs["publish-pypi"]["needs"]) == {"draft-github", *verifiers}
+    publish_if = " ".join(jobs["publish-pypi"]["if"].split())
+    for dependency in ("draft-github", *verifiers):
+        assert f"needs.{dependency}.result == 'success'" in publish_if
+
+    # The draft holds the tested pair and stays a draft until publish-github.
+    draft_steps = jobs["draft-github"]["steps"]
+    create = next(s for s in draft_steps if s.get("name") == "Create draft from frozen bytes")
+    assert create["with"]["draft"] is True
+    fetch = next(
+        i
+        for i, s in enumerate(draft_steps)
+        if s.get("uses") == "./.github/actions/fetch-release-candidate"
+    )
+    assert fetch < draft_steps.index(create)
+    assert set(jobs["publish-github"]["needs"]) == {"publish-pypi", "verify-pypi-publication"}
+
+    # The protected environments still gate the upload and the public release.
+    assert "'pypi'" in jobs["publish-pypi"]["environment"]["name"]
+    assert "'github-release'" in jobs["publish-github"]["environment"]["name"]
+
+    # The permissions of the moved jobs did not grow.
+    assert jobs["draft-github"]["permissions"] == {
+        "contents": "write",
+        "actions": "read",
+        "attestations": "read",
+    }
+    assert jobs["verify-prepublication"]["permissions"] == {
+        "contents": "read",
+        "actions": "read",
+        "attestations": "read",
+    }
+
+    # Only the first attempt builds. A complete rerun recovers from the draft.
+    assert jobs["build"]["if"] == "github.run_attempt == 1"
+    assert jobs["recover"]["if"] == "github.run_attempt > 1"
+    recover_fetch = next(
+        s
+        for s in jobs["recover"]["steps"]
+        if s.get("uses") == "./.github/actions/fetch-release-candidate"
+    )
+    assert "'auto'" in recover_fetch["with"]["source"]
