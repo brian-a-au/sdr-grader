@@ -40,13 +40,55 @@ you are not sure of an answer, treat it as yes.
    ignore, e.g., a new option or a new output field? Does it touch a
    [security-relevant path](#security-relevant-paths) or the packaging? If any
    answer is yes, the release is in the **minor tier**. A fix that touches one
-   of these paths is in the minor tier, not the patch tier.
+   of these paths is in the minor tier, not the patch tier. The
+   [release commit](#the-release-commit) alone does not count here.
 3. Otherwise the release is in the **patch tier**. A patch is a fix, a docs
    change, or an addition that breaks nothing.
 
 The tier is not set by the version number. A release numbered as a patch that
 meets a full-tier condition is in the full tier. The record names the tier and
 the answer to each question.
+
+### The release commit
+
+The release commit sets the version of the release. On its own it gives no
+yes to question 2 of the tier test, in any of its parts:
+
+- It sets off no trigger of the minor tier.
+- It does not count as a change to a
+  [security-relevant path](#security-relevant-paths).
+- It does not count as a change to the packaging.
+
+This rule is the only exemption. The trigger lists, the path list and the
+definition of the packaging stay as they are. The release pull requests #184
+and #188 are the model. The release commit changes these files, and only in
+these ways:
+
+- the version in `src/sdr_grader/__init__.py`, `.claude-plugin/plugin.json`
+  and `.claude-plugin/marketplace.json`
+- the version links `Documentation` and `Source` under `[project.urls]` in
+  `pyproject.toml`
+- `tool_version` in `known-differences.json`
+- the pinned version links and the version statements in `README.md`,
+  `skills/sdr-grader/README.md` and `skills/sdr-grader/SKILL.md`
+- the version statements "This guide targets grader X.Y.Z" or the like in
+  `docs/AA_ADMIN_INPUT.md`, `docs/RUBRIC_FORMAT.md` and
+  `docs/TROUBLESHOOTING.md`
+- the pinned install command `uv tool install sdr-grader==X.Y.Z` in
+  `docs/CI_INTEGRATION.md`
+- the line about the current preparation and the latest published release in
+  `docs/BETA_VALIDATION.md`
+- the release record `docs/releases/<version>-readiness.md`, when the release
+  commit adds it
+- the regenerated files under `examples/`, when only the version footer changes
+- the version strings in `tests/test_release_documentation.py`
+- in `CHANGELOG.md`, the heading of the release, the summary paragraph of the
+  release under it, and the entries moved from the unreleased heading
+
+A change to one of these files that is more than this sets off its trigger as
+before, e.g., a new line in `pyproject.toml`, an example whose grade or
+findings change, or a changed sentence in a skill file. A new changelog entry
+about a change that the release commit itself makes is not exempt.
 
 ### Grading fixes
 
@@ -218,7 +260,8 @@ decision and no sign-off by several roles.
 
 A minor release needs the patch items and each check below whose trigger
 applies. The record says which triggers applied, and it gives the evidence for
-each check that ran.
+each check that ran. The [release commit](#the-release-commit) alone sets off
+no trigger.
 
 ### Minor record template
 
