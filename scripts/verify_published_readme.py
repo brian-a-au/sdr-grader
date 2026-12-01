@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import email.utils
 import hashlib
 import json
 import re
@@ -14,6 +15,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import unquote, urldefrag, urljoin, urlparse
@@ -21,13 +23,24 @@ from urllib.parse import unquote, urldefrag, urljoin, urlparse
 PROJECT = "sdr-grader"
 REPOSITORY_OWNER = "brian-a-au"
 REPOSITORY_NAME = "sdr-grader"
-MAX_ATTEMPTS = 3
+# github.com answers HTTP 503 or 429 to a quick burst of page fetches and 200
+# a few seconds later. The bounds below let a release ride out that rate limit
+# and still fail at once on a persistent error, e.g., HTTP 404.
+# One URL gets at most MAX_ATTEMPTS tries within TOTAL_TIMEOUT_SECONDS. The
+# waits between tries are 2, 4, 8, 16 and 30 seconds, or longer up to
+# MAX_RETRY_DELAY_SECONDS when the server sends Retry-After.
+MAX_ATTEMPTS = 6
+RETRY_BASE_DELAY_SECONDS = 2.0
+TOTAL_TIMEOUT_SECONDS = 120.0
+# A README link check waits LINK_PAUSE_SECONDS before each link after the first,
+# and the whole check, waits included, ends within LINK_CHECK_BUDGET_SECONDS.
+LINK_PAUSE_SECONDS = 1.0
+LINK_CHECK_BUDGET_SECONDS = 240.0
 PYPI_PROPAGATION_ATTEMPTS = 16
 PYPI_PROPAGATION_TIMEOUT_SECONDS = 300.0
 MAX_RETRY_DELAY_SECONDS = 30.0
 MAX_REDIRECTS = 5
 REQUEST_TIMEOUT_SECONDS = 15.0
-TOTAL_TIMEOUT_SECONDS = 60.0
 MAX_LINK_BYTES = 4 * 1024 * 1024
 MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_ARTIFACT_BYTES = 128 * 1024 * 1024
@@ -59,7 +72,26 @@ class TransientExhaustedError(VerificationError):
 
 
 class _TransientAttempt(Exception):
-    pass
+    def __init__(self, message: str, *, retry_after: float | None = None):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def _retry_after_seconds(headers) -> float | None:
+    """Return the wait that a Retry-After header asks for, or None when it is unusable."""
+    value = headers.get("Retry-After") if headers is not None else None
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    if re.fullmatch(r"[0-9]{1,6}", value):
+        return float(value)
+    try:
+        moment = email.utils.parsedate_to_datetime(value)
+    except (TypeError, ValueError, IndexError):
+        return None
+    if moment is None or moment.tzinfo is None:
+        return None
+    return max(0.0, (moment - datetime.now(UTC)).total_seconds())
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -70,9 +102,22 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 class BoundedClient:
     """Unauthenticated HTTPS client with explicit redirect and retry bounds."""
 
-    def __init__(self, *, opener=None, sleep: Callable[[float], None] = time.sleep):
+    def __init__(
+        self,
+        *,
+        opener=None,
+        sleep: Callable[[float], None] = time.sleep,
+        budget_seconds: float | None = None,
+        pause_seconds: float = 0.0,
+    ):
         self._opener = opener or urllib.request.build_opener(_NoRedirect())
         self._sleep = sleep
+        self._budget_seconds = budget_seconds
+        self._budget_deadline = (
+            None if budget_seconds is None else time.monotonic() + budget_seconds
+        )
+        self._pause_seconds = pause_seconds
+        self._fetched = False
 
     def fetch(
         self,
@@ -83,10 +128,20 @@ class BoundedClient:
     ) -> bytes:
         if not isinstance(max_bytes, int) or max_bytes <= 0:
             raise PolicyError("response byte bound must be a positive integer")
+        if self._fetched and self._pause_seconds > 0:
+            pause = min(self._pause_seconds, self._budget_left())
+            if pause > 0:
+                self._sleep(pause)
+        self._fetched = True
+        if self._budget_left() <= 0:
+            raise TransientExhaustedError(
+                f"link check budget of {self._budget_seconds:g} seconds exhausted"
+            )
         total_timeout = (
             PYPI_PROPAGATION_TIMEOUT_SECONDS if retry_not_found else TOTAL_TIMEOUT_SECONDS
         )
-        deadline = time.monotonic() + total_timeout
+        deadline = min(time.monotonic() + total_timeout, time.monotonic() + self._budget_left())
+        base_delay = 1.0 if retry_not_found else RETRY_BASE_DELAY_SECONDS
         last_error = "unknown transient failure"
         max_attempts = PYPI_PROPAGATION_ATTEMPTS if retry_not_found else MAX_ATTEMPTS
         for attempt in range(max_attempts):
@@ -101,15 +156,21 @@ class BoundedClient:
                 last_error = str(exc)
                 if attempt + 1 == max_attempts:
                     break
-                delay = min(
-                    2**attempt, MAX_RETRY_DELAY_SECONDS, max(0.0, deadline - time.monotonic())
-                )
+                delay = base_delay * 2**attempt
+                if exc.retry_after is not None:
+                    delay = max(delay, exc.retry_after)
+                delay = min(delay, MAX_RETRY_DELAY_SECONDS, max(0.0, deadline - time.monotonic()))
                 if delay <= 0:
                     break
                 self._sleep(delay)
         raise TransientExhaustedError(
             f"transient request failure exhausted {max_attempts} attempts: {last_error}"
         )
+
+    def _budget_left(self) -> float:
+        if self._budget_deadline is None:
+            return float("inf")
+        return self._budget_deadline - time.monotonic()
 
     def _fetch_once(
         self,
@@ -140,7 +201,9 @@ class BoundedClient:
                 if exc.code in REDIRECT_STATUSES:
                     response = exc
                 elif exc.code in TRANSIENT_HTTP_STATUSES or (retry_not_found and exc.code == 404):
-                    raise _TransientAttempt(f"HTTP {exc.code}") from exc
+                    raise _TransientAttempt(
+                        f"HTTP {exc.code}", retry_after=_retry_after_seconds(exc.headers)
+                    ) from exc
                 else:
                     raise ContentError(f"persistent HTTP {exc.code} for {request_url}") from exc
             except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
@@ -158,7 +221,9 @@ class BoundedClient:
                         current = _validated_url(urljoin(request_url, location))
                         continue
                     if status in TRANSIENT_HTTP_STATUSES or (retry_not_found and status == 404):
-                        raise _TransientAttempt(f"HTTP {status}")
+                        raise _TransientAttempt(
+                            f"HTTP {status}", retry_after=_retry_after_seconds(response.headers)
+                        )
                     if not 200 <= status < 300:
                         raise ContentError(f"persistent HTTP {status} for {request_url}")
                     payload = response.read(max_bytes + 1)
@@ -202,7 +267,7 @@ def verify_prepublication(
 ) -> dict[str, Any]:
     """Verify exact candidate metadata and live tagged/allowlisted README links."""
     description, artifacts = _candidate_context(dist_dir, evidence_path, version=version)
-    fetcher = fetch or BoundedClient().fetch
+    fetcher = fetch or _link_client().fetch
     links_checked = _verify_live_links(description, version=version, fetcher=fetcher)
     return {
         "mode": "prepublication",
@@ -279,13 +344,22 @@ def verify_postpublication(
         ):
             raise ContentError(f"PyPI bytes differ for {filename}")
 
-    links_checked = _verify_live_links(description, version=version, fetcher=fetcher)
+    link_fetcher = fetch or _link_client().fetch
+    links_checked = _verify_live_links(description, version=version, fetcher=link_fetcher)
     return {
         "mode": "postpublication",
         "version": version,
         "artifact_digests": {name: record["sha256"] for name, record in artifacts.items()},
         "links_checked": links_checked,
     }
+
+
+def _link_client() -> BoundedClient:
+    """Return the client of a README link check: paced and within one total budget."""
+    return BoundedClient(
+        budget_seconds=LINK_CHECK_BUDGET_SECONDS,
+        pause_seconds=LINK_PAUSE_SECONDS,
+    )
 
 
 def _candidate_context(
