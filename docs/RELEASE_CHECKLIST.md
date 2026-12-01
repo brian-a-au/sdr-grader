@@ -488,6 +488,10 @@ effective.
       applies to administrators except for a narrow emergency bypass.
 - [ ] A tag ruleset protects `v*` creation/update/deletion and prevents
       tag reuse.
+- [ ] Both tag rulesets are active. The "Protect release tags" ruleset
+      forbids deleting, force pushing and updating a `v*` tag and has no
+      bypass. The "Restrict release tag creation to owner" ruleset lets
+      only the owner's account create a `v*` tag.
 - [ ] The `pypi` environment allows only release tags and has no required
       reviewer. PyPI trusted publishing names this repository,
       `release.yml`, and environment exactly; no long-lived PyPI token
