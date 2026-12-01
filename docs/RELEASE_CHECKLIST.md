@@ -60,9 +60,9 @@ yes to question 2 of the tier test, in any of its parts:
 - It does not count as a change to the packaging.
 
 This rule is the only exemption. The trigger lists, the path list and the
-definition of the packaging stay as they are. The release pull requests #184,
-#188 and #195 are the model. The release commit changes these files, and only
-in these ways:
+definition of the packaging stay as they are. The release pull requests #184
+and #188 are the model. The release commit changes these files, and only in
+these ways:
 
 - the version in `src/sdr_grader/__init__.py`, `.claude-plugin/plugin.json`
   and `.claude-plugin/marketplace.json`
