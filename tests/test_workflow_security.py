@@ -450,6 +450,24 @@ def test_vulnerability_alerts_permissions_are_read_only():
                 assert permissions["vulnerability-alerts"] in {"read", "none"}, path.name
 
 
+def _package_minor_rows() -> list[str]:
+    init = (REPO_ROOT / "src" / "sdr_grader" / "__init__.py").read_text(encoding="utf-8")
+    match = re.search(r'^__version__ = "(\d+)\.(\d+)\.\d+"$', init, re.MULTILINE)
+    assert match, "no X.Y.Z __version__ in src/sdr_grader/__init__.py"
+    minor = f"{match.group(1)}.{match.group(2)}"
+    return [
+        f"| Latest published `{minor}.x` patch | Supported |",
+        f"| Earlier patches and `<{minor}` | Not supported |",
+    ]
+
+
+def _supported_minor_rows(security: str) -> list[str]:
+    section = security.split("## Supported versions", 1)[1].split("\n## ", 1)[0]
+    rows = [line.strip() for line in section.splitlines() if line.startswith("| ")]
+    assert rows[0] == "| Version | Security support |"
+    return rows[1:]
+
+
 def test_codeql_dependency_updates_and_governance_files_are_configured():
     codeql = _workflow_text("codeql.yml")
     assert "security-events: write" in codeql
@@ -473,8 +491,7 @@ def test_codeql_dependency_updates_and_governance_files_are_configured():
     security = (REPO_ROOT / "SECURITY.md").read_text(encoding="utf-8")
     checklist = (REPO_ROOT / "docs" / "RELEASE_CHECKLIST.md").read_text(encoding="utf-8")
     assert "Enforcement" in conduct
-    assert "Latest published `1.7.x` patch" in security
-    assert "| Earlier patches and `<1.7` | Not supported |" in security
+    assert _supported_minor_rows(security) == _package_minor_rows()
     assert "private security advisory" in security.lower()
     for required in (
         "Candidate identity",
