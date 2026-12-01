@@ -1,7 +1,7 @@
 {
   "spec": "adobe-credentials/v1",
   "tool": "sdr-grader",
-  "tool_version": "1.8.0",
+  "tool_version": "1.8.1",
   "not_applicable": [
     {
       "rule": "L1.1",
