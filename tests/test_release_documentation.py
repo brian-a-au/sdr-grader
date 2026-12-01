@@ -802,7 +802,7 @@ FULL_TIER_SECTIONS = (
 #   tag-built pair run before publication;
 # - both environments allow only release tags and have no required reviewer;
 # - the approver and the approval time became the owner and the time of the go;
-# - the artifact digests are recorded from the tag run after publication;
+# - the artifact digests are recorded from the tag run while it waits at `pypi`;
 # - approving the protected stages became pushing the signed tag.
 FULL_TIER_ITEMS = (
     "Version: `________`",
@@ -838,7 +838,7 @@ FULL_TIER_ITEMS = (
     "Aggregate beta validation and exit decision (see `BETA_VALIDATION.md`): `________`",
     "Reviewed source SHA, version, and source-check run URLs: `________`",
     "Authorizer and authorization timestamp: `________`",
-    "The authorization is the publication go: the tag push publishes the tag-built pair when every gate of the workflow passes.",
+    "The authorization is the publication go. The tag run publishes the tag-built pair only when every gate of the workflow passes and the owner approves the deployment at the restored `pypi` reviewer.",
     "Before the tag push, the owner restores a required reviewer on the `pypi` environment for this release, so that the tag run waits there while the beta round and the other gates that need the tag-built pair run on the exact pair. A full tier tag is never pushed without it.",
     "Tag workflow run URL, attempt, source SHA, and retained artifact IDs: `________`",
     "Command in that run was exactly `uv build --no-sources --clear --no-create-gitignore`; the log says the wheel was built from the source distribution.",
@@ -877,7 +877,7 @@ FULL_TIER_ITEMS = (
     "Time of the go: `________`",
     "Candidate SHA: `________`",
     "Gate/evidence revision: `________`",
-    "Artifact digests of the tag run, recorded after publication: `________`",
+    "Artifact digests of the tag run, recorded while the run waits at `pypi`, before the owner approves the deployment: `________`",
     "Push the signed tag on that exact commit; the tag run publishes the exact bytes that it built; do not rebuild or substitute a local pair.",
     "PyPI bytes, GitHub release bytes, attestations, and clean Python 3.11/3.12 installs match the candidate.",
     "Remote Claude marketplace install and summary/findings/show/compare operations pass.",
@@ -1462,3 +1462,21 @@ def test_full_tier_publication_go_restores_the_reviewer_before_the_tag_push() ->
     source = " ".join(_section(_checklist(), "#### Source/tag-preparation authorization").split())
     assert "A full tier tag is never pushed without it." in source
     assert "when a gate needs the tag-built pair" not in source
+    assert "the tag push publishes the tag-built pair when every gate" not in source
+
+    checklist = " ".join(_checklist().split())
+    rules = " ".join(_section(_checklist(), "### Rules for every tier").split())
+    assert (
+        "In the full tier the record also names who restored the reviewer on `pypi`, who "
+        "approved the `pypi` deployment, and who removed the reviewer." in rules
+    )
+    assert (
+        "| Actors named for the merge, the tag and each rerun | Yes | Yes | Yes, and also for "
+        "restoring the `pypi` reviewer, approving the `pypi` deployment and removing the "
+        "reviewer |" in checklist
+    )
+    recovery = " ".join(_section(_checklist(), "## Recovery procedure").split())
+    assert "In the patch and minor tiers a complete rerun uploads and publishes" in recovery
+    assert "a complete rerun before publication stops at it again" in recovery
+    assert not re.search(r"(?<!tiers )A complete rerun uploads and publishes", recovery)
+    assert "recorded after publication" not in flat

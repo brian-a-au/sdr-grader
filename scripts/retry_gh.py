@@ -8,9 +8,13 @@ answer is retried: HTTP 429 or 5xx, or a network error. Any other failure,
 e.g., HTTP 404 for a missing tag, fails at once with the command's own exit
 code and message.
 
-The command gets at most MAX_ATTEMPTS tries. The waits between tries are 2, 4,
-8 and 16 seconds, and all tries and waits end within TOTAL_TIMEOUT_SECONDS
-(60 seconds), so that every job that makes such calls ends within its timeout.
+The command gets at most MAX_ATTEMPTS tries. Each try has its own limit of
+ATTEMPT_TIMEOUT_SECONDS (15 seconds), or the time that is left when that is
+less. A try that runs past its limit is stopped and counts as a transient
+failure, so a call that hangs once is tried again. The waits between tries are
+2, 4, 8 and 16 seconds, and all tries and waits end within
+TOTAL_TIMEOUT_SECONDS (60 seconds), so that every job that makes such calls
+ends within its timeout.
 """
 
 from __future__ import annotations
@@ -25,6 +29,8 @@ MAX_ATTEMPTS = 5
 RETRY_BASE_DELAY_SECONDS = 2.0
 MAX_RETRY_DELAY_SECONDS = 16.0
 TOTAL_TIMEOUT_SECONDS = 60.0
+ATTEMPT_TIMEOUT_SECONDS = 15.0
+TIMEOUT_EXIT_CODE = 124
 TRANSIENT_PATTERN = re.compile(
     r"HTTP (?:429|5\d\d)\b"
     r"|status(?: code)?:? (?:429|5\d\d)\b"
@@ -61,14 +67,16 @@ def run_with_retry(
                 list(command),
                 capture_output=True,
                 text=True,
-                timeout=remaining,
+                timeout=min(ATTEMPT_TIMEOUT_SECONDS, remaining),
                 check=False,
             )
         except subprocess.TimeoutExpired:
-            result = subprocess.CompletedProcess(list(command), 124, "", "command timed out")
-            break
-        if result.returncode == 0 or not is_transient(result.stderr):
-            return result
+            result = subprocess.CompletedProcess(
+                list(command), TIMEOUT_EXIT_CODE, "", "retry-gh: command timed out\n"
+            )
+        else:
+            if result.returncode == 0 or not is_transient(result.stderr):
+                return result
         if attempt + 1 == MAX_ATTEMPTS:
             break
         delay = min(
@@ -79,7 +87,7 @@ def run_with_retry(
         if delay <= 0:
             break
         print(
-            f"retry-gh: transient failure on attempt {attempt + 1}; waiting {delay:g} s",
+            f"retry-gh: transient failure or timeout on attempt {attempt + 1}; waiting {delay:g} s",
             file=sys.stderr,
         )
         sleep(delay)

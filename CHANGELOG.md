@@ -27,10 +27,16 @@ These files are not part of the published package.
     candidate again before it makes the release public.
   - The installed-package checks now compare the exact output of `--version`
     with the release version and run `--help`.
-- The GitHub calls of these checks and of the candidate fetch are retried on
-  HTTP 429 or 5xx or a network error, up to 5 tries within 60 seconds, so that a
-  short GitHub outage does not cost a version. Any other error fails at once.
-  Three job timeouts grew to fit the worst case.
+- Every GitHub CLI call of the release workflow and of the candidate fetch is
+  retried on HTTP 429 or 5xx, a network error, or a try that runs past its own
+  limit of 15 seconds. It gets up to 5 tries within 60 seconds, so that a short
+  GitHub outage or a hung call does not cost a version. Any other error fails
+  at once, and the check for an existing release still reads "release not
+  found" as its answer. Five job timeouts grew to fit the worst case. A test
+  requires the retry for every such call.
+- The release workflow tests now also fail when the draft check of the draft
+  job or of the job that publishes the GitHub release loses its verifier, is
+  skipped, or may fail and go on.
 
 ## 1.8.2 — 2026-12-01
 

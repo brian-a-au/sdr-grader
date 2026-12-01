@@ -489,7 +489,7 @@ jobs:
       ${{ always() && !cancelled() && needs.candidate.result == 'success' &&
           (needs.build.result == 'success' || needs.recover.result == 'success') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     permissions:
       contents: write
       actions: read
@@ -513,23 +513,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
+        # This call runs before the draft exists, so it is retried on a
+        # transient error. "release not found" is a real answer: the retry
+        # returns it at once with the same exit code. Its stderr is kept apart
+        # from the JSON, and the answer is read from its last line, after any
+        # retry note.
         run: |
           set -euo pipefail
           set +e
-          RELEASE_METADATA="$(
-            gh release view "${GITHUB_REF_NAME}" \
-              --repo "${GITHUB_REPOSITORY}" \
-              --json assets,isDraft,tagName 2>&1
-          )"
+          python3 scripts/retry_gh.py gh release view "${GITHUB_REF_NAME}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --json assets,isDraft,tagName > release-view.out 2> release-view.err
           RELEASE_STATUS=$?
           set -e
+          RELEASE_ERROR="$(tail -n 1 release-view.err)"
           if [ "${RELEASE_STATUS}" -eq 0 ]; then
-            printf '%s\n' "${RELEASE_METADATA}" > release-metadata.json
+            mv release-view.out release-metadata.json
             echo "exists=true" >> "${GITHUB_OUTPUT}"
-          elif [ "${RELEASE_METADATA}" = "release not found" ]; then
+          elif [ "${RELEASE_ERROR}" = "release not found" ]; then
             echo "exists=false" >> "${GITHUB_OUTPUT}"
           else
-            printf '%s\n' "${RELEASE_METADATA}" >&2
+            cat release-view.err >&2
             exit "${RELEASE_STATUS}"
           fi
 
@@ -680,7 +684,7 @@ jobs:
     needs: [publish-pypi, verify-pypi-publication]
     if: ${{ always() && !cancelled() && needs.publish-pypi.result == 'success' && needs.verify-pypi-publication.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     environment:
       name: ${{ github.event_name == 'workflow_dispatch' && 'release-verifier-harness' || 'github-release' }}
       url: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
@@ -724,7 +728,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          gh release edit "${GITHUB_REF_NAME}" --draft=false --latest
+          python3 scripts/retry_gh.py gh release edit "${GITHUB_REF_NAME}" --draft=false --latest
 
   verify-public:
     name: Public endpoints / Python ${{ matrix.python-version }}

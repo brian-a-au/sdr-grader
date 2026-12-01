@@ -181,7 +181,7 @@ runs:
         RECOVERY_SOURCE: ${{ inputs.source }}
       run: |
         set -euo pipefail
-        gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+        python3 scripts/retry_gh.py gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
           --json assets,isDraft,tagName > release-metadata.json
         python3 scripts/verify_github_release_assets.py \
           --release-metadata release-metadata.json \

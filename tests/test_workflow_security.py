@@ -697,8 +697,25 @@ def test_frozen_draft_exists_before_the_live_link_check_and_gates_stay_in_place(
 # ---------------------------------------------------------------------------
 
 UPLOAD_GATES = ("draft-github", "install-smoke", "plugin-smoke", "verify-prepublication")
-# Jobs whose success the upload depends on, directly or through the draft job.
-GATE_JOBS = ("candidate", "build", "draft-github", *UPLOAD_GATES[1:], "publish-pypi")
+# Jobs whose success the upload depends on, directly or through the draft job,
+# and the job that makes the draft public. None of them may fail and go on.
+GATE_JOBS = (
+    "candidate",
+    "build",
+    "draft-github",
+    *UPLOAD_GATES[1:],
+    "publish-pypi",
+    "publish-github",
+)
+DRAFT_CHECK_STEP = "Verify the draft holds the exact candidate"
+DRAFT_CHECK_COMMANDS = (
+    "set -euo pipefail",
+    'python3 scripts/retry_gh.py gh release view "${GITHUB_REF_NAME}" --repo '
+    '"${GITHUB_REPOSITORY}" --json assets,isDraft,tagName > draft-metadata.json',
+    "python3 scripts/verify_github_release_assets.py --release-metadata draft-metadata.json "
+    "--evidence release-evidence/release-artifacts.json --dist-dir dist "
+    '--expected-tag "${GITHUB_REF_NAME}" --release-state either',
+)
 TAG_STEP = "Verify signed tag on a main commit"
 TAG_STEP_LINES = (
     'REF_JSON="$(python3 scripts/retry_gh.py gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${GITHUB_REF_NAME}")"',
@@ -809,6 +826,34 @@ def _smoke_problems(jobs: dict) -> list[str]:
     return problems
 
 
+def _commands(run: str) -> list[str]:
+    """Return the live commands of a shell script, with continued lines joined."""
+    return [" ".join(line.split()) for line in _live_lines(run.replace("\\\n", " "))]
+
+
+def _draft_check_problems(jobs: dict) -> list[str]:
+    """The draft is compared with the candidate before the upload and again
+    before it becomes public. No person makes that comparison."""
+    problems: list[str] = []
+    for name, before in (("draft-github", None), ("publish-github", "Publish the existing draft")):
+        steps = jobs[name]["steps"]
+        names = [step.get("name") for step in steps]
+        if names.count(DRAFT_CHECK_STEP) != 1:
+            problems.append(f"{name} has no single draft check")
+            continue
+        step = steps[names.index(DRAFT_CHECK_STEP)]
+        if step.get("if") != TAG_ONLY or step.get("continue-on-error"):
+            problems.append(f"{name} draft check does not run on every tag push")
+        commands = _commands(step.get("run", ""))
+        if commands != list(DRAFT_CHECK_COMMANDS):
+            problems.append(f"{name} draft check runs other commands")
+        if before is not None and (
+            before not in names or names.index(before) < names.index(DRAFT_CHECK_STEP)
+        ):
+            problems.append(f"{name} publishes before the draft check")
+    return problems
+
+
 def _workflow_jobs() -> dict:
     return yaml.safe_load(_workflow_text("release.yml"))["jobs"]
 
@@ -818,6 +863,7 @@ def test_release_gates_candidate_and_smoke_checks_hold():
     assert _gate_problems(jobs) == []
     assert _candidate_problems(jobs) == []
     assert _smoke_problems(jobs) == []
+    assert _draft_check_problems(jobs) == []
     with_environment = {name for name, job in jobs.items() if "environment" in job}
     assert with_environment == {"publish-pypi", "publish-github"}
     assert jobs["candidate"]["permissions"] == {
@@ -885,6 +931,45 @@ WEAKENINGS = {
         {"run": _smoke_step(j, "verify-public")["run"].replace(SMOKE_LINES[1], "true")}
     ),
     "smoke step skipped": lambda j: _smoke_step(j, "install-smoke").update({"if": "false"}),
+    **{
+        f"{job} draft verifier removed": (
+            lambda job: (
+                lambda j: _step(j, job, DRAFT_CHECK_STEP).update(
+                    {
+                        "run": _step(j, job, DRAFT_CHECK_STEP)["run"].replace(
+                            "python3 scripts/verify_github_release_assets.py", "true"
+                        )
+                    }
+                )
+            )
+        )(job)
+        for job in ("draft-github", "publish-github")
+    },
+    **{
+        f"{job} draft check skipped": (
+            lambda job: lambda j: _step(j, job, DRAFT_CHECK_STEP).update({"if": "false"})
+        )(job)
+        for job in ("draft-github", "publish-github")
+    },
+    "publish-github draft check continue-on-error": lambda j: _step(
+        j, "publish-github", DRAFT_CHECK_STEP
+    ).update({"continue-on-error": True}),
+    "publish-github job continue-on-error": lambda j: j["publish-github"].update(
+        {"continue-on-error": True}
+    ),
+    "publish-github publish step continue-on-error": lambda j: _step(
+        j, "publish-github", "Publish the existing draft"
+    ).update({"continue-on-error": True}),
+    "publish-github publishes before the draft check": lambda j: j["publish-github"].update(
+        {
+            "steps": [
+                step
+                for step in j["publish-github"]["steps"]
+                if step.get("name") != DRAFT_CHECK_STEP
+            ]
+            + [_step(j, "publish-github", DRAFT_CHECK_STEP)]
+        }
+    ),
 }
 
 
@@ -892,28 +977,71 @@ WEAKENINGS = {
 def test_each_weakened_gate_is_caught(weakening):
     jobs = _workflow_jobs()
     WEAKENINGS[weakening](jobs)
-    assert _gate_problems(jobs) + _candidate_problems(jobs) + _smoke_problems(jobs)
+    assert (
+        _gate_problems(jobs)
+        + _candidate_problems(jobs)
+        + _smoke_problems(jobs)
+        + _draft_check_problems(jobs)
+    )
 
 
-def test_every_new_github_call_in_the_release_path_is_retried():
-    text = _workflow_text("release.yml")
-    action = _action_text("fetch-release-candidate")
-    jobs = _workflow_jobs()
-    for job, step in (
-        ("candidate", TAG_STEP),
-        ("draft-github", "Verify the draft holds the exact candidate"),
-        ("publish-github", "Verify the draft holds the exact candidate"),
-    ):
-        for line in _live_lines(_step(jobs, job, step)["run"]):
-            if "gh api" in line or "gh release" in line:
-                assert "python3 scripts/retry_gh.py gh " in line, (job, line)
-    for call in ("gh api --paginate", "gh release download", "gh attestation verify"):
-        assert all(
-            "python3 scripts/retry_gh.py " + call in line
-            for line in action.splitlines()
-            if call in line
-        ), call
-    assert "retry_gh.py" in text
+# A GitHub CLI call at the start of a command, not a name like ``retry_gh.py``.
+GH_CALL = re.compile(r"(?<![\w./-])gh\s+[a-z]")
+RETRY_PREFIX = "python3 scripts/retry_gh.py "
+# Calls of the release path that stay direct, keyed by (file, step name, the
+# call's first words), each with the reason. Every other call is retried.
+DIRECT_GH_CALLS: dict[tuple[str, str, str], str] = {}
+
+
+def _run_steps(steps, where):
+    for step in steps:
+        run = step.get("run")
+        if run:
+            yield where, step.get("name", ""), run
+
+
+def _release_path_gh_calls():
+    """Yield (file, step, line, offset) for every gh call in a run script."""
+    workflow = yaml.safe_load(_workflow_text("release.yml"))
+    action = yaml.safe_load(_action_text("fetch-release-candidate"))
+    sources = [
+        *(
+            item
+            for job in workflow["jobs"].values()
+            for item in _run_steps(job["steps"], "release.yml")
+        ),
+        *_run_steps(action["runs"]["steps"], "fetch-release-candidate"),
+    ]
+    for where, step, run in sources:
+        for line in _live_lines(run):
+            for match in GH_CALL.finditer(line):
+                yield where, step, line, match.start()
+
+
+def test_every_github_call_in_the_release_path_is_retried():
+    calls = list(_release_path_gh_calls())
+    # The tag step has three call sites, the fetch action five (one of them in
+    # a loop), and the draft and publish jobs two each.
+    assert len(calls) >= 12
+    for where, step, line, offset in calls:
+        words = " ".join(line[offset:].split()[:3])
+        if (where, step, words) in DIRECT_GH_CALLS:
+            continue
+        assert line[:offset].endswith(RETRY_PREFIX), (where, step, line)
+
+
+def test_a_missing_release_still_reads_as_not_found_through_the_retry():
+    """The inspect step runs before the draft exists. "release not found" is
+    the answer it reads, so the retry must hand it back at once, and the step
+    reads it from the last line of stderr, after any retry note."""
+    step = _step(_workflow_jobs(), "draft-github", "Inspect existing GitHub release")
+    lines = _live_lines(step["run"])
+    assert lines[0] == "set -euo pipefail"
+    assert any(line.startswith(RETRY_PREFIX + "gh release view") for line in lines)
+    assert "--json assets,isDraft,tagName > release-view.out 2> release-view.err" in lines
+    assert 'RELEASE_ERROR="$(tail -n 1 release-view.err)"' in lines
+    assert 'elif [ "${RELEASE_ERROR}" = "release not found" ]; then' in lines
+    assert 'exit "${RELEASE_STATUS}"' in lines
 
 
 def test_retry_time_fits_each_job_timeout():
@@ -942,9 +1070,10 @@ def test_retry_time_fits_each_job_timeout():
         "verify-public": postpublication + public_install,
     }
     jobs = _workflow_jobs()
-    # The fetch action makes up to five retried calls: the artifact list, two
-    # release downloads and one attestation check for each of the two files.
-    fetch_calls = 5
+    # The fetch action makes up to six retried calls: the artifact list, two
+    # release downloads, one attestation check for each of the two files, and
+    # the release view that checks the inventory.
+    fetch_calls = 6
     margin = 180
     for name, job in jobs.items():
         if name == "verify-completion":

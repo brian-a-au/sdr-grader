@@ -30,8 +30,12 @@ class _Runner:
 
     def __call__(self, command, **kwargs):
         self.calls.append((command, kwargs))
-        self.clock[0] += self.seconds_per_call
         code, stderr = self.results.pop(0)
+        if code == "hang":
+            # A call that hangs runs until its timeout stops it.
+            self.clock[0] += kwargs["timeout"]
+            raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+        self.clock[0] += self.seconds_per_call
         return subprocess.CompletedProcess(command, code, "out" if code == 0 else "", stderr)
 
 
@@ -121,3 +125,41 @@ def test_main_passes_output_and_exit_code_through(monkeypatch, capsys):
     assert captured.out == "data\n"
     assert captured.err == "gh: Not Found (HTTP 404)\n"
     assert module.main(["curl", "x"]) == 2
+
+
+def test_each_try_has_its_own_limit():
+    module = _load()
+    result, runner, _sleeps, _now = _run(module, [(0, "")])
+    assert result.returncode == 0
+    assert runner.calls[0][1]["timeout"] == module.ATTEMPT_TIMEOUT_SECONDS == 15
+
+
+def test_a_hung_first_try_is_tried_again():
+    module = _load()
+    result, runner, sleeps, now = _run(module, [("hang", ""), (0, "")])
+    assert result.returncode == 0
+    assert result.stdout == "out"
+    assert len(runner.calls) == 2
+    assert [kwargs["timeout"] for _command, kwargs in runner.calls] == [15, 15]
+    assert sleeps == [2]
+    assert now[0] <= module.TOTAL_TIMEOUT_SECONDS
+
+
+def test_hung_tries_end_within_the_total_time_with_the_timeout_code():
+    module = _load()
+    result, runner, _sleeps, now = _run(module, [("hang", "") for _ in range(module.MAX_ATTEMPTS)])
+    assert result.returncode == module.TIMEOUT_EXIT_CODE == 124
+    assert "timed out" in result.stderr
+    assert 2 <= len(runner.calls) < module.MAX_ATTEMPTS
+    timeouts = [kwargs["timeout"] for _command, kwargs in runner.calls]
+    assert all(0 < timeout <= module.ATTEMPT_TIMEOUT_SECONDS for timeout in timeouts)
+    assert timeouts[-1] < module.ATTEMPT_TIMEOUT_SECONDS
+    assert now[0] <= module.TOTAL_TIMEOUT_SECONDS
+
+
+def test_a_not_found_answer_after_a_hang_still_comes_back_unchanged():
+    module = _load()
+    result, runner, _sleeps, _now = _run(module, [("hang", ""), (1, "release not found")])
+    assert result.returncode == 1
+    assert result.stderr == "release not found"
+    assert len(runner.calls) == 2
