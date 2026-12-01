@@ -769,6 +769,11 @@ TIER_TABLE = {
     "History and namespace scan": ("no", "no", "yes"),
     "Human security review": ("no", "no", "yes"),
     "Publication go with 24-hour expiry": ("no", "no", "yes"),
+    "Required reviewer restored on `pypi` before the tag push and removed after publication": (
+        "no",
+        "no",
+        "yes",
+    ),
     "48-hour soak": ("no", "no", "yes"),
     "Post-48h private security clearance": ("no", "no", "yes"),
     "Final readiness audit": ("no", "no", "yes"),
@@ -792,8 +797,9 @@ FULL_TIER_SECTIONS = (
 # push began to publish with no environment approval (the owner's decision).
 # Each keeps its evidence intent:
 # - the source/tag-preparation authorization is now the publication go;
-# - the pending `pypi` approval became a reviewer that the owner restores for a
-#   release whose gate needs the tag-built pair before publication;
+# - the pending `pypi` approval became a reviewer that the owner restores before
+#   the tag push of every full tier release, so the gates that need the
+#   tag-built pair run before publication;
 # - both environments allow only release tags and have no required reviewer;
 # - the approver and the approval time became the owner and the time of the go;
 # - the artifact digests are recorded from the tag run after publication;
@@ -833,7 +839,7 @@ FULL_TIER_ITEMS = (
     "Reviewed source SHA, version, and source-check run URLs: `________`",
     "Authorizer and authorization timestamp: `________`",
     "The authorization is the publication go: the tag push publishes the tag-built pair when every gate of the workflow passes.",
-    "Before the tag push, the owner restores a required reviewer on the `pypi` environment for this release when a gate needs the tag-built pair before publication, e.g., the beta round on the exact pair, or the record sets that gate aside.",
+    "Before the tag push, the owner restores a required reviewer on the `pypi` environment for this release, so that the tag run waits there while the beta round and the other gates that need the tag-built pair run on the exact pair. A full tier tag is never pushed without it.",
     "Tag workflow run URL, attempt, source SHA, and retained artifact IDs: `________`",
     "Command in that run was exactly `uv build --no-sources --clear --no-create-gitignore`; the log says the wheel was built from the source distribution.",
     "Exactly one wheel and one sdist were produced.",
@@ -1376,12 +1382,15 @@ def test_the_release_commit_rule_covers_every_file_that_holds_the_version() -> N
 
 def test_release_docs_ask_for_no_environment_approval():
     """The tag push publishes. The owner's go comes before it, and no rule asks
-    a person to approve an environment, except the reviewer that the owner may
-    restore for a full-tier release whose gate needs the tag-built pair."""
+    a person to approve an environment, except the reviewer that the owner
+    restores on `pypi` for every full tier release."""
     checklist = " ".join(_checklist().split())
     assert "The signed tag publishes the release." in checklist
     assert "with no further approval when every gate of the workflow passes" in checklist
-    assert "So every check that a person must make happens before the tag push." in checklist
+    assert (
+        "So in the patch and minor tiers every check that a person must make happens "
+        "before the tag push." in checklist
+    )
     for stale in (
         "Approve the protected publication stages",
         "environment approval pending",
@@ -1399,3 +1408,57 @@ def test_release_docs_ask_for_no_environment_approval():
     for name in ("AGENTS.md", "CONTRIBUTING.md"):
         text = " ".join((REPO_ROOT / name).read_text(encoding="utf-8").split())
         assert "publishes" in text and "no manual approval" in text, name
+    for name in ("AGENTS.md", "CONTRIBUTING.md", "docs/BETA_VALIDATION.md"):
+        text = " ".join((REPO_ROOT / name).read_text(encoding="utf-8").split())
+        assert "last stop" in text, name
+        assert "removes the reviewer again after publication" in text, name
+
+
+# The order of a full tier publication, as the "Publication go" section numbers
+# it. Each step names the words that must appear in it. The beta round needs the
+# pair that only the tag run builds, so the reviewer on `pypi` must be in place
+# before the tag push, and the approval of that deployment is the last stop.
+FULL_TIER_PUBLICATION_ORDER = (
+    ("owner gives the go", "exact release commit"),
+    ("restores a required reviewer", "`pypi`"),
+    ("pushes the signed tag",),
+    ("tag run builds the pair", "waits at `pypi`"),
+    ("beta round", "exact pair that the tag run built"),
+    ("approves the `pypi` deployment",),
+    ("uploads to PyPI", "publishes the GitHub release"),
+    ("removes the reviewer from `pypi`",),
+)
+
+
+def test_full_tier_publication_go_restores_the_reviewer_before_the_tag_push() -> None:
+    go = _section(_checklist(), "### Publication go")
+    steps = [
+        " ".join(step.split()) for step in re.findall(r"^\d+\. (.*(?:\n   .*)*)", go, re.MULTILINE)
+    ]
+    assert len(steps) == len(FULL_TIER_PUBLICATION_ORDER), steps
+    for step, words in zip(steps, FULL_TIER_PUBLICATION_ORDER, strict=True):
+        for word in words:
+            assert word in step, (word, step)
+
+    flat = " ".join(go.split())
+    assert "Complete beta" not in flat
+    assert (
+        "The owner's approval of the `pypi` deployment is the last stop in the full tier." in flat
+    )
+    assert "A tag pushed in the full tier without the restored reviewer publishes at once" in flat
+    assert (
+        "The `github-release` environment allows only release tags and has no required reviewer in any tier."
+        in flat
+    )
+    assert (
+        "Required reviewer restored on the `pypi` environment before the tag push, by whom and when: `________`"
+        in _checkbox_items(go)
+    )
+    assert (
+        "Reviewer removed from the `pypi` environment after publication, by whom and when: `________`"
+        in _checkbox_items(go)
+    )
+
+    source = " ".join(_section(_checklist(), "#### Source/tag-preparation authorization").split())
+    assert "A full tier tag is never pushed without it." in source
+    assert "when a gate needs the tag-built pair" not in source

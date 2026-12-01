@@ -14,7 +14,13 @@ signed, annotated tag `v<version>` on that commit. The push starts `release.yml`
 which uploads to PyPI and publishes the GitHub release with no further
 approval when every gate of the workflow passes. The `pypi` and
 `github-release` environments allow only release tags and have no required
-reviewer. So every check that a person must make happens before the tag push.
+reviewer. So in the patch and minor tiers every check that a person must make
+happens before the tag push. The full tier is the one exception. For a full
+tier release only, the owner restores a required reviewer on `pypi` before the
+tag push. The run waits there while the beta round runs on the pair that the
+tag run built. The owner's approval of that deployment is the last stop, and
+the owner removes the reviewer again after publication. The
+[publication go](#publication-go) gives the order.
 
 ## Release tiers
 
@@ -177,7 +183,7 @@ says whether it applied.
 | Rules set aside named with the reason | Yes | Yes | Yes |
 | Grade changes named in the record and the changelog | Yes | Yes | Yes |
 | Release record | Patch record template | Minor record template | Full record template |
-| Record finished | After the publication checks, before any announcement and before the next release | Before the tag push, with publication receipts added after | Before the tag push, with publication receipts added after |
+| Record finished | After the publication checks, before any announcement and before the next release | Before the tag push, with publication receipts added after | Before the tag push, with the gates that need the tag-built pair added while the run waits at `pypi`, and publication receipts added after |
 | Run URLs of the stable required checks | No, the `main` ruleset enforces them | No, the `main` ruleset enforces them | Yes |
 | Fresh generator snapshots | No | When input handling or an adapter changed | Yes, when input handling or an adapter changed |
 | Private compatibility-cohort attestation | No | When input handling or an adapter changed | Yes |
@@ -196,6 +202,7 @@ says whether it applied.
 | History and namespace scan | No | No | Yes |
 | Human security review | No | No | Yes |
 | Publication go with 24-hour expiry | No | No | Yes |
+| Required reviewer restored on `pypi` before the tag push and removed after publication | No | No | Yes |
 | 48-hour soak | No | No | Yes |
 | Post-48h private security clearance | No | No | Yes |
 | Final readiness audit | No | No | Yes |
@@ -215,9 +222,11 @@ says whether it applied.
 - **Tag publishes.** The owner's go for the exact release commit comes before
   the tag push. The tag push publishes with no further approval, so a gate
   that the workflow does not check must be met, or set aside in the record,
-  before the push. No rule asks a person to approve an environment, except
-  the reviewer that the owner may restore on `pypi` for a full-tier release
-  whose gate needs the tag-built pair.
+  before the push. No rule asks a person to approve an environment in the
+  patch or minor tier. In the full tier the owner restores a required
+  reviewer on `pypi` before the tag push, so that the gates that need the
+  tag-built pair run before publication, and the owner's approval of that
+  deployment is the last stop.
 - **Actors.** The record names who merged the release PR, who created the tag,
   who signed it and with which key, who pushed it, and who started each rerun.
   When a tool or a helper did a step for the owner, the record says so in that
@@ -236,9 +245,11 @@ says whether it applied.
   recovery table that it used.
 - **Timing.** The patch record may be finished after the publication checks.
   It must exist before any announcement and before the next release. The minor
-  and full records keep the timing of the full rules: the gates are met, or set
+  and full records keep the timing of the full rules. The gates are met, or set
   aside in the record, before the tag push, and the publication receipts are
-  added after publication.
+  added after publication. In the full tier the gates that need the tag-built
+  pair are the one exception. They are met while the tag run waits at the
+  restored `pypi` reviewer, before the owner approves that deployment.
 - **Announcement.** An announcement is a separate decision in every tier. It
   needs the finished record of the release and a recorded owner decision with
   the exact copy. A patch or minor announcement may claim no more than the
@@ -411,19 +422,20 @@ immutable candidate for beta or for the publication go.
 - [ ] The authorization is the publication go: the tag push publishes the
       tag-built pair when every gate of the workflow passes.
 - [ ] Before the tag push, the owner restores a required reviewer on the
-      `pypi` environment for this release when a gate needs the tag-built
-      pair before publication, e.g., the beta round on the exact pair, or the
-      record sets that gate aside.
+      `pypi` environment for this release, so that the tag run waits there
+      while the beta round and the other gates that need the tag-built pair
+      run on the exact pair. A full tier tag is never pushed without it.
 
 Create the authorized tag from the reviewed source. The tag run builds,
 validates and attests its wheel/sdist, creates the immutable draft, then runs
-the installed and plugin checks and the README link check. When they pass, it
-uploads to PyPI, verifies the PyPI bytes and publishes the draft, with no
-stop. When the owner restored a reviewer on `pypi` for this release, the run
-waits there instead. Then retrieve that run's exact pair and manifest for
-independent verification and prospective beta testing, and remove the reviewer
-again after publication. Neither the authorization to prepare a tag nor a
-successful draft creation is an announcement approval.
+the installed and plugin checks and the README link check. In the patch and
+minor tiers, when they pass, it uploads to PyPI, verifies the PyPI bytes and
+publishes the draft, with no stop. In the full tier the run waits at the
+reviewer that the owner restored on `pypi`. Retrieve that run's exact pair and
+manifest for independent verification and prospective beta testing while it
+waits. The [publication go](#publication-go) gives the full order, up to the
+removal of the reviewer after publication. Neither the authorization to
+prepare a tag nor a successful draft creation is an announcement approval.
 
 #### Immutable candidate verification
 
@@ -483,6 +495,11 @@ effective.
 - [ ] The maintainer has recorded the ruleset/environment IDs and a
       second verified recovery path before enforcement.
 
+The two environment items describe the standing state. Collect their evidence
+before the owner restores the reviewer on `pypi` for this release. That
+reviewer is the one planned change to a hosted control in the full tier, and
+the owner removes it after publication, as the publication go says.
+
 ### History and namespace scan
 
 - [ ] Scan every reachable commit and tag, not only the working tree.
@@ -509,12 +526,40 @@ publication.
 ### Publication go
 
 The owner's go for the exact release commit comes before the tag push,
-because the tag push publishes. Complete beta, candidate-bound private
-attestations, hosted-control and security review, and all other applicable
-gates first. A gate that needs the tag-built pair is met during a run that
-waits at a restored `pypi` reviewer, as the section on the source/tag
-preparation says. The go expires after 24 hours if the tag is not pushed, and
-any candidate or control change invalidates it.
+because the tag push publishes. Before the go, complete the candidate-bound
+private attestations, the hosted-control evidence, the history and namespace
+scan, the human security review, and every other applicable gate that does not
+need the tag-built pair. The beta round and the other gates that need the pair,
+such as the immutable candidate verification, cannot run before the tag push,
+because only the tag run builds that pair. So in the full tier the run waits
+for them at the `pypi` environment, in this order.
+
+1. The owner gives the go for the exact release commit.
+2. The owner restores a required reviewer on the `pypi` environment.
+3. The owner, or a helper on the owner's go, pushes the signed tag on that
+   commit.
+4. The tag run builds the pair, creates the draft, passes its checks, and
+   waits at `pypi`.
+5. The beta round and the other gates that need the pair run on the exact
+   pair that the tag run built.
+6. The owner approves the `pypi` deployment.
+7. The run uploads to PyPI, verifies the PyPI bytes, and publishes the GitHub
+   release.
+8. The owner removes the reviewer from `pypi` again.
+
+The owner's approval of the `pypi` deployment is the last stop in the full
+tier. The owner approves only when every gate of the full tier is met, or was
+named under "Rules set aside" before the tag push. If a gate fails while the
+run waits, the owner rejects the deployment. Nothing is published, and the
+candidate is discarded. The `github-release` environment allows only release
+tags and has no required reviewer in any tier. So after the approval the run
+publishes the GitHub release through it with no further stop.
+
+A tag pushed in the full tier without the restored reviewer publishes at once,
+before the beta round or any other gate that needs the pair can run. So the
+owner does not push the tag until the reviewer is in place. The go expires
+after 24 hours if the tag is not pushed. Any candidate change, and any control
+change other than the planned reviewer on `pypi`, invalidates it.
 
 - [ ] Owner who gave the go: `________`
 - [ ] Time of the go: `________`
@@ -523,8 +568,14 @@ any candidate or control change invalidates it.
 - [ ] Artifact digests of the tag run, recorded after publication: `________`
 - [ ] Each gate of the full tier is met, or the record names it under "Rules
       set aside" with the reason and the owner's decision: `________`
+- [ ] Required reviewer restored on the `pypi` environment before the tag
+      push, by whom and when: `________`
 - [ ] Push the signed tag on that exact commit; the tag run publishes the exact
       bytes that it built; do not rebuild or substitute a local pair.
+- [ ] Owner who approved the `pypi` deployment, and the time, after every gate
+      that needs the tag-built pair was met: `________`
+- [ ] Reviewer removed from the `pypi` environment after publication, by whom
+      and when: `________`
 - [ ] PyPI bytes, GitHub release bytes, attestations, and clean Python
       3.11/3.12 installs match the candidate.
 - [ ] Remote Claude marketplace install and summary/findings/show/compare

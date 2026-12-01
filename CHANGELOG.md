@@ -12,7 +12,11 @@ These files are not part of the published package.
 - A signed `v*` tag on the merged release commit now publishes the release to
   PyPI and GitHub with no manual approval, once the owner removes the required
   reviewers of the `pypi` and `github-release` environments. The owner's go for
-  the exact commit comes before the tag push. The release checklist, the beta
+  the exact commit comes before the tag push. For a full tier release only,
+  the owner restores a required reviewer on `pypi` before the tag push. The run
+  waits there while the beta round runs on the pair that the tag run built, the
+  owner's approval of that deployment is the last stop, and the owner removes
+  the reviewer again after publication. The release checklist, the beta
   validation page, `AGENTS.md` and `CONTRIBUTING.md` say so.
 - The release workflow now checks what a person checked before each approval:
   - The candidate job checks that the tag is an annotated tag whose signature
