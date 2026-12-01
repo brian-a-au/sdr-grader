@@ -30,7 +30,9 @@ These files are not part of the published package.
 
 ## 1.8.2 — 2026-12-01
 
-Prepared December 1, 2026. Not yet published.
+Published November 30, 2026 (Pacific), which is December 1, 2026 in UTC, as a
+scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.8.2-readiness.md).
 
 This release replaces 1.8.1, which was tagged and never published. The tag
 `v1.8.1` exists, but no files reached PyPI and no GitHub release was made. The
