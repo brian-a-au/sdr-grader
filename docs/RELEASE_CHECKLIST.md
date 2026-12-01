@@ -587,10 +587,35 @@ calibration, plugin, or soak evidence is missing or stale.
 
 This procedure holds in every tier. Before each rerun of a failed release run,
 find the observed state in the release-state recovery table below and use only
-the recovery that its row permits. While the GitHub release is still a draft,
-the table asks for a rerun of the complete release workflow, not a rerun of the
-failed jobs only. The release record lists each attempt with the row that it
-used.
+the recovery that its row permits, with the kind of rerun that the row names.
+The release record lists each attempt with the row that it used.
+
+GitHub offers three kinds of rerun, and they treat the run differently:
+
+- A complete rerun ("Re-run all jobs", or `gh run rerun <run>`) runs every job
+  again in a new attempt. GitHub removes the artifacts of the earlier attempts,
+  so the retained pair of attempt 1 is gone. `Build immutable distributions`
+  runs only in attempt 1, so it does not run again. `Recover immutable
+  artifacts` takes the pair from the exact GitHub draft, verifies its identity
+  and provenance, and keeps attempt-qualified copies for the other jobs. A
+  complete rerun therefore works only when the exact draft exists.
+- A rerun of the failed jobs ("Re-run failed jobs", or `gh run rerun <run>
+  --failed`) keeps the artifacts and runs the failed jobs and the jobs that
+  depend on them. A job that is not run again keeps its earlier result. In
+  practice, a dependent job whose condition requires the success of such a
+  job was skipped again: `Publish GitHub release` in attempts 3 and 4 of the
+  1.8.0 run, and `Create immutable GitHub draft` in attempts 2 to 4 of release
+  run 46560107482. GitHub does not document why. Do not use this kind of rerun for a
+  job behind such a condition. It works for the public verifiers and the
+  terminal job, whose conditions are `always() && !cancelled()` or `always()`,
+  as attempt 6 of the 1.8.0 run showed.
+- A rerun of one job (`gh run rerun --job <id>`) acts like a rerun of the
+  failed jobs. It left `Create immutable GitHub draft` skipped in attempt 4 of
+  release run 46560107482.
+
+The release workflow creates the exact draft right after the build, before
+every verifier. A failure of a smoke job, the README link check or a later job
+therefore leaves a draft, and a complete rerun recovers the same bytes from it.
 
 Before changing a rule or environment, export its current configuration
 and record its numeric ID. Confirm that the maintainer can still reach
@@ -615,12 +640,12 @@ guidance when the defect affects privacy or security.
 
 | Observed state | Permitted recovery |
 | --- | --- |
-| No candidate files on PyPI; GitHub release is still a draft with the exact candidate assets | Rerun the complete release workflow. Recovery verifies the distributions' tag-bound provenance and retained SHA-bound evidence before the normal publication path uploads them. |
-| Some candidate files exist on PyPI, every existing digest matches, and the exact GitHub draft exists | Rerun the complete release workflow. Recovery verifies the draft distributions' provenance and evidence; the digest gate permits only the missing candidate file to upload, then publication continues. |
-| All candidate files exist on PyPI, every digest matches, and the exact GitHub draft exists | Rerun the complete release workflow. Recovery verifies the draft distributions' provenance and evidence; upload is skipped and publication continues against the same bytes. |
-| The failed run has no exact GitHub release to recover | Reuse the original retained candidate and evidence artifacts only after identity and provenance checks. If neither retained artifacts nor an exact frozen release is available, stop; rebuilding is forbidden. |
+| No exact GitHub draft exists, and no candidate files are on PyPI. A job before the draft failed: the candidate check, the build, or the draft job itself | Stop, and rerun nothing. A complete rerun removes the retained pair, and no draft exists to recover it from, so it would fail without a rebuild. A rerun of the failed jobs is not a proven recovery here. Fix the cause, keep the tag, and release a new version from a new commit. Never move or reuse the tag. |
+| No candidate files on PyPI; GitHub release is still a draft with the exact candidate assets | Run a complete rerun. Recovery verifies the draft distributions' tag-bound provenance and retained SHA-bound evidence, the smoke jobs and the README link check run again on the same bytes, and the normal publication path uploads them. |
+| Some candidate files exist on PyPI, every existing digest matches, and the exact GitHub draft exists | Run a complete rerun. Recovery verifies the draft distributions' provenance and evidence; the digest gate permits only the missing candidate file to upload, then publication continues. |
+| All candidate files exist on PyPI, every digest matches, and the exact GitHub draft exists | Run a complete rerun. Recovery verifies the draft distributions' provenance and evidence; upload is skipped and publication continues against the same bytes. |
 | Any PyPI filename or digest differs from the frozen candidate | Stop. Do not upload, publish the draft, move the tag, or reuse the version. Classify the incident and choose a new version only after review. |
-| GitHub release is public but endpoint verification fails | Rerun the failed public verifier using read-only published-artifact recovery. Compare PyPI, GitHub, and evidence digests; never rebuild or replace assets. Fix forward or yank if the security classification requires it. |
+| GitHub release is public but endpoint verification fails | Rerun the failed jobs only. The public verifiers recover the published assets read-only, and the terminal job checks every attempt. Compare PyPI, GitHub, and evidence digests; never rebuild or replace assets. Fix forward or yank if the security classification requires it. |
 
 On reruns, `Recover immutable artifacts` alone receives repository write access
 for draft visibility. It selects the original retained candidate/evidence pair
