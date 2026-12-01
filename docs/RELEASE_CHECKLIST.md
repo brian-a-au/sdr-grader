@@ -401,8 +401,9 @@ verification, not the immutable candidate for beta or publication approval.
       the exact retained pair satisfies all applicable publication gates.
 
 Create the authorized tag from the reviewed source. The first tag run builds,
-validates and attests its wheel/sdist, runs installed and plugin checks, then
-creates the immutable draft before waiting at `pypi`. Retrieve that run's exact
+validates and attests its wheel/sdist, creates the immutable draft, then runs
+the installed and plugin checks and the README link check before waiting at
+`pypi`. Retrieve that run's exact
 pair and manifest for independent verification and prospective beta testing.
 Keep the protected `github-release` approval gated as well. Neither authorization
 to prepare a tag nor successful draft creation approves publication.
@@ -614,8 +615,16 @@ GitHub offers three kinds of rerun, and they treat the run differently:
   release run 46560107482.
 
 The release workflow creates the exact draft right after the build, before
-every verifier. A failure of a smoke job, the README link check or a later job
-therefore leaves a draft, and a complete rerun recovers the same bytes from it.
+every verifier. Each verifier job, i.e., both smoke jobs and the README link
+check, needs the draft job, so none starts before the draft job ends. A failure
+of a verifier or a later job therefore leaves a draft, and a complete rerun
+recovers the same bytes from it. When the draft job itself fails, the smoke
+jobs still run on the run artifacts, and the upload stays skipped.
+
+The first release made with this order is also its first real test on a GitHub
+runner, together with the README link check through raw files. Its release
+record says how both went: whether the draft came before every verifier, and
+whether the link check passed at once, after retries, or not at all.
 
 Before changing a rule or environment, export its current configuration
 and record its numeric ID. Confirm that the maintainer can still reach

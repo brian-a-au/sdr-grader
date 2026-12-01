@@ -31,12 +31,15 @@ These files are not part of the published package.
   lost there.
 - The link check also rides out a short rate limit. It waits 1 second before
   each link after the first. It tries one link up to 6 times within 120
-  seconds, with waits of 2, 4, 8, 16 and 30 seconds. When the server sends
-  `Retry-After`, it waits that long, up to 30 seconds. The whole link check
+  seconds, with waits of 2, 4, 8, 16 and 30 seconds. A `Retry-After` header can
+  make a wait longer than this, up to 30 seconds, and never shorter. The whole
+  link check
   ends within 240 seconds. A persistent error, e.g., HTTP 404, still fails at
   once. Before, it tried a link 3 times with waits of 1 and 2 seconds.
 - The release workflow now creates the draft GitHub release right after the
-  build, before the smoke jobs and the README link check. The draft is not
+  build. The smoke jobs and the README link check wait for the draft job, and
+  the smoke jobs still take the built files from the run, not from the draft.
+  The draft is not
   public, and the protected `pypi` and `github-release` environments still
   gate the upload and the public release. The upload now requires the success
   of the draft, both smoke jobs and the link check. A failed verifier now

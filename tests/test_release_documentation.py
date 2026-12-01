@@ -1210,12 +1210,17 @@ def test_each_recovery_row_names_a_kind_of_rerun_that_works() -> None:
         "Do not use this kind of rerun for a job behind such a condition.",
         "A rerun of one job (`gh run rerun --job <id>`) acts like a rerun of the failed jobs.",
         "The release workflow creates the exact draft right after the build, before every verifier.",
+        "Each verifier job, i.e., both smoke jobs and the README link check, needs the draft job",
+        "Its release record says how both went",
     ):
         assert phrase in recovery, phrase
     rows = {
         row["Observed state"]: row["Permitted recovery"]
         for row in _markdown_table(checklist, "## Recovery procedure")
     }
+    flat = " ".join(checklist.split())
+    assert "runs installed and plugin checks, then creates the immutable draft" not in flat
+    assert "creates the immutable draft, then runs the installed and plugin checks" in flat
     no_draft = next(state for state in rows if state.startswith("No exact GitHub draft exists"))
     assert rows[no_draft].startswith("Stop, and rerun nothing.")
     assert "release a new version from a new commit" in rows[no_draft]
