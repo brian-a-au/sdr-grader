@@ -122,3 +122,53 @@ def test_pack_with_bad_aa_label_patterns_is_rejected_at_load(tmp_path, patterns)
     path.write_text(yaml.safe_dump(document), encoding="utf-8")
     with pytest.raises(RubricValidationError, match="AIR-007"):
         load_rubric(pack)
+
+
+# ---------------------------------------------------------------------------
+# Adobe built-in components that share a name
+# ---------------------------------------------------------------------------
+
+DESCRIPTION = "Counts each visit in which the visitor reached the page in question."
+
+
+def _aa_with(dimensions):
+    snapshot = json.loads((FIXTURES / "aa_ready.json").read_text(encoding="utf-8"))
+    snapshot["dimensions"] += [
+        {"id": cid, "name": name, "description": DESCRIPTION, "type": "string", "tags": []}
+        for cid, name in dimensions
+    ]
+    return adapt_snapshot(snapshot, source="aa.json", platform_override=None)
+
+
+def _fired(impl, pack=PACK):
+    return {finding.id for finding in grade(impl, load_rubric(pack)).findings}
+
+
+def test_air_008_ignores_a_name_shared_only_by_adobe_built_ins():
+    # Adobe ships these names and a customer cannot rename a built-in.
+    impl = _aa_with([("variables/browser", "Browser"), ("variables/mobilebrowser", "Browser")])
+    assert "AIR-008" not in _fired(impl)
+
+
+def test_air_008_reports_a_built_in_name_reused_by_a_custom_variable():
+    impl = _aa_with([("variables/browser", "Browser"), ("variables/evar40", "Browser")])
+    assert "AIR-008" in _fired(impl)
+
+
+def test_the_default_packs_still_report_built_in_duplicates():
+    # SCH-001 is unchanged in this release; see the ai-readiness doc.
+    impl = _aa_with([("variables/browser", "Browser"), ("variables/mobilebrowser", "Browser")])
+    strict = Path(__file__).parents[1] / "src/sdr_grader/rules/packs/strict"
+    assert "SCH-001" in _fired(impl, strict)
+
+
+def test_air_008_is_the_only_rule_that_ignores_built_in_duplicates():
+    packs = Path(__file__).parents[1] / "src/sdr_grader/rules/packs"
+    using = {
+        (pack.name, rule.id)
+        for pack in sorted(packs.iterdir())
+        if (pack / "_meta.yaml").is_file()
+        for rule in load_rubric(pack).rules
+        if rule.params.get("ignore_builtin_only")
+    }
+    assert using == {("ai-readiness", "AIR-008")}

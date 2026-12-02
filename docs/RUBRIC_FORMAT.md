@@ -192,6 +192,7 @@ Checks not listed take no params.
 | `description_echoes_name` | `threshold` | number in [0, 1] |
 | `doc_drift` | `last_sdr_update_at` | date or timestamp, or null or empty |
 | `doc_drift` | `threshold` | number in [0, 1] |
+| `duplicate_component_names` | `ignore_builtin_only` | true or false |
 | `duplicate_component_names` | `targets` | non-empty list of collection names |
 | `launch_required_data_elements` | `required` | list of strings, or null |
 | `missing_descriptions` | `targets` | non-empty list of collection names |

@@ -45,7 +45,8 @@ All nine rules apply to both platforms.
 | AIR-009 | Name clarity | `cross_kind_name_collisions` | Too many dimensions and metrics share a name across kinds |
 
 AIR-001, AIR-002, AIR-003 and AIR-008 reuse checks from the default packs
-with the `strict@3.0` parameters. The other five checks are new in this pack.
+with the `strict@3.0` parameters, except that AIR-008 also sets
+`ignore_builtin_only`. The other five checks are new in this pack.
 Every parameter is listed in the
 [rule params table](RUBRIC_FORMAT.md#rule-params).
 
@@ -81,13 +82,33 @@ here, so one gap is not counted twice.
   scripts are written without spaces, so the two limits say nothing about
   them, and such a description is never counted as thin.
 
+**AIR-008 does not report a name shared only by Adobe built-ins.** Adobe
+Analytics ships built-in dimensions and metrics that share a name, and a
+customer cannot rename a built-in. In eight demo report suites, every suite
+had such pairs before any custom variable was counted. AIR-008 sets
+`ignore_builtin_only`, so it reports a duplicated name only when at least one
+of the components is a custom variable, which the customer can rename. The
+default packs' SCH-001 uses the same check without that setting and still
+reports built-in pairs. CJA is not affected, because every CJA component is
+the customer's.
+
 **AIR-007 divides by all components in `targets`** (dimensions and metrics by
 default). The meaning of "default label" depends on the platform:
 
 - AA: the whole name matches one of `aa_default_label_patterns`, ignoring
-  case. The defaults cover "eVar N", "Prop N", "Event N", "Custom Event N",
-  "List Var N", "Hierarchy N" and close variants, with a space, underscore,
-  hyphen or `#` before the number.
+  case. The defaults cover the labels Adobe gives an enabled, unrenamed
+  variable: "Custom Conversion N" for an eVar, "Custom Insight N" for a prop
+  and "Custom Event N" for an event. These were read from real report suites.
+  Adobe names a prop's entry and exit dimensions and an eVar's instances
+  metric after the parent, so "Entry Custom Insight N", "Exit Custom Insight
+  N" and "Custom Conversion N Instances" are counted too. One unrenamed prop
+  is therefore three components with a default label, among the three
+  components it adds to the total.
+  The defaults also cover slot names people type, such as "eVar 12", "prop4",
+  "event_7", "List Var 2" and "Hierarchy 1". "Prop" and "Event" are real
+  words, so those two need the number attached: "Prop 65" and "Event 2024"
+  are not counted. The default labels of list variables and hierarchies were
+  not observed.
 - CJA: the name equals the whole component ID or the last part of the
   component's schema path, ignoring case and surrounding space only. The name
   `pageViews` matches the path `web.webPageDetails.pageViews`; the chosen
