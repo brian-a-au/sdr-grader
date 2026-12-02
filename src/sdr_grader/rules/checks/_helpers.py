@@ -60,6 +60,12 @@ def collect_referenced_ids(impl: Implementation) -> set[str]:
     return referenced
 
 
+def pct(numerator: int, denominator: int) -> int:
+    if denominator <= 0:
+        return 0
+    return round(numerator / denominator * 100)
+
+
 def percent_text(share: float) -> str:
     """A share as a percentage, with one decimal only when it is needed.
 
@@ -71,13 +77,6 @@ def percent_text(share: float) -> str:
     if text == "0" and value > 0:
         return "less than 0.1%"
     return f"{text}%"
-
-
-def percent_of(numerator: int, denominator: int) -> str:
-    """`numerator` of `denominator` as a percentage; "0%" when there is nothing to divide by."""
-    if denominator <= 0:
-        return "0%"
-    return percent_text(numerator / denominator)
 
 
 def join_with_and(parts: Iterable[str]) -> str:

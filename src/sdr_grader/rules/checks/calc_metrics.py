@@ -13,7 +13,6 @@ from sdr_grader.render import Finding, FindingBlock
 from sdr_grader.rules.checks._helpers import (
     collect_referenced_ids,
     make_finding,
-    percent_text,
 )
 from sdr_grader.rules.params import LITERAL_BOOLEAN, NON_NEGATIVE_FLOAT, RATIO, STRING_LIST
 from sdr_grader.rules.registry import register_check
@@ -43,7 +42,7 @@ def check_calc_metrics_missing_descriptions(
         return []
     paragraph = (
         f"{len(missing)} of {len(impl.calculated_metrics)} calculated metrics "
-        f"({percent_text(rate)}) lack descriptions. Calculated metrics carry "
+        f"({round(rate * 100)}%) lack descriptions. Calculated metrics carry "
         "definitional choices (attribution, allocation, formula assumptions) "
         "that are invisible from the formula alone."
     )
@@ -132,7 +131,7 @@ def check_orphan_calc_metrics(impl: Implementation, ctx: RuleContext) -> list[Fi
         return []
     paragraph = (
         f"{len(orphans)} of {len(impl.calculated_metrics)} calculated metrics "
-        f"({percent_text(rate)}) are not referenced by any other calculated "
+        f"({round(rate * 100)}%) are not referenced by any other calculated "
         "metric or segment in this snapshot. Orphans accumulate until "
         "consolidation becomes prohibitively expensive."
     )

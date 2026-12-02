@@ -36,8 +36,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 - AIR-005 also counts a description whose text before the first colon or dash
   is a marker such as `TODO`. The markers are the `placeholder_prefixes` param.
 - Adding this pack changes nothing in the `strict`, `pragmatic` and `aa-admin`
-  packs or in the report schema. The two changes to the default packs in this
-  release are listed under "Default packs" below.
+  packs or in the report schema. The one change to the default packs in this
+  release is listed under "Default packs" below.
 - Custom packs can use the five new checks. `aa_default_label_patterns` takes
   a list of regular expressions, checked when the pack loads.
 - `schemaPath` is now a documented CJA `platform_specific` key.
@@ -54,7 +54,7 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ### Default packs
 
-Two fixes change the output of `strict` and `pragmatic`. The pack versions,
+One fix changes the output of `strict` and `pragmatic`. The pack versions,
 thresholds, severities, weights and rule sets are the same.
 
 - **SCH-001 on Adobe Analytics: some grades change.** SCH-001 no longer
@@ -67,16 +67,6 @@ thresholds, severities, weights and rule sets are the same.
   code 2 to exit code 0. CJA results are the same. A custom pack that uses
   `duplicate_component_names` keeps the old behavior unless it sets
   `ignore_builtin_only: true`.
-- **Percentages in findings are exact: no grade changes.** Findings showed a
-  share or a threshold rounded to a whole percent, so 54.7% read as "55%" and
-  a custom threshold of 0.125 as "12%". They now show one decimal when it is
-  needed. This changes report text for the bundled rules that show a share:
-  SCH-003, NAME-001, NAME-003, GOV-005, CALC-001 and SEG-005, and AIR-001,
-  AIR-002 and AIR-003, which reuse three of those checks. A custom pack sees
-  the same change in `attribution_missing`, `doc_drift`, `missing_owners`,
-  `orphan_calc_metrics`, `orphan_segments` and
-  `launch_required_data_elements`. No rule fires differently. A reader that
-  parses the finding text may need an update.
 
 ### Input
 

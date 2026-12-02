@@ -12,7 +12,6 @@ from sdr_grader.render import Finding, FindingBlock
 from sdr_grader.rules.checks._helpers import (
     make_finding,
     parse_platform_setting,
-    percent_text,
 )
 from sdr_grader.rules.params import RATIO
 from sdr_grader.rules.registry import register_check
@@ -77,7 +76,7 @@ def check_attribution_missing(
         return []
     paragraph = (
         f"{len(missing)} of {len(impl.calculated_metrics)} calculated metrics "
-        f"({percent_text(rate)}) have no attribution model specified. The "
+        f"({round(rate * 100)}%) have no attribution model specified. The "
         "platform falls back to its default model, which is silent until a "
         "stakeholder asks why two metrics that look similar disagree."
     )

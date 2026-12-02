@@ -17,7 +17,7 @@ from sdr_grader.render import Finding, FindingBlock
 from sdr_grader.rules.checks._helpers import (
     all_components,
     make_finding,
-    percent_of,
+    pct,
 )
 from sdr_grader.rules.params import NON_NEGATIVE_INT, OPTIONAL_TIMESTAMP, RATIO, TEXT_BOOLEAN
 from sdr_grader.rules.registry import register_check
@@ -162,7 +162,7 @@ def check_missing_owners(
     if (missing / total) <= threshold:
         return []
     paragraph = (
-        f"{missing} of {total} components ({percent_of(missing, total)}) have no "
+        f"{missing} of {total} components ({pct(missing, total)}%) have no "
         "owner attribution. When a component has no owner, there is no clear "
         "person to ask for context, sign off on changes, or maintain its "
         "documentation."
@@ -194,7 +194,7 @@ def check_missing_tags(
     if (missing / total) <= threshold:
         return []
     paragraph = (
-        f"{missing} of {total} components ({percent_of(missing, total)}) have no "
+        f"{missing} of {total} components ({pct(missing, total)}%) have no "
         "tags. Tags are the cheapest way to keep schema browsing tractable "
         "as the data view grows; without them, finding components by "
         "purpose requires reading every name."
@@ -260,7 +260,7 @@ def check_doc_drift(
     if rate <= threshold:
         return []
     paragraph = (
-        f"{len(drifted)} of {len(components)} components ({percent_of(len(drifted), len(components))}) "
+        f"{len(drifted)} of {len(components)} components ({pct(len(drifted), len(components))}%) "
         f"have been modified since the SDR was last updated ({last_doc.date()}). "
         "Documentation drift accumulates fast — once analysts learn to ignore "
         "the SDR, you can't easily get them to start trusting it again."

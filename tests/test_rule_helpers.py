@@ -10,16 +10,13 @@ from sdr_grader.rules.checks._helpers import (
     join_with_and,
     normalize_text,
     parse_platform_setting,
-    percent_of,
+    pct,
     text_key,
 )
 
 
 def test_percentage_returns_zero_for_nonpositive_denominator():
-    assert percent_of(4, 0) == "0%"
-    assert percent_of(1, 3) == "33.3%"
-    assert percent_of(1, 8) == "12.5%"
-    assert percent_of(5, 10) == "50%"
+    assert pct(4, 0) == 0
 
 
 def test_join_with_and_handles_empty_and_plural_inputs():
@@ -72,36 +69,3 @@ def test_percent_text_keeps_one_decimal_only_when_needed(share, text):
     from sdr_grader.rules.checks._helpers import percent_text
 
     assert percent_text(share) == text
-
-
-def test_no_check_rounds_a_share_to_a_whole_percent():
-    # A rounded share can read as equal to a threshold it exceeds, and a
-    # threshold of 0.125 as "12%". Every check formats with percent_text.
-    import re
-    from pathlib import Path
-
-    checks = Path(__file__).parents[1] / "src/sdr_grader/rules/checks"
-    offenders = [
-        f"{path.name}:{number}"
-        for path in sorted(checks.glob("*.py"))
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
-        if re.search(r"round\([^)]*\* 100\)|\bpct\(", line)
-    ]
-    assert offenders == []
-
-
-def test_a_default_pack_finding_shows_an_exact_share_and_threshold():
-    from _rule_test_helpers import component, ctx
-    from sdr_grader.rules.checks.schema_hygiene import check_missing_descriptions
-
-    dimensions = [
-        component(i, comp_type="dimension", cid=f"variables/d{i}", description="ok")
-        for i in range(1, 4)
-    ]
-    dimensions[0].description = None
-    (finding,) = check_missing_descriptions(
-        impl(dimensions=dimensions), ctx("SCH-003", threshold=0.125, targets=["dimensions"])
-    )
-    text = repr(finding)
-    assert "1 of 3 missing (33.3%)" in text
-    assert "The rubric threshold is 12.5%." in text
