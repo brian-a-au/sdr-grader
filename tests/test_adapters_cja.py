@@ -1048,6 +1048,6 @@ def test_cja_schema_path_reaches_platform_specific() -> None:
     # default_labels_unrenamed reads this documented platform_specific key.
     record = {"id": "variables/a", "name": "A", "schemaPath": "web.webPageDetails.name"}
     impl = adapt(
-        {"data_view": {"data_view_id": "dv"}, "dimensions": [record], "metrics": []}
+        {"metadata": {"data_view_id": "dv"}, "dimensions": [record], "metrics": []}
     )
     assert impl.dimensions[0].platform_specific["schemaPath"] == "web.webPageDetails.name"
