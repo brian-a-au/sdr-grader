@@ -1,0 +1,111 @@
+{
+  "metadata": {
+    "Generation Timestamp": "2026-04-25 09:14:00",
+    "Data View ID": "dv_air_ready",
+    "Data View Name": "Synthetic dv_air_ready",
+    "Tool Version": "3.5.17"
+  },
+  "data_view": {
+    "data_view_id": "dv_air_ready",
+    "data_view_name": "Synthetic dv_air_ready"
+  },
+  "metrics": [
+    {
+      "id": "metrics/commerce.productListAdds.value",
+      "name": "Cart Additions",
+      "title": "Cart Additions",
+      "description": "Counts each time an item is added to the cart.",
+      "type": "int",
+      "tags": [],
+      "schemaPath": "commerce.productListAdds.value"
+    },
+    {
+      "id": "metrics/form.submit.newsletter",
+      "name": "Newsletter Signups",
+      "title": "Newsletter Signups",
+      "description": "Counts each completed newsletter signup form submission.",
+      "type": "int",
+      "tags": [],
+      "schemaPath": "_tenant.form.submit.newsletter"
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "variables/web.webPageDetails.name",
+      "name": "Content Title",
+      "title": "Content Title",
+      "description": "Title of the viewed content as shown in the browser tab.",
+      "type": "string",
+      "tags": [],
+      "schemaPath": "web.webPageDetails.name"
+    },
+    {
+      "id": "variables/marketing.trackingCode",
+      "name": "Campaign Tracking Code",
+      "title": "Campaign Tracking Code",
+      "description": "Marketing tracking code captured from the cid query parameter on landing.",
+      "type": "string",
+      "tags": [],
+      "schemaPath": "marketing.trackingCode"
+    }
+  ],
+  "data_quality": [],
+  "derived_fields": {
+    "summary": {
+      "data_view_id": "dv_air_ready",
+      "total_derived_fields": 1
+    },
+    "fields": [
+      {
+        "component_id": "derived/df_channel",
+        "component_name": "Marketing Channel Group",
+        "component_type": "derived_field",
+        "description": "Groups campaign tracking codes into paid, owned and earned channels.",
+        "definition_json": "{\"func\": \"concat\", \"args\": [\"a\", \"b\"]}",
+        "tags": []
+      }
+    ]
+  },
+  "calculated_metrics": {
+    "summary": {
+      "data_view_id": "dv_air_ready",
+      "total_calculated_metrics": 1
+    },
+    "metrics": [
+      {
+        "metric_id": "calculatedMetrics/cm1",
+        "metric_name": "Signup Rate",
+        "description": "Newsletter signups divided by cart additions, shown as a percentage.",
+        "data_view_id": "dv_air_ready",
+        "metric_references": [
+          "metrics/commerce.productListAdds.value",
+          "metrics/form.submit.newsletter"
+        ],
+        "segment_references": [],
+        "formula_summary": "A / B",
+        "definition_json": "{\"func\": \"divide\", \"col1\": {\"func\": \"metric\", \"name\": \"metrics/commerce.productListAdds.value\"}, \"col2\": {\"func\": \"metric\", \"name\": \"metrics/form.submit.newsletter\"}}"
+      }
+    ]
+  },
+  "segments": {
+    "summary": {
+      "data_view_id": "dv_air_ready",
+      "total_segments": 1
+    },
+    "segments": [
+      {
+        "segment_id": "segments/s1",
+        "segment_name": "Campaign Arrivals",
+        "description": "Events that arrived with any campaign tracking code set.",
+        "data_view_id": "dv_air_ready",
+        "container_type": "event",
+        "dimension_references": [
+          "variables/web.webPageDetails.name"
+        ],
+        "metric_references": [],
+        "other_segment_references": [],
+        "definition_json": "{\"func\": \"container\", \"context\": \"event\", \"pred\": {\"func\": \"streq\", \"val\": {\"func\": \"attr\", \"name\": \"variables/web.webPageDetails.name\"}, \"str\": \"match\"}}"
+      }
+    ]
+  }
+}

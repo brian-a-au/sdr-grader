@@ -1,0 +1,52 @@
+category: description_coverage
+description: |
+  Description coverage rules: is there a description for an AI agent to read
+  at all? These rules reuse the default packs' checks.
+
+rules:
+  - id: AIR-001
+    name: Metrics and dimensions lacking descriptions
+    severity: medium
+    platforms: [cja, aa]
+    check: missing_descriptions
+    params:
+      # Copied from SCH-003 in strict@3.0. It remains maintainer judgment,
+      # not a corpus-calibrated value.
+      threshold: 0.56
+      targets: [metrics, dimensions]
+    rationale: |
+      A description is the main thing an AI agent reads to learn what a
+      component measures. Without one the agent infers meaning from the name
+      alone.
+    remediation: |
+      List the metrics and dimensions without descriptions and write one for
+      each, starting with the components used most.
+
+  - id: AIR-002
+    name: Calculated metrics lacking descriptions
+    severity: low
+    platforms: [cja, aa]
+    check: calc_metrics_missing_descriptions
+    params:
+      # Copied from CALC-001 in strict@3.0. It remains maintainer judgment.
+      threshold: 0.95
+    rationale: |
+      A calculated metric carries attribution, allocation and formula choices
+      that an AI agent cannot see from the name.
+    remediation: |
+      Describe what each calculated metric measures, when to use it, and
+      which attribution or allocation it uses.
+
+  - id: AIR-003
+    name: Segments lacking descriptions
+    severity: low
+    platforms: [cja, aa]
+    check: segments_missing_descriptions
+    params:
+      # Copied from SEG-005 in strict@3.0. It remains maintainer judgment.
+      threshold: 0.95
+    rationale: |
+      A segment defines an audience. An AI agent asked about that audience
+      needs the description to pick the right segment.
+    remediation: |
+      Describe who each segment captures and why it exists.

@@ -182,6 +182,13 @@ Checks not listed take no params.
 | `casing_consistency` | `min_consistency` | number in [0, 1] |
 | `casing_consistency` | `tag_filter` | string, or null |
 | `casing_consistency` | `target` | one collection name |
+| `cross_kind_name_collisions` | `threshold` | number in [0, 1] |
+| `default_labels_unrenamed` | `aa_default_label_patterns` | list of regular expression strings |
+| `default_labels_unrenamed` | `targets` | non-empty list of collection names |
+| `default_labels_unrenamed` | `threshold` | number in [0, 1] |
+| `description_echoes_name` | `filler_words` | list of strings |
+| `description_echoes_name` | `targets` | non-empty list of collection names |
+| `description_echoes_name` | `threshold` | number in [0, 1] |
 | `doc_drift` | `last_sdr_update_at` | date or timestamp, or null or empty |
 | `doc_drift` | `threshold` | number in [0, 1] |
 | `duplicate_component_names` | `targets` | non-empty list of collection names |
@@ -193,6 +200,9 @@ Checks not listed take no params.
 | `orphan_calc_metrics` | `threshold` | number in [0, 1] |
 | `orphan_segments` | `threshold` | number in [0, 1] |
 | `persistence_lookback_exceeds_cap` | `cap_days` | integer >= 0 |
+| `placeholder_descriptions` | `placeholders` | list of strings |
+| `placeholder_descriptions` | `targets` | non-empty list of collection names |
+| `placeholder_descriptions` | `threshold` | number in [0, 1] |
 | `prefix_consistency` | `min_consistency` | number in [0, 1] |
 | `prefix_consistency` | `tag_filter` | string, or null |
 | `prefix_consistency` | `target` | one collection name |
@@ -207,6 +217,10 @@ Checks not listed take no params.
 | `snapshot_age` | `reference_date` | date or timestamp, or null or empty |
 | `snapshot_history_absent` | `History Present` | true or false (or "true"/"false"), or null |
 | `snapshot_history_absent` | `history_present` | true or false (or "true"/"false"), or null |
+| `thin_descriptions` | `min_chars` | integer >= 0 |
+| `thin_descriptions` | `min_words` | integer >= 0 |
+| `thin_descriptions` | `targets` | non-empty list of collection names |
+| `thin_descriptions` | `threshold` | number in [0, 1] |
 <!-- param-contracts:end -->
 
 ## Unknown keys and `x_` extensions

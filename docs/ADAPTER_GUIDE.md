@@ -129,6 +129,12 @@ are retained rather than collapsed into an empty function call.
 | Documented supplementary input | Yes | Use `--extra-input KEY=PATH` when the snapshot does not carry the signal. |
 | `Implementation.raw` | No | Retained for provenance and compatibility, not an invitation for new rules to depend on arbitrary upstream paths. |
 
+`schemaPath` is a documented CJA `platform_specific` key on dimensions and
+metrics. It is a string holding the component's XDM path, with segments
+separated by `.` or `/`, as cja_auto_sdr exports it. The
+`default_labels_unrenamed` check reads its last segment. An absent, empty or
+non-string value means no evidence.
+
 ## Platform integration checklist
 
 Adding an adapter module alone does not make a platform executable. Update

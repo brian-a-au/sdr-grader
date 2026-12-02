@@ -1,0 +1,65 @@
+{
+  "report_suite": {
+    "rsid": "air.unready",
+    "name": "Synthetic air.unready"
+  },
+  "captured_at": "2026-04-25T09:14:00+00:00",
+  "tool_version": "1.0.0",
+  "dimensions": [
+    {
+      "id": "variables/evar1",
+      "name": "eVar 1",
+      "description": "eVar 1",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/evar2",
+      "name": "eVar 2",
+      "description": "TBD",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/prop1",
+      "name": "Prop 1",
+      "description": "Prop",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/evar3",
+      "name": "Orders",
+      "description": "orders",
+      "type": "string",
+      "tags": []
+    }
+  ],
+  "metrics": [
+    {
+      "id": "metrics/event1",
+      "name": "Event 1",
+      "description": "test",
+      "type": "int",
+      "tags": []
+    },
+    {
+      "id": "metrics/event2",
+      "name": "Orders",
+      "description": "Orders metric",
+      "type": "int",
+      "tags": []
+    },
+    {
+      "id": "metrics/event3",
+      "name": "Revenue",
+      "description": "n/a",
+      "type": "int",
+      "tags": []
+    }
+  ],
+  "calculated_metrics": [],
+  "segments": [],
+  "classifications": [],
+  "virtual_report_suites": []
+}

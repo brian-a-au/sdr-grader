@@ -1,0 +1,38 @@
+pack: ai-readiness
+version: "1.0"
+description: |
+  Standalone pack that grades whether an implementation's names and
+  descriptions are good enough to serve as context for AI agents, for example
+  as `ai_context` in an Apache Ossie semantic model. Adobe components have no
+  synonyms field, so this pack does not grade synonyms. It is not part of the
+  strict or pragmatic packs; select it with `--pack ai-readiness`.
+
+# Category weights sum to 1.0.
+# PROVISIONAL: maintainer judgment. Zero corpus entries are admitted to
+# calibration (docs/threshold_calibration.md), so no weight, severity or
+# threshold in this pack is corpus-calibrated.
+category_weights:
+  description_coverage: 0.35
+  description_quality:  0.35
+  name_clarity:         0.30
+
+severity_weights:
+  critical: 4
+  high:     3
+  medium:   2
+  low:      1
+
+# Letter grade thresholds. Score is 0-100. Bands are descending.
+grade_scale:
+  - { min: 93, grade: "A"  }
+  - { min: 90, grade: "A−" }
+  - { min: 87, grade: "B+" }
+  - { min: 83, grade: "B"  }
+  - { min: 80, grade: "B−" }
+  - { min: 77, grade: "C+" }
+  - { min: 73, grade: "C"  }
+  - { min: 70, grade: "C−" }
+  - { min: 67, grade: "D+" }
+  - { min: 63, grade: "D"  }
+  - { min: 60, grade: "D−" }
+  - { min: 0,  grade: "F"  }

@@ -1042,3 +1042,12 @@ def test_segment_nesting_depth_ignores_predicate_and_step_levels(definition, exp
 def test_segment_without_definition_keeps_the_exported_nesting_depth() -> None:
     assert _segment_from_record({"segment_id": "s1", "nesting_depth": 4}).nesting_depth == 4
     assert _segment_from_record({"segment_id": "s1", "nesting_depth": 4, "definition_json": "{}"}).nesting_depth == 4
+
+
+def test_cja_schema_path_reaches_platform_specific() -> None:
+    # default_labels_unrenamed reads this documented platform_specific key.
+    record = {"id": "variables/a", "name": "A", "schemaPath": "web.webPageDetails.name"}
+    impl = adapt(
+        {"metadata": {"data_view_id": "dv"}, "dimensions": [record], "metrics": []}
+    )
+    assert impl.dimensions[0].platform_specific["schemaPath"] == "web.webPageDetails.name"

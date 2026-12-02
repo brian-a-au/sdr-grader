@@ -6,8 +6,10 @@ from _rule_test_helpers import calc, impl
 from sdr_grader.rules.checks._helpers import (
     all_calc_metric_ids,
     join_with_and,
+    normalize_text,
     parse_platform_setting,
     pct,
+    text_key,
 )
 
 
@@ -28,3 +30,23 @@ def test_all_calc_metric_ids_collects_each_identifier():
 def test_parse_platform_setting_accepts_mappings_and_rejects_other_types():
     assert parse_platform_setting({"enabled": True}) == {"enabled": True}
     assert parse_platform_setting(42) is None
+
+
+def test_normalize_text_folds_case_whitespace_and_punctuation():
+    assert normalize_text("  Page_Name -- (v2)! ") == "page name v2"
+    assert normalize_text("...") == ""
+
+
+def test_text_key_removes_separators_and_keeps_non_ascii_letters():
+    assert text_key("Web Page-Details") == "webpagedetails"
+    assert text_key("  ") == ""
+    assert text_key("Umsatz (€)") == "umsatz"
+    assert text_key("収益") != text_key("売上")
+
+
+def test_text_key_keeps_combining_marks_and_unifies_unicode_forms():
+    # Thai and Devanagari vowel signs are marks, not punctuation.
+    assert text_key("กิน") != text_key("กัน")
+    assert text_key("कुल") != text_key("काल")
+    assert normalize_text("कुल बिक्री") == "कुल बिक्री"
+    assert text_key("Cafe\u0301") == text_key("Caf\u00e9")
