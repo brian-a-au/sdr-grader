@@ -126,3 +126,117 @@ def test_detection_reads_the_same_report_suite_key_as_the_adapter(primary):
 
     with pytest.raises(UnknownPlatformError, match="could not auto-detect platform"):
         detect_platform(snapshot)
+
+
+# ---------------------------------------------------------------------------
+# Diff snapshots from the generators are not the grader's input (#206)
+# ---------------------------------------------------------------------------
+
+AA_DIFF_SNAPSHOT = {
+    "schema": "aa-sdr-snapshot/v4",
+    "captured_at": "2026-01-01T00:00:00Z",
+    "collected_components": ["dimensions", "metrics"],
+    "components": {"dimensions": [], "metrics": []},
+    "rsid": "prod_us",
+}
+CJA_DIFF_SNAPSHOT = {
+    "snapshot_version": "2.0",
+    "created_at": "2026-01-01T00:00:00Z",
+    "data_view_id": "dv_prod_web",
+    "data_view_name": "Prod Web",
+    "owner": "someone",
+    "description": "",
+    "metrics": [],
+    "dimensions": [],
+    "metadata": {"tool_version": "3.14.1", "metrics_count": 0, "dimensions_count": 0},
+}
+AA_MESSAGE = (
+    "this file is an aa_auto_sdr diff snapshot (written with --snapshot), which sdr-grader "
+    "does not read; grade the SDR JSON file that aa_auto_sdr writes with --format json"
+)
+CJA_MESSAGE = AA_MESSAGE.replace("aa_auto_sdr", "cja_auto_sdr")
+
+
+@pytest.mark.parametrize(
+    ("snapshot", "message"),
+    [(AA_DIFF_SNAPSHOT, AA_MESSAGE), (CJA_DIFF_SNAPSHOT, CJA_MESSAGE)],
+    ids=["aa", "cja"],
+)
+@pytest.mark.parametrize("platform", [None, "aa", "cja"])
+def test_a_diff_snapshot_is_named_and_the_right_file_is_given(snapshot, message, platform):
+    from sdr_grader.core.exceptions import InvalidSnapshotError
+    from sdr_grader.input.adapt import adapt_snapshot
+
+    with pytest.raises(InvalidSnapshotError) as excinfo:
+        adapt_snapshot(dict(snapshot), source="x.json", platform_override=platform)
+    assert str(excinfo.value) == message
+
+
+def test_a_diff_snapshot_message_does_not_echo_the_file(capsys):
+    from sdr_grader.core.exceptions import InvalidSnapshotError
+    from sdr_grader.input.adapt import adapt_snapshot
+
+    for snapshot in (
+        {**AA_DIFF_SNAPSHOT, "schema": "aa-sdr-snapshot/v9\x1b[31m", "rsid": "secret_suite"},
+        {**CJA_DIFF_SNAPSHOT, "snapshot_version": "9.9", "data_view_id": "secret_view"},
+    ):
+        with pytest.raises(InvalidSnapshotError) as excinfo:
+            adapt_snapshot(snapshot, source="x.json", platform_override=None)
+        assert "secret" not in str(excinfo.value)
+        assert "\x1b" not in str(excinfo.value)
+        assert "v9" not in str(excinfo.value) and "9.9" not in str(excinfo.value)
+
+
+@pytest.mark.parametrize(
+    "snapshot",
+    [
+        # A gradeable file keeps its normal path even if it carries a marker key.
+        {"schema": "aa-sdr-snapshot/v4", "report_suite": {"rsid": "r"}, "dimensions": [],
+         "metrics": []},
+        {"snapshot_version": "1.0", "data_view_id": "dv",
+         "metadata": {"Data View ID": "dv"}, "dimensions": [], "metrics": []},
+    ],
+    ids=["aa", "cja"],
+)  # fmt: skip
+def test_a_gradeable_file_with_a_marker_key_is_still_graded(snapshot):
+    from sdr_grader.input.adapt import adapt_snapshot
+
+    assert adapt_snapshot(snapshot, source="x.json", platform_override=None).instance_id
+
+
+@pytest.mark.parametrize(
+    "snapshot",
+    [
+        {"schema": "something-else/v1"},
+        {"schema": 4},
+        {"snapshot_version": "1.0"},
+        {"data_view_id": "dv"},
+        {},
+    ],
+)
+def test_other_unknown_shapes_keep_the_detection_error(snapshot):
+    from sdr_grader.input.adapt import adapt_snapshot
+
+    with pytest.raises(UnknownPlatformError, match="could not auto-detect platform"):
+        adapt_snapshot(snapshot, source="x.json", platform_override=None)
+
+
+@pytest.mark.parametrize("extra", [[], ["--platform", "aa"]])
+def test_cli_names_a_diff_snapshot(tmp_path, capsys, extra):
+    import json
+
+    from sdr_grader.cli.exit_codes import RUNTIME_ERROR
+    from sdr_grader.cli.main import main
+
+    path = tmp_path / "prod_us.snapshot.json"
+    path.write_text(json.dumps(AA_DIFF_SNAPSHOT), encoding="utf-8")
+    html = tmp_path / "grade.html"
+    assert main([str(path), "--output", str(html), *extra]) == RUNTIME_ERROR
+    assert f"error: {AA_MESSAGE}" in capsys.readouterr().err
+    assert not html.exists()
+
+
+def test_a_non_object_input_is_not_a_diff_snapshot():
+    from sdr_grader.input.detect import diff_snapshot_tool
+
+    assert diff_snapshot_tool(["schema", "aa-sdr-snapshot/v4"]) is None
