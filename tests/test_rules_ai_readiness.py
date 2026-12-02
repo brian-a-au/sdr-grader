@@ -206,6 +206,9 @@ def test_default_labels_aa_matches_default_variants_only():
     defaults = [
         # The labels Adobe gives an enabled, unrenamed eVar, prop and event.
         "Custom Conversion 12", "Custom Insight 3", "Custom Event 7", "custom insight 75",
+        # Adobe names a prop's entry and exit dimensions and an eVar's
+        # instances metric after the parent, so they carry its default label.
+        "Entry Custom Insight 3", "Exit Custom Insight 3", "Custom Conversion 12 Instances",
         # Slot names people type.
         "eVar 12", "evar12", "Custom eVar 3", "prop4", "event7", "List Var 2", " eVar 5 ",
     ]  # fmt: skip
@@ -213,7 +216,8 @@ def test_default_labels_aa_matches_default_variants_only():
         "Event Registration", "eVar 12 - Campaign", "Proposal 4", "Internal Search Term",
         # A real word followed by a number is a chosen name, not a slot.
         "Event 2024", "Prop 65", "Event 7", "Prop 4", "Custom Conversion Rate",
-        "Custom Insight", "Custom 5",
+        "Custom Insight", "Custom 5", "Entry Custom Conversion 12", "Custom Insight 3 Instances",
+        "Custom Event 7 Instances", "Entry Page",
     ]  # fmt: skip
     implementation = impl(platform="aa", dimensions=_named(defaults + renamed))
     findings = _run("default_labels_unrenamed", implementation, threshold=0.2)

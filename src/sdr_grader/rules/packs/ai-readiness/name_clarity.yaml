@@ -24,7 +24,11 @@ rules:
       # the schema path.
       aa_default_label_patterns:
         # The labels Adobe gives an enabled, unrenamed eVar, prop and event.
-        - 'custom (conversion|insight|event)[ _#-]*\d+'
+        # Adobe names a prop's entry and exit dimensions and an eVar's
+        # instances metric after the parent, so they carry the same label.
+        - 'custom conversion[ _#-]*\d+( instances)?'
+        - '(entry |exit )?custom insight[ _#-]*\d+'
+        - 'custom event[ _#-]*\d+'
         # Slot names people type. "Prop 65" and "Event 2024" are real words
         # with a number, so prop and event need the number attached.
         - '(custom )?e-?var[ _#-]*\d+'

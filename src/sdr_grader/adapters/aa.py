@@ -33,9 +33,16 @@ from sdr_grader.input.json_io import DuplicateJSONKeyError, unique_object
 
 # A custom variable slot: an eVar, prop, event, list variable or hierarchy
 # with its slot number, optionally followed by a derived part such as
-# "variables/evar12.merchandising". "variables/eventlist" is not a slot.
+# "variables/evar12.merchandising". Adobe also makes an entry and an exit
+# dimension for each prop and list variable ("variables/entryprop4") and an
+# instances metric for each eVar ("metrics/evar12instances"); they take the
+# customer's name for the slot, so they are not built-ins either. Other
+# numbered IDs, such as "variables/pageeventvar2", are Adobe's own.
 _CUSTOM_SLOT_ID = re.compile(
-    r"(?:[a-z]+/)?(?:evar|prop|event|listvariable|hier)\d+(?![a-z0-9])", re.IGNORECASE
+    r"(?:[a-z]+/)?"
+    r"(?:(?:entry|exit)?(?:prop|listvariable)\d+|evar\d+(?:instances)?|event\d+|hier\d+)"
+    r"(?![a-z0-9])",
+    re.IGNORECASE,
 )
 
 

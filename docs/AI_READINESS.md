@@ -99,6 +99,11 @@ default). The meaning of "default label" depends on the platform:
   case. The defaults cover the labels Adobe gives an enabled, unrenamed
   variable: "Custom Conversion N" for an eVar, "Custom Insight N" for a prop
   and "Custom Event N" for an event. These were read from real report suites.
+  Adobe names a prop's entry and exit dimensions and an eVar's instances
+  metric after the parent, so "Entry Custom Insight N", "Exit Custom Insight
+  N" and "Custom Conversion N Instances" are counted too. One unrenamed prop
+  is therefore three components with a default label, among the three
+  components it adds to the total.
   The defaults also cover slot names people type, such as "eVar 12", "prop4",
   "event_7", "List Var 2" and "Hierarchy 1". "Prop" and "Event" are real
   words, so those two need the number attached: "Prop 65" and "Event 2024"

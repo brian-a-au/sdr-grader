@@ -140,8 +140,12 @@ metrics. The AA adapter always sets it, to `true` or `false`, and overwrites a
 key of that name in the snapshot. It is `false` when the component ID is a
 numbered custom slot (`evarN`, `propN`, `eventN`, `listvariableN` or `hierN`,
 with or without a prefix such as `variables/` and a derived part such as
-`.merchandising`), and `true` for every other component, which Adobe ships and
-a customer cannot rename. The `duplicate_component_names` check reads it when
+`.merchandising`). It is also `false` for the components Adobe makes from a
+slot and names after it: `entrypropN`, `exitpropN`, `entrylistvariableN`,
+`exitlistvariableN` and `evarNinstances`. It is `true` for every other
+component, including other numbered IDs such as `pageeventvarN`, which Adobe
+ships and a customer cannot rename. The `hierN` shape was not seen in a real
+capture. The `duplicate_component_names` check reads it when
 `ignore_builtin_only` is set. CJA components do not carry the key, and a
 component without it is not treated as built-in.
 

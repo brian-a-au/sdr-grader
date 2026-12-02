@@ -774,6 +774,17 @@ def test_fetch_status_warnings_name_only_known_families(fetch_status, expected):
         ("variables/prop4", False),
         ("variables/listvariable2", False),
         ("variables/hier3", False),
+        # Adobe makes these for every enabled prop and list variable.
+        ("variables/entryprop4", False),
+        ("variables/exitprop4", False),
+        ("variables/entrylistvariable2", False),
+        ("variables/exitlistvariable2", False),
+        # Numbered IDs that are Adobe's own and not custom slots.
+        ("variables/pageeventvar2", True),
+        ("variables/ipaddress1", True),
+        ("variables/latlon3", True),
+        ("variables/entrypage", True),
+        ("variables/evar12x", True),
         ("variables/page", True),
         ("variables/eventlist", True),
         ("variables/proposition", True),
@@ -788,7 +799,16 @@ def test_aa_adapter_marks_built_in_dimensions(messy_aa, component_id, builtin):
 
 @pytest.mark.parametrize(
     ("component_id", "builtin"),
-    [("metrics/event3", False), ("metrics/event1000", False), ("metrics/pageviews", True)],
+    [
+        ("metrics/event3", False),
+        ("metrics/event1000", False),
+        # Adobe makes an instances metric for every enabled eVar.
+        ("metrics/evar12instances", False),
+        ("metrics/pageviews", True),
+        ("metrics/latlon1instances", True),
+        ("metrics/videoprogress25", True),
+        ("metrics/firsttouchchannel.3", True),
+    ],
 )
 def test_aa_adapter_marks_built_in_metrics(messy_aa, component_id, builtin):
     snapshot = json.loads(json.dumps(messy_aa))

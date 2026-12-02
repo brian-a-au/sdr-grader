@@ -42,7 +42,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 - `schemaPath` is now a documented CJA `platform_specific` key.
 - AIR-007 matches the labels Adobe gives an unrenamed variable, "Custom
   Conversion N", "Custom Insight N" and "Custom Event N", as read from real
-  report suites. It no longer matches a spaced "Prop N" or "Event N", such as
+  report suites, and the entry, exit and instances components Adobe names
+  after them. It no longer matches a spaced "Prop N" or "Event N", such as
   "Prop 65" or "Event 2024".
 - AIR-008 no longer reports a name shared only by Adobe built-in components on
   AA, which a customer cannot rename. The `duplicate_component_names` check

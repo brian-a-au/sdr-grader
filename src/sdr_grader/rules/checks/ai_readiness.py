@@ -211,8 +211,12 @@ def check_thin_descriptions(impl: Implementation, ctx: RuleContext) -> list[Find
 
 # Adobe Analytics names a new variable by its slot until someone renames it.
 _DEFAULT_AA_LABEL_PATTERNS = [
-    # The labels Adobe gives an enabled, unrenamed eVar, prop and event.
-    r"custom (conversion|insight|event)[ _#-]*\d+",
+    # The labels Adobe gives an enabled, unrenamed eVar, prop and event. Adobe
+    # names a prop's entry and exit dimensions and an eVar's instances metric
+    # after the parent, so they carry the same label.
+    r"custom conversion[ _#-]*\d+( instances)?",
+    r"(entry |exit )?custom insight[ _#-]*\d+",
+    r"custom event[ _#-]*\d+",
     # Slot names people type. "Prop 65" and "Event 2024" are real words with a
     # number, so prop and event need the number attached.
     r"(custom )?e-?var[ _#-]*\d+",
