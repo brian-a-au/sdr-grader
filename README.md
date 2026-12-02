@@ -70,10 +70,18 @@ calculated metric maintainability, attribution coverage, and governance posture.
 Choose `strict` for tighter thresholds or `pragmatic` for the same checks with
 more forgiving thresholds and severities.
 
-One more pack is standalone and selected by name. `--pack ai-readiness` grades
-whether names and descriptions are good enough to serve as context for AI
-agents. It is not part of `strict` or `pragmatic`, and its score is not
-comparable with theirs. See `docs/AI_READINESS.md` in the repository.
+Two more packs are standalone and selected by name. Neither is part of
+`strict` or `pragmatic`, and their scores are not comparable with a default
+pack score.
+
+- `--pack ai-readiness` grades whether names and descriptions are good enough
+  to serve as context for AI agents. See `docs/AI_READINESS.md` in the
+  repository.
+- `--pack ossie-portability` grades how much of an implementation survives
+  conversion to an Apache Ossie semantic model, from outcomes a converter
+  reports through `--extra-input ossie_portability=FILE`. Without that file its
+  rules are reported as not assessed. See `docs/OSSIE_PORTABILITY_INPUT.md` in
+  the repository.
 
 Rules assess the data in your snapshot. Unresolved references stay visible in the
 report. A reference from a calculated metric to a segment is not scored when it
@@ -288,8 +296,8 @@ trend_html = render_trend(trend, color_pack="BLUE")
 ```
 
 `--pack` and `--color-pack` are independent. `--pack` selects the scoring
-rubric (`strict`, `pragmatic`, or a standalone pack such as `ai-readiness`);
-`--color-pack` selects only the presentation
+rubric (`strict`, `pragmatic`, or a standalone pack such as `ai-readiness` or
+`ossie-portability`); `--color-pack` selects only the presentation
 palette for generated HTML. It does not enter the report model or separately
 written JSON, and does not change findings, scoring, grades, or exit codes.
 

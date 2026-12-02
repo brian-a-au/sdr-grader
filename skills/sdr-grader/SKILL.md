@@ -82,11 +82,15 @@ bounded contract. They do not prove model behavior against prompt injection.
 - Severity ordering: `critical > high > medium > low`. The helper
   recognizes any of these as `--severity` values.
 - Bundled rule prefixes such as `SCH`, `NAME`, `SEG`, `CALC`, `ATTR`, and
-  `GOV` are examples, not an exhaustive list. The standalone `ai-readiness`
-  pack uses `AIR` for rules about names and descriptions as context for AI
-  agents; a report's `rubric.pack` says which pack produced it, and a
-  standalone pack's grade is not comparable with a `strict` or `pragmatic`
-  grade. Custom packs may use any stable
+  `GOV` are examples, not an exhaustive list. Two standalone packs add their
+  own prefixes. `ai-readiness` uses `AIR` for rules about names and
+  descriptions as context for AI agents. `ossie-portability` uses `PORT` for
+  rules about how much of an implementation survives conversion to an Apache
+  Ossie model; its findings describe a converter's output, not a defect in the
+  implementation, and its rules appear under `methodology.skipped` as not
+  assessed when no usable `ossie_portability` evidence was supplied. A report's
+  `rubric.pack` says which pack produced it, and a standalone pack's grade is
+  not comparable with a `strict` or `pragmatic` grade. Custom packs may use any stable
   finding ID, such as `LAUNCH-001`; pass it through unchanged.
 - The `methodology.skipped` block lists rules suppressed by
   `.sdr-grader.yaml` with their reasons; surface those when explaining

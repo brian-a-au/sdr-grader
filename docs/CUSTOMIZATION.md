@@ -17,9 +17,11 @@ the right mechanism so you don't reach for the heaviest tool first.
 | Grade against data the snapshot doesn't carry          | `--extra-input KEY=PATH` + opt-in rule     | One CLI flag     |
 | Support a new platform                                 | New adapter                                | New module       |
 
-The bundled packs are `strict` (the default), `pragmatic`, and two standalone
-packs selected with `--pack`: `aa-admin` ([AA administration evidence](AA_ADMIN_INPUT.md))
-and `ai-readiness` ([AI readiness pack](AI_READINESS.md)). A standalone pack
+The bundled packs are `strict` (the default), `pragmatic`, and three
+standalone packs selected with `--pack`: `aa-admin`
+([AA administration evidence](AA_ADMIN_INPUT.md)), `ai-readiness`
+([AI readiness pack](AI_READINESS.md)) and `ossie-portability`
+([Ossie portability evidence](OSSIE_PORTABILITY_INPUT.md)). A standalone pack
 scores only its own rules, so its grade is not comparable with a default pack
 grade.
 

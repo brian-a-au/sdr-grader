@@ -5,6 +5,24 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+### Ossie portability pack
+
+- A new standalone pack, `ossie-portability@1.0`, grades how much of an AA or
+  CJA implementation survives conversion to an Apache Ossie semantic model.
+  Select it with `--pack ossie-portability` and supply a converter's report
+  with `--extra-input ossie_portability=FILE`. It has four rules, PORT-001 to
+  PORT-004. `docs/OSSIE_PORTABILITY_INPUT.md` defines version 1 of the input
+  protocol, which uses the outcome names of the Apache Ossie portability
+  manifest.
+- The rules are excluded from the score and reported as not assessed when the
+  evidence is absent, has an unsupported protocol version, is for another
+  platform, report suite or data view, names components the snapshot does not
+  hold, or does not cover every component. Malformed version 1 evidence stops
+  the run with an input error.
+- No converter exists yet. A converter that carries descriptions only is
+  expected to trip PORT-001 and PORT-002, which is not a defect in the
+  implementation. Every severity and threshold in the pack is provisional.
+
 ### AI readiness pack
 
 - A new standalone pack, `ai-readiness@1.0`, grades whether names and
