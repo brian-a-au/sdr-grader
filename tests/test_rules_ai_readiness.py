@@ -419,7 +419,7 @@ def test_default_labels_cja_reads_the_last_named_part_of_a_schema_path():
 
 
 def test_a_share_too_small_for_one_decimal_is_not_shown_as_zero():
-    from sdr_grader.rules.checks.ai_readiness import _percent
+    from sdr_grader.rules.checks._helpers import percent_text as _percent
 
     assert _percent(1 / 5000) == "less than 0.1%"
     assert _percent(0) == "0%"

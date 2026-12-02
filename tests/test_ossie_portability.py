@@ -525,7 +525,7 @@ def test_malformed_evidence_does_not_touch_packs_without_portability_rules(tmp_p
 
 
 def test_a_share_too_small_for_one_decimal_is_not_shown_as_zero():
-    from sdr_grader.rules.checks.ossie_portability import _percent
+    from sdr_grader.rules.checks._helpers import percent_text as _percent
 
     assert _percent(1 / 5000) == "less than 0.1%"
     assert _percent(0) == "0%"

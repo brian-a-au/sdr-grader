@@ -66,6 +66,19 @@ def pct(numerator: int, denominator: int) -> int:
     return round(numerator / denominator * 100)
 
 
+def percent_text(share: float) -> str:
+    """A share as a percentage, with one decimal only when it is needed.
+
+    A whole-number percentage would show one hit among hundreds of components
+    as "0%" beside a threshold of 0%, and a threshold of 0.125 as "12%".
+    """
+    value = share * 100
+    text = f"{value:.1f}".rstrip("0").rstrip(".")
+    if text == "0" and value > 0:
+        return "less than 0.1%"
+    return f"{text}%"
+
+
 def join_with_and(parts: Iterable[str]) -> str:
     parts = list(parts)
     if not parts:

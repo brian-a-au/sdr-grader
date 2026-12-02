@@ -13,7 +13,12 @@ from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
 from sdr_grader.render import Finding, FindingBlock
-from sdr_grader.rules.checks._helpers import make_finding, normalize_text, text_key
+from sdr_grader.rules.checks._helpers import (
+    make_finding,
+    normalize_text,
+    percent_text,
+    text_key,
+)
 from sdr_grader.rules.params import NON_NEGATIVE_INT, RATIO, REGEX_LIST, STRING_LIST, TARGETS
 from sdr_grader.rules.registry import register_check
 
@@ -52,15 +57,6 @@ def _described(impl: Implementation, targets: Iterable[str]) -> list[Any]:
     return [c for c in _targeted(impl, targets) if c.description and c.description.strip()]
 
 
-def _percent(share: float) -> str:
-    """A share as a percentage, with one decimal only when it is needed."""
-    value = share * 100
-    text = f"{value:.1f}".rstrip("0").rstrip(".")
-    if text == "0" and value > 0:
-        return "less than 0.1%"
-    return f"{text}%"
-
-
 def _ratio_finding(
     ctx: RuleContext,
     *,
@@ -86,8 +82,8 @@ def _ratio_finding(
             paragraph=paragraph,
             distribution=(
                 f"{len(hits)} of {len(population)} {population_noun} "
-                f"({_percent(len(hits) / len(population))}). "
-                f"The rubric threshold is {_percent(threshold)}."
+                f"({percent_text(len(hits) / len(population))}). "
+                f"The rubric threshold is {percent_text(threshold)}."
             ),
             extra_blocks=[
                 FindingBlock(kind="components", items=sorted(f"{c.id}  {c.name}" for c in hits))
@@ -294,8 +290,8 @@ def check_cross_kind_name_collisions(impl: Implementation, ctx: RuleContext) -> 
             ),
             distribution=(
                 f"{colliding} of {total} dimensions and metrics "
-                f"({_percent(colliding / total)}). "
-                f"The rubric threshold is {_percent(threshold)}."
+                f"({percent_text(colliding / total)}). "
+                f"The rubric threshold is {percent_text(threshold)}."
             ),
             extra_blocks=[FindingBlock(kind="components", items=items)],
         )
