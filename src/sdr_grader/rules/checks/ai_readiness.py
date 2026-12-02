@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
 from sdr_grader.render import Finding, FindingBlock
-from sdr_grader.rules.checks._helpers import make_finding, normalize_text, pct, text_key
+from sdr_grader.rules.checks._helpers import make_finding, normalize_text, text_key
 from sdr_grader.rules.params import NON_NEGATIVE_INT, RATIO, REGEX_LIST, STRING_LIST, TARGETS
 from sdr_grader.rules.registry import register_check
 
@@ -52,6 +52,15 @@ def _described(impl: Implementation, targets: Iterable[str]) -> list[Any]:
     return [c for c in _targeted(impl, targets) if c.description and c.description.strip()]
 
 
+def _percent(share: float) -> str:
+    """A share as a percentage, with one decimal only when it is needed."""
+    value = share * 100
+    text = f"{value:.1f}".rstrip("0").rstrip(".")
+    if text == "0" and value > 0:
+        return "less than 0.1%"
+    return f"{text}%"
+
+
 def _ratio_finding(
     ctx: RuleContext,
     *,
@@ -71,12 +80,14 @@ def _ratio_finding(
     return [
         make_finding(
             ctx,
-            title=title.format(n=len(hits), s="" if len(hits) == 1 else "s"),
+            title=title.format(
+                n=len(hits), s="" if len(hits) == 1 else "s", v="s" if len(hits) == 1 else ""
+            ),
             paragraph=paragraph,
             distribution=(
                 f"{len(hits)} of {len(population)} {population_noun} "
-                f"({pct(len(hits), len(population))}%). "
-                f"The rubric threshold is {round(threshold * 100)}%."
+                f"({_percent(len(hits) / len(population))}). "
+                f"The rubric threshold is {_percent(threshold)}."
             ),
             extra_blocks=[
                 FindingBlock(kind="components", items=sorted(f"{c.id}  {c.name}" for c in hits))
@@ -105,7 +116,7 @@ def check_description_echoes_name(impl: Implementation, ctx: RuleContext) -> lis
         population=_described(impl, targets),
         matches=echoes,
         threshold=threshold,
-        title="{n} description{s} only restate the component name",
+        title="{n} description{s} that restate{v} the component name",
         paragraph=(
             "These descriptions repeat the component's name and add nothing to it. "
             "An AI agent choosing between components learns no more from them than "
@@ -185,11 +196,11 @@ def check_thin_descriptions(impl: Implementation, ctx: RuleContext) -> list[Find
 
 # Adobe Analytics names a new variable by its slot until someone renames it.
 _DEFAULT_AA_LABEL_PATTERNS = [
-    r"(custom )?(conversion )?e-?var ?\d+",
-    r"(custom )?(traffic )?prop(erty)? ?\d+",
-    r"(custom )?(success )?event ?\d+",
-    r"(custom )?list ?(var|variable|prop) ?\d+",
-    r"hier(archy)? ?\d+",
+    r"(custom )?(conversion )?e-?var[ _#-]*\d+",
+    r"(custom )?(traffic )?prop(erty)?[ _#-]*\d+",
+    r"(custom )?(success )?event[ _#-]*\d+",
+    r"(custom )?list ?(var|variable|prop)[ _#-]*\d+",
+    r"hier(archy)?[ _#-]*\d+",
 ]
 _SCHEMA_PATH_SEPARATORS = re.compile(r"[./]")
 
@@ -199,7 +210,8 @@ def _cja_default_labels(component: Any) -> set[str]:
     candidates = [component.id]
     schema_path = component.platform_specific.get("schemaPath")
     if isinstance(schema_path, str):
-        candidates.append(_SCHEMA_PATH_SEPARATORS.split(schema_path)[-1])
+        parts = [part for part in _SCHEMA_PATH_SEPARATORS.split(schema_path) if part.strip()]
+        candidates.extend(parts[-1:])
     return {candidate.strip().casefold() for candidate in candidates} - {""}
 
 
@@ -251,19 +263,21 @@ def check_cross_kind_name_collisions(impl: Implementation, ctx: RuleContext) -> 
         "metrics": [*impl.metrics, *impl.calculated_metrics],
     }
     ids_by_key: dict[str, dict[str, list[str]]] = {side: defaultdict(list) for side in sides}
+    labels_by_key: dict[str, dict[str, list[str]]] = {side: defaultdict(list) for side in sides}
     for side, components in sides.items():
         for component in components:
             key = text_key(component.name)
             if key:
                 ids_by_key[side][key].append(component.id)
+                labels_by_key[side][key].append(f"{component.id} ({component.name})")
     shared = sorted(ids_by_key["dimensions"].keys() & ids_by_key["metrics"].keys())
     total = sum(len(components) for components in sides.values())
     colliding = sum(len(ids_by_key[side][key]) for side in sides for key in shared)
     if not total or colliding / total <= threshold:
         return []
     items = [
-        f"{key!r} dimensions: {', '.join(sorted(ids_by_key['dimensions'][key]))}; "
-        f"metrics: {', '.join(sorted(ids_by_key['metrics'][key]))}"
+        f"{key!r} dimensions: {', '.join(sorted(labels_by_key['dimensions'][key]))}; "
+        f"metrics: {', '.join(sorted(labels_by_key['metrics'][key]))}"
         for key in shared
     ]
     return [
@@ -279,8 +293,9 @@ def check_cross_kind_name_collisions(impl: Implementation, ctx: RuleContext) -> 
                 "to a component cannot tell which one is meant."
             ),
             distribution=(
-                f"{colliding} of {total} dimensions and metrics ({pct(colliding, total)}%). "
-                f"The rubric threshold is {round(threshold * 100)}%."
+                f"{colliding} of {total} dimensions and metrics "
+                f"({_percent(colliding / total)}). "
+                f"The rubric threshold is {_percent(threshold)}."
             ),
             extra_blocks=[FindingBlock(kind="components", items=items)],
         )

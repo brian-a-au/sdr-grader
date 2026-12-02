@@ -84,8 +84,8 @@ def _regex(value: Any, label: str) -> None:
 def _regex_list(value: Any, label: str) -> None:
     if not isinstance(value, list):
         raise RubricValidationError(f"{label} must be a list of regular expression strings")
-    for pattern in value:
-        _regex(pattern, label)
+    for position, pattern in enumerate(value, start=1):
+        _regex(pattern, f"{label} entry {position}")
 
 
 def _target(value: Any, label: str) -> None:

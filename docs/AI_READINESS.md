@@ -79,7 +79,8 @@ default). The meaning of "default label" depends on the platform:
 
 - AA: the whole name matches one of `aa_default_label_patterns`, ignoring
   case. The defaults cover "eVar N", "Prop N", "Event N", "Custom Event N",
-  "List Var N", "Hierarchy N" and close variants.
+  "List Var N", "Hierarchy N" and close variants, with a space, underscore,
+  hyphen or `#` before the number.
 - CJA: the name equals the whole component ID or the last part of the
   component's schema path, ignoring case and surrounding space only. The name
   `pageViews` matches the path `web.webPageDetails.pageViews`; the chosen

@@ -20,11 +20,11 @@ rules:
       # ignoring case only, with the component ID and with the last part of
       # the schema path.
       aa_default_label_patterns:
-        - '(custom )?(conversion )?e-?var ?\d+'
-        - '(custom )?(traffic )?prop(erty)? ?\d+'
-        - '(custom )?(success )?event ?\d+'
-        - '(custom )?list ?(var|variable|prop) ?\d+'
-        - 'hier(archy)? ?\d+'
+        - '(custom )?(conversion )?e-?var[ _#-]*\d+'
+        - '(custom )?(traffic )?prop(erty)?[ _#-]*\d+'
+        - '(custom )?(success )?event[ _#-]*\d+'
+        - '(custom )?list ?(var|variable|prop)[ _#-]*\d+'
+        - 'hier(archy)?[ _#-]*\d+'
     rationale: |
       A default label such as "eVar 12", or a name equal to the component ID
       or schema field, says where the data sits and not what it means.

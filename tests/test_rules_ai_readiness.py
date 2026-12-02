@@ -289,7 +289,9 @@ def test_cross_kind_collision_between_dimension_metric_and_calculated_metric(pla
     )
     findings = _run("cross_kind_name_collisions", implementation, threshold=0.4)
     assert len(findings) == 1
-    assert _items(findings[0]) == ["'orders' dimensions: variables/d1; metrics: cm1, metrics/m1"]
+    assert _items(findings[0]) == [
+        "'orders' dimensions: variables/d1 (Orders); metrics: cm1 (ORDERS!), metrics/m1 (orders)"
+    ]
     assert _run("cross_kind_name_collisions", implementation, threshold=0.5) == []
 
 
@@ -299,7 +301,9 @@ def test_cross_kind_counts_derived_fields_as_dimensions():
         metrics=[component(1, name="Orders", cid="metrics/m1")],
     )
     findings = _run("cross_kind_name_collisions", implementation, threshold=0.0)
-    assert _items(findings[0]) == ["'orders' dimensions: df1; metrics: metrics/m1"]
+    assert _items(findings[0]) == [
+        "'orders' dimensions: df1 (Orders); metrics: metrics/m1 (Orders)"
+    ]
 
 
 def test_cross_kind_ignores_same_kind_duplicates_and_empty_keys():
@@ -352,3 +356,70 @@ def test_checks_accept_a_component_with_an_empty_name():
             "default_labels_unrenamed", "cross_kind_name_collisions",
         ):  # fmt: skip
             assert _run(check, implementation, threshold=0.9) == []
+
+
+# ---------------------------------------------------------------------------
+# Minor findings from review
+# ---------------------------------------------------------------------------
+
+
+def _distribution(finding):
+    return next(block.body_html for block in finding.body if block.label == "Distribution")
+
+
+def test_titles_read_correctly_for_one_and_for_many():
+    one = impl(dimensions=_dims([("Orders", "orders"), ("Revenue", GOOD)]))
+    many = impl(dimensions=_dims([("Orders", "orders"), ("Revenue", "revenue")]))
+    assert _run("description_echoes_name", one, threshold=0.0)[0].title == (
+        "1 description that restates the component name"
+    )
+    assert _run("description_echoes_name", many, threshold=0.0)[0].title == (
+        "2 descriptions that restate the component name"
+    )
+
+
+def test_distribution_shows_a_fractional_threshold_exactly():
+    implementation = impl(dimensions=_dims([("A", "tbd"), ("B", GOOD), ("C", GOOD)]))
+    (finding,) = _run("placeholder_descriptions", implementation, threshold=0.125)
+    assert _distribution(finding) == (
+        "1 of 3 described components (33.3%). The rubric threshold is 12.5%."
+    )
+    collision = impl(
+        dimensions=_named(["Orders"]), metrics=[component(1, name="Orders", cid="metrics/m1")]
+    )
+    (finding,) = _run("cross_kind_name_collisions", collision, threshold=0.005)
+    assert _distribution(finding) == (
+        "2 of 2 dimensions and metrics (100%). The rubric threshold is 0.5%."
+    )
+
+
+def test_cross_kind_finding_shows_the_original_names():
+    implementation = impl(
+        dimensions=_named(["Revenue ($)"]),
+        metrics=[component(1, name="Revenue (€)", cid="metrics/m1")],
+    )
+    (finding,) = _run("cross_kind_name_collisions", implementation, threshold=0.0)
+    assert _items(finding) == [
+        "'revenue' dimensions: variables/d1 (Revenue ($)); metrics: metrics/m1 (Revenue (€))"
+    ]
+
+
+def test_default_labels_aa_accepts_underscore_hash_and_hyphen_separators():
+    names = ["evar_1", "eVar #2", "Prop-3", "event_4", "eVar 5 (unused)"]
+    implementation = impl(platform="aa", dimensions=_named(names))
+    (finding,) = _run("default_labels_unrenamed", implementation, threshold=0.0)
+    assert _items(finding) == sorted(
+        f"variables/d{i}  {name}" for i, name in enumerate(names[:4], start=1)
+    )
+
+
+def test_default_labels_cja_reads_the_last_named_part_of_a_schema_path():
+    dims = [_cja_dim("variables/a1", "pageViews", "web/webPageDetails/pageViews/")]
+    assert len(_run("default_labels_unrenamed", impl(dimensions=dims), threshold=0.0)) == 1
+
+
+def test_a_share_too_small_for_one_decimal_is_not_shown_as_zero():
+    from sdr_grader.rules.checks.ai_readiness import _percent
+
+    assert _percent(1 / 5000) == "less than 0.1%"
+    assert _percent(0) == "0%"
