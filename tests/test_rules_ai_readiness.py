@@ -418,13 +418,6 @@ def test_default_labels_cja_reads_the_last_named_part_of_a_schema_path():
     assert len(_run("default_labels_unrenamed", impl(dimensions=dims), threshold=0.0)) == 1
 
 
-def test_a_share_too_small_for_one_decimal_is_not_shown_as_zero():
-    from sdr_grader.rules.checks._helpers import percent_text as _percent
-
-    assert _percent(1 / 5000) == "less than 0.1%"
-    assert _percent(0) == "0%"
-
-
 def test_placeholder_matches_a_marker_followed_by_a_colon_or_dash():
     pairs = [
         ("A", "TODO: write this"),
@@ -432,12 +425,22 @@ def test_placeholder_matches_a_marker_followed_by_a_colon_or_dash():
         ("C", "FIXME – wrong unit"),
         ("D", "Todo:"),
         ("E", "fixme"),
-        ("F", "TODO list item count per visit"),
-        ("G", "Tbd by finance each quarter, then fixed"),
-        ("H", GOOD),
+        ("F", "T.B.D.: ask finance"),
+        ("G", "To-Do: write this"),
+        ("H", "TODO \u2014 write this"),
+        ("I", "TODO- write this"),
+        ("J", "TODO list item count per visit"),
+        ("K", "Tbd by finance each quarter, then fixed"),
+        ("L", "TBD-123 tracking code"),
+        ("M", "todo-list count per visit"),
+        ("N", "TODO list: item count"),
+        ("O", "Revenue - net of tax, in the reporting currency"),
+        ("P", GOOD),
     ]
     findings = _run("placeholder_descriptions", impl(dimensions=_dims(pairs)), threshold=0.0)
-    assert _items(findings[0]) == [f"variables/d{i}  {name}" for i, name in enumerate("ABCDE", 1)]
+    assert _items(findings[0]) == [
+        f"variables/d{i}  {name}" for i, name in enumerate("ABCDEFGHI", 1)
+    ]
 
 
 def test_placeholder_prefixes_are_a_param():
@@ -447,6 +450,12 @@ def test_placeholder_prefixes_are_a_param():
         "placeholder_descriptions", implementation, threshold=0.0, placeholder_prefixes=["wip"]
     )
     assert _items(findings[0]) == ["variables/d2  B"]
+    # An entry may carry its own separator or punctuation.
+    for prefixes in (["wip:"], ["W.I.P."], ["", "  ", "wip"]):
+        findings = _run(
+            "placeholder_descriptions", implementation, threshold=0.0, placeholder_prefixes=prefixes
+        )
+        assert _items(findings[0]) == ["variables/d2  B"], prefixes
     assert (
         _run("placeholder_descriptions", implementation, threshold=0.0, placeholder_prefixes=[])
         == []

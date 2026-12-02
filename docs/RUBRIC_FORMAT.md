@@ -1,8 +1,9 @@
 # Rubric format
 
-A "rubric pack" is a directory of YAML files. The grader ships two:
-`strict` (stricter thresholds) and `pragmatic` (more permissive
-thresholds). Both use provisional maintainer judgment; preview grades are review
+A "rubric pack" is a directory of YAML files. The grader ships two
+default packs, `strict` (stricter thresholds) and `pragmatic` (more permissive
+thresholds), and three standalone packs (`aa-admin`, `ai-readiness` and
+`ossie-portability`). Both default packs use provisional maintainer judgment; preview grades are review
 aids, not certification. Users can fork either one or write their own and pass it
 via `--rubric PATH`.
 

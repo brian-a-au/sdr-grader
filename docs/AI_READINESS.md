@@ -45,7 +45,8 @@ All nine rules apply to both platforms.
 | AIR-009 | Name clarity | `cross_kind_name_collisions` | Too many dimensions and metrics share a name across kinds |
 
 AIR-001, AIR-002, AIR-003 and AIR-008 reuse checks from the default packs
-with the `strict@3.0` parameters. The other five checks are new in this pack. Every parameter is listed in the
+with the `strict@3.0` parameters. The other five checks are new in this pack.
+Every parameter is listed in the
 [rule params table](RUBRIC_FORMAT.md#rule-params).
 
 ## How the new checks measure
@@ -69,8 +70,11 @@ here, so one gap is not counted twice.
 - AIR-005 counts a description when it equals an entry of `placeholders`,
   ignoring case and surrounding space, or equals one once punctuation and
   spaces are removed, so "T.B.D." matches `tbd`. It also counts a description
-  that opens with an entry of `placeholder_prefixes` followed by a colon or a
-  dash, such as "TODO: write this". "TODO list item count" is not counted.
+  whose text before the first colon or dash is an entry of
+  `placeholder_prefixes`, compared the same way: "TODO: write this",
+  "To-Do - write this". A hyphen counts as a dash only with a space on at
+  least one side, so "TBD-123 tracking code" and "todo-list count" are not
+  counted, and neither is "TODO list item count".
 - AIR-006 counts a description when it has fewer than `min_chars` characters
   or fewer than `min_words` words. It does not judge a description that
   contains Chinese, Japanese, Thai, Lao, Khmer or Myanmar characters: those

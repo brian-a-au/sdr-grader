@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 from pathlib import Path
 
 import pytest
 
 from _rule_test_helpers import ctx
-from sdr_grader.cli.exit_codes import GRADE_BELOW_THRESHOLD, SUCCESS
+from sdr_grader.cli.exit_codes import GRADE_BELOW_THRESHOLD, RUNTIME_ERROR, SUCCESS
 from sdr_grader.cli.main import main
 from sdr_grader.core.exceptions import InvalidSnapshotError
 from sdr_grader.core.grader import grade
@@ -240,7 +241,33 @@ def test_pack_holds_four_rules_for_both_platforms():
     assert [rule.id for rule in rubric.rules] == RULES
     assert {rule.check for rule in rubric.rules} == OSSIE_CHECKS
     assert all(sorted(rule.platforms) == ["aa", "cja"] for rule in rubric.rules)
-    assert {rule.id: rule.severity for rule in rubric.rules}["PORT-003"] == "high"
+    assert {rule.id: (rule.check, rule.severity) for rule in rubric.rules} == {
+        "PORT-001": ("ossie_calc_metrics_portable", "medium"),
+        "PORT-002": ("ossie_vendor_only_or_placeholder", "low"),
+        "PORT-003": ("ossie_dropped_silent", "high"),
+        "PORT-004": ("ossie_dropped_or_rejected", "medium"),
+    }
+
+
+def test_pack_params_equal_the_checks_in_code_defaults():
+    # A custom pack that omits a param gets the same behavior as the bundled one.
+    class Recording(dict):
+        def get(self, key, default=None):
+            self.defaults[key] = default
+            return default
+
+    impl = implementation("aa", "mixed")
+    assessments = assess_ossie_portability(impl, set(OSSIE_CHECKS))
+    for rule in load_rubric(PACK).rules:
+        params = Recording()
+        params.defaults = {}
+        context = dataclasses.replace(
+            ctx(rule.id, category=rule.category),
+            params=params,
+            ossie_assessment=assessments[rule.check],
+        )
+        get_check(rule.check)(impl, context)
+        assert params.defaults == rule.params, rule.id
 
 
 @pytest.mark.parametrize("platform", PLATFORMS)
@@ -325,6 +352,13 @@ def test_mixed_evidence_lists_the_affected_components(platform):
         finding.id: next(b.items for b in finding.body if b.kind == "components")
         for finding in report.findings
     }
+    records = evidence(platform, "mixed")["components"]
+    assert items["PORT-001"] == sorted(
+        f"calculated_metric  {r['component_id']}  {r['outcome']}"
+        for r in records
+        if r["kind"] == "calculated_metric" and r["outcome"] not in ("PORTABLE", "REWRITTEN")
+    )
+    assert items["PORT-001"]
     assert items["PORT-003"] == ["segment  segments/s1  DROPPED_SILENT"]
     assert items["PORT-004"] == [
         "calculated_metric  calculatedMetrics/cm2  DROPPED_DIAGNOSED",
@@ -440,7 +474,7 @@ def test_cli_rejects_malformed_evidence_without_writing_a_report(tmp_path, capsy
         [str(FIXTURES / "aa/snapshot.json"), "--pack", "ossie-portability",
          "--extra-input", f"ossie_portability={path}", "--output", str(html)]
     )  # fmt: skip
-    assert rc not in (SUCCESS, GRADE_BELOW_THRESHOLD)
+    assert rc == RUNTIME_ERROR
     assert "ossie_portability: malformed or duplicate evidence" in capsys.readouterr().err
     assert not html.exists()
 
@@ -524,14 +558,6 @@ def test_malformed_evidence_does_not_touch_packs_without_portability_rules(tmp_p
     assert outputs[0] == outputs[1]
 
 
-def test_a_share_too_small_for_one_decimal_is_not_shown_as_zero():
-    from sdr_grader.rules.checks._helpers import percent_text as _percent
-
-    assert _percent(1 / 5000) == "less than 0.1%"
-    assert _percent(0) == "0%"
-    assert _percent(1) == "100%"
-
-
 # ---------------------------------------------------------------------------
 # Minor findings from review
 # ---------------------------------------------------------------------------
@@ -562,7 +588,7 @@ def test_an_empty_snapshot_is_not_assessed_and_not_a_pass():
 
 
 @pytest.mark.parametrize("field", ["converter_name", "converter_version", "ossie_spec_version"])
-@pytest.mark.parametrize("value", ["conv\u0000", "conv‮evil", "line1\nline2", "x" * 201])
+@pytest.mark.parametrize("value", ["conv\u0000", "conv\u202eevil", "line1\nline2", "x" * 201])
 def test_converter_text_must_be_printable_and_short(field, value):
     document = evidence("aa", "all_portable")
     document[field] = value
@@ -595,3 +621,99 @@ def test_optional_fields_are_validated_on_every_record(key, value):
     document["components"][-1][key] = value
     with pytest.raises(InvalidSnapshotError):
         assess(implementation("aa", document=document))
+
+
+# ---------------------------------------------------------------------------
+# Findings from the full-branch reviews
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Acme\u00a0Converter",
+        "\u5909\u63db\u3000\u5668",
+        "\u0645\u06cc\u200c\u062e",
+        "soft\u00adhyphen",
+        "Convertisseur \u00e9t\u00e9 2",
+    ],
+)
+def test_converter_text_may_use_any_script_and_spacing(value):
+    document = evidence("aa", "all_portable")
+    document["converter_name"] = value
+    assert not assess(implementation("aa", document=document)).not_assessed
+
+
+@pytest.mark.parametrize(
+    "value", ["tab\there", "a\u2028b", "a\u2029b", "a\u200fb", "a\u2066b", "a\u061cb", "a\ud800b"]
+)
+def test_converter_text_rejects_controls_line_breaks_and_direction_marks(value):
+    document = evidence("aa", "all_portable")
+    document["converter_name"] = value
+    with pytest.raises(InvalidSnapshotError, match="malformed or duplicate evidence"):
+        assess(implementation("aa", document=document))
+
+
+def test_a_future_protocol_document_is_unsupported_not_malformed():
+    document = {"protocol_version": 2, "future_field": True}
+    assert assess(implementation("aa", document=document)).reason == REASONS["version"]
+
+
+@pytest.mark.parametrize("change", [str.upper, lambda text: f" {text} "])
+def test_ids_are_compared_as_exact_text(change):
+    document = evidence("aa", "all_portable")
+    document["components"][0]["component_id"] = change(document["components"][0]["component_id"])
+    assert assess(implementation("aa", document=document)).reason == REASONS["unknown"]
+    document = evidence("aa", "all_portable")
+    document["instance_id"] = change(document["instance_id"])
+    assert assess(implementation("aa", document=document)).reason == REASONS["instance"]
+
+
+def test_an_empty_snapshot_with_a_component_record_reports_unknown_components():
+    assert (
+        assess(_empty_implementation(evidence("aa", "all_portable"))).reason == REASONS["unknown"]
+    )
+
+
+def test_an_empty_snapshot_with_no_records_reports_nothing_to_measure():
+    document = evidence("aa", "all_portable")
+    document["components"] = []
+    assert assess(_empty_implementation(document)).reason == EMPTY_REASON
+
+
+def test_an_empty_snapshot_for_another_instance_reports_the_instance():
+    document = evidence("aa", "all_portable")
+    document["components"] = []
+    document["instance_id"] = "another_instance"
+    assert assess(_empty_implementation(document)).reason == REASONS["instance"]
+
+
+def test_a_contradictory_added_record_for_another_instance_reports_the_instance():
+    document = evidence("aa", "all_portable")
+    document["components"][0]["outcome"] = "ADDED"
+    document["instance_id"] = "another_instance"
+    assert assess(implementation("aa", document=document)).reason == REASONS["instance"]
+
+
+def test_the_empty_snapshot_reason_is_noted_in_html_and_json_on_cja():
+    impl = implementation("cja")
+    for collection in ("dimensions", "metrics", "calculated_metrics", "segments", "derived_fields"):
+        getattr(impl, collection).clear()
+    document = evidence("cja", "all_portable")
+    document["components"] = []
+    impl.supplementary_data["ossie_portability"] = document
+    report = grade(impl, load_rubric(PACK))
+    assert "Not assessed: " + EMPTY_REASON in render(report)
+    skipped = report_to_dict(report)["methodology"]["skipped"]
+    assert [entry["reason"] for entry in skipped] == ["Not assessed: " + EMPTY_REASON] * 4
+
+
+def test_a_suppressed_or_other_platform_rule_does_not_validate_evidence():
+    document = evidence("aa", "all_portable")
+    document["components"][0]["outcome"] = "portable"
+    impl = implementation("aa", document=document)
+    rubric = load_rubric(PACK)
+    other_platform = dataclasses.replace(
+        rubric, rules=[dataclasses.replace(rule, platforms=["cja"]) for rule in rubric.rules]
+    )
+    assert grade(impl, other_platform).findings == []

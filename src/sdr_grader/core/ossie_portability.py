@@ -8,6 +8,7 @@ converter. See docs/OSSIE_PORTABILITY_INPUT.md.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
@@ -102,8 +103,24 @@ def _text(value: Any) -> bool:
 _MAX_LABEL_CHARS = 200
 
 
+# Control characters, surrogates, unassigned and private-use code points, and
+# line and paragraph separators. Spaces and joiners of any script are allowed.
+_UNPRINTED_CATEGORIES = frozenset({"Cc", "Cs", "Cn", "Co", "Zl", "Zp"})
+# Marks that change the direction of the text around them in the report.
+_DIRECTION_MARKS = frozenset(
+    "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+)
+
+
 def _label(value: Any) -> bool:
-    return _text(value) and value.isprintable() and len(value) <= _MAX_LABEL_CHARS
+    return (
+        _text(value)
+        and len(value) <= _MAX_LABEL_CHARS
+        and not any(
+            unicodedata.category(char) in _UNPRINTED_CATEGORIES or char in _DIRECTION_MARKS
+            for char in value
+        )
+    )
 
 
 def _token(value: Any, allowed: Collection[str]) -> bool:

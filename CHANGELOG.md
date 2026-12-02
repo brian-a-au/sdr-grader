@@ -33,6 +33,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   `default_labels_unrenamed` and `cross_kind_name_collisions`. The pack does
   not grade synonyms, because Adobe components have no synonyms field. Its
   thresholds are provisional. See `docs/AI_READINESS.md`.
+- AIR-005 also counts a description whose text before the first colon or dash
+  is a marker such as `TODO`. The markers are the `placeholder_prefixes` param.
 - The `strict`, `pragmatic` and `aa-admin` packs are unchanged, and the report
   schema is unchanged. Grades and report bytes for those packs are the same.
 - Custom packs can use the five new checks. `aa_default_label_patterns` takes

@@ -54,8 +54,11 @@ these fields:
 | `instance_id` | The report suite ID (AA) or data view ID (CJA) the evidence applies to |
 | `components` | Array of component records |
 
-The three text fields above appear in the report. Each must be nonempty, at
-most 200 characters, and printable, with no control characters or line breaks.
+`converter_name`, `converter_version` and `ossie_spec_version` appear in the
+report. Each must be nonempty and at most 200 characters. Letters, digits,
+punctuation, spaces and joining characters of any script are accepted. Control
+characters (including tab), line and paragraph breaks, unassigned and
+private-use code points, and marks that change text direction are not.
 
 Each component record has:
 
@@ -185,6 +188,8 @@ ignore the `ossie_portability` key entirely.
   no finding.
 - PORT-002, PORT-003 and PORT-004 divide by all snapshot components of the
   five kinds.
+- A component is counted by its kind and ID. A snapshot that repeats an ID
+  within one kind counts it once, and one record covers it.
 - `RELABELED` components count in the denominators and fire no rule.
 - Each rule compares a share with a parameter. No rule compares a count with a
   fixed number.
@@ -207,6 +212,7 @@ converter can produce evidence. To change one, fork the pack as described in
 
 `tests/fixtures/ossie_portability/` and `tests/test_ossie_portability.py`
 cover the protocol, each exclusion reason, each rule, scoring, determinism and
-CLI HTML and JSON output on synthetic AA and CJA snapshots. Every evidence
+CLI HTML and JSON output on synthetic AA and CJA snapshots. The empty-snapshot
+reason is tested by emptying a snapshot in the test and has no fixture file. Every evidence
 file there is synthetic and hand-written. No converter was run, and no real
 implementation was converted.

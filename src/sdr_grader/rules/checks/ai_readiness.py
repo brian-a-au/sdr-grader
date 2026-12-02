@@ -39,7 +39,9 @@ _DEFAULT_PLACEHOLDERS = [
 # A description that opens with one of these markers and a colon or dash
 # ("TODO: write this") is a note to the author, not an explanation.
 _DEFAULT_PLACEHOLDER_PREFIXES = ["todo", "tbd", "fixme"]
-_MARKER_SEPARATOR = re.compile(r"\s*[:\-\u2013\u2014]")
+# A colon, an en or em dash, or a hyphen with a space on at least one side.
+# A hyphen inside a word ("TBD-123", "todo-list") does not end a marker.
+_MARKER_SEPARATOR = re.compile(r"\s*[:\u2013\u2014]|\s+-|-(?=\s|$)")
 
 
 # Scripts written without spaces between words (Chinese, Japanese, Thai, Lao,
@@ -143,20 +145,17 @@ def check_placeholder_descriptions(impl: Implementation, ctx: RuleContext) -> li
     placeholders = list(ctx.params.get("placeholders", _DEFAULT_PLACEHOLDERS))
     exact = {p.strip().casefold() for p in placeholders}
     keys = {text_key(p) for p in placeholders} - {""}
-    prefixes = {
-        p.strip().casefold()
-        for p in ctx.params.get("placeholder_prefixes", _DEFAULT_PLACEHOLDER_PREFIXES)
+    prefix_keys = {
+        text_key(p) for p in ctx.params.get("placeholder_prefixes", _DEFAULT_PLACEHOLDER_PREFIXES)
     } - {""}
 
     def is_placeholder(component: Any) -> bool:
-        description = component.description.strip().casefold()
-        if description in exact or text_key(description) in keys:
+        description = component.description.strip()
+        if description.casefold() in exact or text_key(description) in keys:
             return True
-        return any(
-            description.startswith(prefix)
-            and _MARKER_SEPARATOR.match(description, len(prefix)) is not None
-            for prefix in prefixes
-        )
+        # The text before the first separator, compared the way whole values are.
+        separator = _MARKER_SEPARATOR.search(description)
+        return separator is not None and text_key(description[: separator.start()]) in prefix_keys
 
     return _ratio_finding(
         ctx,
