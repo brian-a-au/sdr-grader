@@ -53,9 +53,10 @@ Each new check compares a share with a `threshold` parameter and fires when the
 share is greater than the threshold. None of them counts components against a
 fixed number.
 
-**Text comparison.** Names and descriptions are compared after folding case
-and treating every run of punctuation or whitespace as one space. Letters and
-digits of any script are kept.
+**Text comparison.** Unless a rule says otherwise, names and descriptions are
+compared after folding case and treating every run of punctuation or
+whitespace as one space. Letters, digits and combining marks of any script are
+kept, and text is put in Unicode NFC form first.
 
 **AIR-004, AIR-005 and AIR-006 divide by components that have a description.**
 A component with no description is graded by AIR-001 to AIR-003 and is left out
@@ -68,7 +69,10 @@ here, so one gap is not counted twice.
   ignoring case and surrounding space, or equals one once punctuation and
   spaces are removed, so "T.B.D." matches `tbd`.
 - AIR-006 counts a description when it has fewer than `min_chars` characters
-  or fewer than `min_words` words.
+  or fewer than `min_words` words. It does not judge a description that
+  contains Chinese, Japanese, Thai, Lao, Khmer or Myanmar characters: those
+  scripts are written without spaces, so the two limits say nothing about
+  them, and such a description is never counted as thin.
 
 **AIR-007 divides by all components in `targets`** (dimensions and metrics by
 default). The meaning of "default label" depends on the platform:
@@ -76,11 +80,14 @@ default). The meaning of "default label" depends on the platform:
 - AA: the whole name matches one of `aa_default_label_patterns`, ignoring
   case. The defaults cover "eVar N", "Prop N", "Event N", "Custom Event N",
   "List Var N", "Hierarchy N" and close variants.
-- CJA: the name equals the component ID, the part of the ID after its last
-  `/`, or the last part of the component's schema path, ignoring case,
-  spacing and punctuation. The schema path comes from the documented
+- CJA: the name equals the whole component ID or the last part of the
+  component's schema path, ignoring case and surrounding space only. The name
+  `pageViews` matches the path `web.webPageDetails.pageViews`; the chosen
+  name `Page Views` does not. The schema path comes from the documented
   `schemaPath` key described in the [adapter guide](ADAPTER_GUIDE.md#rule-input-boundary).
-  A component without a usable schema path is compared with its ID only.
+  A component without a usable schema path is compared with its ID only. A
+  one-word field that is already a good name, such as `orders`, still counts
+  as a default label when the name repeats it.
 
 **AIR-009 divides by all dimensions, derived fields, metrics and calculated
 metrics.** It counts a component when a component of the other kind has the

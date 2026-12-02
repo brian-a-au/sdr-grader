@@ -16,8 +16,9 @@ rules:
       threshold: 0.20
       targets: [dimensions, metrics]
       # Adobe Analytics only. Matched against the whole trimmed name,
-      # ignoring case. Customer Journey Analytics compares the name with the
-      # component ID and the last part of its schema path instead.
+      # ignoring case. Customer Journey Analytics instead compares the name,
+      # ignoring case only, with the component ID and with the last part of
+      # the schema path.
       aa_default_label_patterns:
         - '(custom )?(conversion )?e-?var ?\d+'
         - '(custom )?(traffic )?prop(erty)? ?\d+'

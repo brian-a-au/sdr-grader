@@ -32,6 +32,14 @@ _DEFAULT_PLACEHOLDERS = [
 ]  # fmt: skip
 
 
+# Scripts written without spaces between words (Chinese, Japanese, Thai, Lao,
+# Khmer, Myanmar). Character and word limits tuned for spaced scripts say
+# nothing about them, so thin_descriptions does not judge such text.
+_UNSPACED_SCRIPT = re.compile(
+    "[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]"
+)
+
+
 def _targeted(impl: Implementation, targets: Iterable[str]) -> list[Any]:
     """Components of the configured collections, each once, in configured order."""
     components: list[Any] = []
@@ -156,6 +164,8 @@ def check_thin_descriptions(impl: Implementation, ctx: RuleContext) -> list[Find
 
     def is_thin(component: Any) -> bool:
         description = component.description.strip()
+        if _UNSPACED_SCRIPT.search(description):
+            return False
         return len(description) < min_chars or len(normalize_text(description).split()) < min_words
 
     return _ratio_finding(
@@ -184,13 +194,13 @@ _DEFAULT_AA_LABEL_PATTERNS = [
 _SCHEMA_PATH_SEPARATORS = re.compile(r"[./]")
 
 
-def _cja_default_keys(component: Any) -> set[str]:
-    """Keys a CJA name would have if nobody renamed it: its ID or schema field."""
-    candidates = [component.id, component.id.rsplit("/", 1)[-1]]
+def _cja_default_labels(component: Any) -> set[str]:
+    """Labels a CJA name has when nobody chose one: its ID or its schema field."""
+    candidates = [component.id]
     schema_path = component.platform_specific.get("schemaPath")
     if isinstance(schema_path, str):
         candidates.append(_SCHEMA_PATH_SEPARATORS.split(schema_path)[-1])
-    return {text_key(candidate) for candidate in candidates} - {""}
+    return {candidate.strip().casefold() for candidate in candidates} - {""}
 
 
 @register_check(
@@ -214,7 +224,7 @@ def check_default_labels_unrenamed(impl: Implementation, ctx: RuleContext) -> li
         if impl.platform == "aa":
             name = component.name.strip()
             return any(pattern.fullmatch(name) for pattern in patterns)
-        return text_key(component.name) in _cja_default_keys(component)
+        return component.name.strip().casefold() in _cja_default_labels(component)
 
     return _ratio_finding(
         ctx,

@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import inspect
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -85,14 +83,40 @@ def test_cli_pack_output_is_byte_identical_across_runs(tmp_path, name):
     assert b"ai-readiness" in outputs[0][0]
 
 
-def test_pack_thresholds_equal_the_checks_in_code_defaults():
+def test_pack_params_equal_the_checks_in_code_defaults(monkeypatch):
     # A custom pack that omits a param gets the same behavior as the bundled one.
+    from sdr_grader.rules.engine import RuleContext
+
+    class Recording(dict):
+        def get(self, key, default=None):
+            self.defaults[key] = default
+            return default
+
     for rule in load_rubric(PACK).rules:
         if rule.id not in NEW_RULES:
             continue
-        source = inspect.getsource(get_check(rule.check))
-        for key in ("threshold", "min_chars", "min_words"):
-            if key not in rule.params:
-                continue
-            default = re.search(rf'params\.get\("{key}", ([0-9.]+)\)', source).group(1)
-            assert float(default) == float(rule.params[key]), (rule.id, key)
+        params = Recording()
+        params.defaults = {}
+        ctx = RuleContext(
+            rule_id=rule.id, rule_name=rule.name, severity=rule.severity,
+            category=rule.category, platforms=list(rule.platforms), params=params,
+        )  # fmt: skip
+        get_check(rule.check)(_impl("aa_ready"), ctx)
+        assert params.defaults == rule.params, rule.id
+
+
+@pytest.mark.parametrize("patterns", ["e-?var", ["("], [7]])
+def test_pack_with_bad_aa_label_patterns_is_rejected_at_load(tmp_path, patterns):
+    import shutil
+
+    from sdr_grader.core.exceptions import RubricValidationError
+
+    pack = tmp_path / "pack"
+    shutil.copytree(PACK, pack)
+    path = pack / "name_clarity.yaml"
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    rule = next(r for r in document["rules"] if r["id"] == "AIR-007")
+    rule["params"]["aa_default_label_patterns"] = patterns
+    path.write_text(yaml.safe_dump(document), encoding="utf-8")
+    with pytest.raises(RubricValidationError, match="AIR-007"):
+        load_rubric(pack)

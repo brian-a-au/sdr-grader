@@ -42,3 +42,11 @@ def test_text_key_removes_separators_and_keeps_non_ascii_letters():
     assert text_key("  ") == ""
     assert text_key("Umsatz (€)") == "umsatz"
     assert text_key("収益") != text_key("売上")
+
+
+def test_text_key_keeps_combining_marks_and_unifies_unicode_forms():
+    # Thai and Devanagari vowel signs are marks, not punctuation.
+    assert text_key("กิน") != text_key("กัน")
+    assert text_key("कुल") != text_key("काल")
+    assert normalize_text("कुल बिक्री") == "कुल बिक्री"
+    assert text_key("Cafe\u0301") == text_key("Caf\u00e9")

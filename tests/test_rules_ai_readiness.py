@@ -225,21 +225,23 @@ def test_default_labels_aa_patterns_are_a_param():
     assert _items(findings[0]) == ["variables/d2  Slot 9"]
 
 
-def test_default_labels_cja_matches_id_id_suffix_and_schema_path_tail():
+def test_default_labels_cja_matches_the_id_or_the_schema_path_tail_only():
     dims = [
-        _cja_dim("variables/evar1", "evar1"),
         _cja_dim("variables/evar2", "variables/evar2"),
         _cja_dim("variables/a3", "Value", "web.webPageDetails.pageViews.value"),
-        _cja_dim("variables/a4", "page_views", "web/webPageDetails/pageViews"),
-        _cja_dim("variables/a5", "Page Views", "web.webPageDetails.pageViews.value"),
-        _cja_dim("variables/a6", "Orders"),
+        _cja_dim("variables/a4", " pageViews ", "web/webPageDetails/pageViews"),
+        # A chosen name that resembles the field or the ID is not a default label.
+        _cja_dim("variables/a5", "Order Status", "_tenant.orderStatus"),
+        _cja_dim("variables/a6", "Tracking Code", "marketing.trackingCode"),
+        _cja_dim("metrics/orders", "Orders"),
+        _cja_dim("variables/evar1", "evar1"),
+        _cja_dim("variables/a9", "page_views", "web.webPageDetails.pageViews"),
     ]
-    findings = _run("default_labels_unrenamed", impl(dimensions=dims), threshold=0.5)
+    findings = _run("default_labels_unrenamed", impl(dimensions=dims), threshold=0.3)
     assert len(findings) == 1
     assert _items(findings[0]) == [
         "variables/a3  Value",
-        "variables/a4  page_views",
-        "variables/evar1  evar1",
+        "variables/a4   pageViews ",
         "variables/evar2  variables/evar2",
     ]
 
@@ -253,8 +255,7 @@ def test_default_labels_cja_ignores_unusable_schema_paths(schema_path):
 def test_default_labels_keeps_platform_rules_apart():
     aa_style = _named(["eVar 1"], prefix="variables/x")
     assert _run("default_labels_unrenamed", impl(dimensions=aa_style), threshold=0.0) == []
-    cja_style = [_cja_dim("variables/evar1", "evar1 lookup")]
-    cja_style[0].platform_specific["schemaPath"] = "a.evar1 lookup"
+    cja_style = [_cja_dim("variables/evar1", "lookup", "a.lookup")]
     assert (
         _run("default_labels_unrenamed", impl(platform="aa", dimensions=cja_style), threshold=0.0)
         == []
@@ -263,9 +264,8 @@ def test_default_labels_keeps_platform_rules_apart():
 
 @pytest.mark.parametrize("platform", PLATFORMS)
 def test_default_labels_threshold_targets_and_empty_implementation(platform):
-    names = ["eVar 1", "Orders"] if platform == "aa" else ["d1", "Orders"]
-    cids = "variables/d"
-    implementation = impl(platform=platform, dimensions=_named(names, prefix=cids))
+    names = ["eVar 1", "Orders"] if platform == "aa" else ["variables/d1", "Orders"]
+    implementation = impl(platform=platform, dimensions=_named(names))
     assert _run("default_labels_unrenamed", implementation, threshold=0.5) == []
     assert len(_run("default_labels_unrenamed", implementation, threshold=0.49)) == 1
     assert (
@@ -317,3 +317,38 @@ def test_cross_kind_keeps_distinct_non_ascii_names_apart():
         dimensions=_named(["収益"]), metrics=[component(1, name="売上", cid="metrics/m1")]
     )
     assert _run("cross_kind_name_collisions", implementation, threshold=0.0) == []
+
+
+# ---------------------------------------------------------------------------
+# Inputs found in review
+# ---------------------------------------------------------------------------
+
+
+def test_cross_kind_keeps_names_apart_that_differ_only_by_a_vowel_sign():
+    implementation = impl(
+        dimensions=_named(["กิน"]), metrics=[component(1, name="กัน", cid="metrics/m1")]
+    )
+    assert _run("cross_kind_name_collisions", implementation, threshold=0.0) == []
+
+
+def test_thin_does_not_judge_scripts_written_without_spaces():
+    pairs = [
+        ("A", "購入が完了した注文の件数です。"),
+        ("B", "ยอดขายสุทธิหลังหักส่วนลด"),
+        ("C", "Revenue"),
+    ]
+    findings = _run("thin_descriptions", impl(dimensions=_dims(pairs)), threshold=0.0)
+    assert _items(findings[0]) == ["variables/d3  C"]
+
+
+def test_checks_accept_a_component_with_an_empty_name():
+    import dataclasses
+
+    blank = dataclasses.replace(_dims([("x", "Some description of it")])[0], name="")
+    for platform in PLATFORMS:
+        implementation = impl(platform=platform, dimensions=[blank], metrics=[blank])
+        for check in (
+            "description_echoes_name", "placeholder_descriptions", "thin_descriptions",
+            "default_labels_unrenamed", "cross_kind_name_collisions",
+        ):  # fmt: skip
+            assert _run(check, implementation, threshold=0.9) == []

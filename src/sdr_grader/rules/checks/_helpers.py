@@ -8,7 +8,7 @@ re-derive the same conventions.
 from __future__ import annotations
 
 import json
-import re
+import unicodedata
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
@@ -82,12 +82,16 @@ def compact(text: str) -> str:
     return " ".join(text.split())
 
 
-_NON_WORD_RE = re.compile(r"[\W_]+")
-
-
 def normalize_text(text: str) -> str:
-    """Fold case and turn every run of punctuation or whitespace into one space."""
-    return _NON_WORD_RE.sub(" ", text.casefold()).strip()
+    """Fold case and turn every run of punctuation or whitespace into one space.
+
+    Letters, digits and combining marks of any script are kept, so vowel signs
+    in scripts such as Thai or Devanagari stay part of their word. The text is
+    put in Unicode NFC form first, so one name typed two ways compares equal.
+    """
+    folded = unicodedata.normalize("NFC", text.casefold())
+    kept = (ch if unicodedata.category(ch)[0] in "LMN" else " " for ch in folded)
+    return " ".join("".join(kept).split())
 
 
 def text_key(text: str) -> str:
