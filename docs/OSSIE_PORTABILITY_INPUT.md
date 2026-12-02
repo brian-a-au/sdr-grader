@@ -47,12 +47,15 @@ these fields:
 | Field | Value |
 | --- | --- |
 | `protocol_version` | The integer `1` |
-| `converter_name` | Nonempty text naming the converter |
-| `converter_version` | Nonempty text |
-| `ossie_spec_version` | Nonempty text naming the Ossie specification version the converter targets |
+| `converter_name` | Text naming the converter |
+| `converter_version` | Text |
+| `ossie_spec_version` | Text naming the Ossie specification version the converter targets |
 | `platform` | `aa` or `cja` |
 | `instance_id` | The report suite ID (AA) or data view ID (CJA) the evidence applies to |
 | `components` | Array of component records |
+
+The three text fields above appear in the report. Each must be nonempty, at
+most 200 characters, and printable, with no control characters or line breaks.
 
 Each component record has:
 
@@ -148,6 +151,7 @@ not a pass.
 | The root is not an object, or `protocol_version` is not the integer `1` | `Not assessed: ossie_portability protocol version is unsupported; this grader reads version 1.` |
 | `platform` or `instance_id` differs from the snapshot's | `Not assessed: ossie_portability evidence is for another platform, report suite or data view.` |
 | A record other than an `ADDED` one names a `kind` and `component_id` the snapshot does not hold | `Not assessed: ossie_portability evidence names components this snapshot does not hold.` |
+| The snapshot holds no component of the five kinds | `Not assessed: ossie_portability evidence has nothing to measure; this snapshot holds no components.` |
 | A snapshot component of one of the five kinds has no record | `Not assessed: ossie_portability evidence does not cover every component in this snapshot.` |
 
 The version is checked first, so a file written for a later protocol is
@@ -165,8 +169,10 @@ A file that declares version 1 and breaks its shape is a controlled input
 error, not an exclusion: the run stops with
 `ossie_portability: malformed or duplicate evidence` and writes no report.
 This covers unknown or missing keys, a wrong value type, empty required text,
-an unknown `platform`, `kind`, `outcome` or `rung`, and two records with the
-same `kind` and `component_id`. The message does not echo input values. This
+converter text that is too long or not printable, an unknown `platform`,
+`kind`, `outcome` or `rung`, two records with the same `kind` and
+`component_id`, and an `ADDED` record that names a component the snapshot
+holds. The message does not echo input values. This
 validation runs only when the selected pack has a portability rule that
 applies to the snapshot's platform and is not suppressed, so the default packs
 ignore the `ossie_portability` key entirely.

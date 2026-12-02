@@ -70,6 +70,7 @@ _ABSENT = "ossie_portability input absent; portability remains unmeasured."
 _UNSUPPORTED = "ossie_portability protocol version is unsupported; this grader reads version 1."
 _OTHER_INSTANCE = "ossie_portability evidence is for another platform, report suite or data view."
 _UNKNOWN_COMPONENT = "ossie_portability evidence names components this snapshot does not hold."
+_EMPTY = "ossie_portability evidence has nothing to measure; this snapshot holds no components."
 _INCOMPLETE = "ossie_portability evidence does not cover every component in this snapshot."
 
 
@@ -95,6 +96,14 @@ def _invalid() -> None:
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+# Converter name and versions are printed in the report's methodology.
+_MAX_LABEL_CHARS = 200
+
+
+def _label(value: Any) -> bool:
+    return _text(value) and value.isprintable() and len(value) <= _MAX_LABEL_CHARS
 
 
 def _token(value: Any, allowed: Collection[str]) -> bool:
@@ -141,9 +150,10 @@ def _assess(impl: Implementation) -> OssieAssessment:
     if (
         set(document) != _ROOT_KEYS
         or not all(
-            _text(document[key])
-            for key in ("converter_name", "converter_version", "ossie_spec_version", "instance_id")
+            _label(document[key])
+            for key in ("converter_name", "converter_version", "ossie_spec_version")
         )
+        or not _text(document["instance_id"])
         or not _token(document["platform"], ("aa", "cja"))
     ):
         _invalid()
@@ -156,8 +166,13 @@ def _assess(impl: Implementation) -> OssieAssessment:
         for component in getattr(impl, collection)
     }
     graded = {key: outcome for key, outcome in entries.items() if outcome != "ADDED"}
+    if (entries.keys() - graded.keys()) & inventory:
+        # ADDED means "not in the input"; it cannot describe a snapshot component.
+        _invalid()
     if not graded.keys() <= inventory:
         return OssieAssessment(reason=_UNKNOWN_COMPONENT)
+    if not inventory:
+        return OssieAssessment(reason=_EMPTY)
     if graded.keys() != inventory:
         return OssieAssessment(reason=_INCOMPLETE)
     return OssieAssessment(

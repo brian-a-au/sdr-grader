@@ -17,8 +17,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 - The rules are excluded from the score and reported as not assessed when the
   evidence is absent, has an unsupported protocol version, is for another
   platform, report suite or data view, names components the snapshot does not
-  hold, or does not cover every component. Malformed version 1 evidence stops
-  the run with an input error.
+  hold, or does not cover every component, or when the snapshot holds no
+  components. Malformed version 1 evidence stops the run with an input error.
 - No converter exists yet. A converter that carries descriptions only is
   expected to trip PORT-001 and PORT-002, which is not a defect in the
   implementation. Every severity and threshold in the pack is provisional.

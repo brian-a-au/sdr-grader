@@ -530,3 +530,68 @@ def test_a_share_too_small_for_one_decimal_is_not_shown_as_zero():
     assert _percent(1 / 5000) == "less than 0.1%"
     assert _percent(0) == "0%"
     assert _percent(1) == "100%"
+
+
+# ---------------------------------------------------------------------------
+# Minor findings from review
+# ---------------------------------------------------------------------------
+
+EMPTY_REASON = (
+    "ossie_portability evidence has nothing to measure; this snapshot holds no components."
+)
+
+
+def _empty_implementation(document):
+    impl = implementation("aa")
+    for collection in ("dimensions", "metrics", "calculated_metrics", "segments"):
+        getattr(impl, collection).clear()
+    impl.supplementary_data["ossie_portability"] = document
+    return impl
+
+
+def test_an_empty_snapshot_is_not_assessed_and_not_a_pass():
+    document = evidence("aa", "all_portable")
+    document["components"] = [
+        {"component_id": "ossie/time", "kind": "dimension", "outcome": "ADDED"}
+    ]
+    impl = _empty_implementation(document)
+    assert assess(impl).reason == EMPTY_REASON
+    report = grade(impl, load_rubric(PACK))
+    assert [s.reason for s in report.methodology.skipped] == ["Not assessed: " + EMPTY_REASON] * 4
+    assert "No scoring rules were assessed" in render(report)
+
+
+@pytest.mark.parametrize("field", ["converter_name", "converter_version", "ossie_spec_version"])
+@pytest.mark.parametrize("value", ["conv\u0000", "conv‮evil", "line1\nline2", "x" * 201])
+def test_converter_text_must_be_printable_and_short(field, value):
+    document = evidence("aa", "all_portable")
+    document[field] = value
+    with pytest.raises(InvalidSnapshotError, match="malformed or duplicate evidence"):
+        assess(implementation("aa", document=document))
+
+
+def test_converter_text_of_two_hundred_characters_is_accepted():
+    document = evidence("aa", "all_portable")
+    document["converter_name"] = "x" * 200
+    assert not assess(implementation("aa", document=document)).not_assessed
+
+
+def test_an_added_record_for_a_component_the_snapshot_holds_is_malformed():
+    document = evidence("aa", "all_portable")
+    document["components"][0]["outcome"] = "ADDED"
+    with pytest.raises(InvalidSnapshotError, match="malformed or duplicate evidence"):
+        assess(implementation("aa", document=document))
+
+
+def test_an_instance_mismatch_is_reported_before_unknown_components():
+    document = evidence("aa", "excluded_unknown_component")
+    document["instance_id"] = "another_instance"
+    assert assess(implementation("aa", document=document)).reason == REASONS["instance"]
+
+
+@pytest.mark.parametrize(("key", "value"), [("rung", "M9"), ("reason", 7)])
+def test_optional_fields_are_validated_on_every_record(key, value):
+    document = evidence("aa", "all_portable")
+    document["components"][-1][key] = value
+    with pytest.raises(InvalidSnapshotError):
+        assess(implementation("aa", document=document))
