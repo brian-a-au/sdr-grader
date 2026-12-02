@@ -8,6 +8,7 @@ re-derive the same conventions.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
@@ -79,6 +80,19 @@ def join_with_and(parts: Iterable[str]) -> str:
 def compact(text: str) -> str:
     """Collapse a YAML-loaded multi-line string into a single line."""
     return " ".join(text.split())
+
+
+_NON_WORD_RE = re.compile(r"[\W_]+")
+
+
+def normalize_text(text: str) -> str:
+    """Fold case and turn every run of punctuation or whitespace into one space."""
+    return _NON_WORD_RE.sub(" ", text.casefold()).strip()
+
+
+def text_key(text: str) -> str:
+    """`normalize_text` with the spaces removed, for comparing labels."""
+    return normalize_text(text).replace(" ", "")
 
 
 def parse_platform_setting(value: Any) -> dict[str, Any] | None:
