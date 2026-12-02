@@ -33,8 +33,13 @@ _DEFAULT_FILLER_WORDS = [
 ]  # fmt: skip
 _DEFAULT_PLACEHOLDERS = [
     "tbd", "todo", "n/a", "na", "none", "null", "-", "--", ".", "?",
-    "test", "testing", "temp", "tmp", "xxx", "placeholder", "description", "lorem ipsum",
+    "test", "testing", "temp", "tmp", "xxx", "fixme", "placeholder", "description",
+    "lorem ipsum",
 ]  # fmt: skip
+# A description that opens with one of these markers and a colon or dash
+# ("TODO: write this") is a note to the author, not an explanation.
+_DEFAULT_PLACEHOLDER_PREFIXES = ["todo", "tbd", "fixme"]
+_MARKER_SEPARATOR = re.compile(r"\s*[:\-\u2013\u2014]")
 
 
 # Scripts written without spaces between words (Chinese, Japanese, Thai, Lao,
@@ -124,7 +129,12 @@ def check_description_echoes_name(impl: Implementation, ctx: RuleContext) -> lis
 
 @register_check(
     "placeholder_descriptions",
-    params={"threshold": RATIO, "targets": TARGETS, "placeholders": STRING_LIST},
+    params={
+        "threshold": RATIO,
+        "targets": TARGETS,
+        "placeholders": STRING_LIST,
+        "placeholder_prefixes": STRING_LIST,
+    },
 )
 def check_placeholder_descriptions(impl: Implementation, ctx: RuleContext) -> list[Finding]:
     """Fire when too many descriptions are placeholders such as "TBD"."""
@@ -133,10 +143,20 @@ def check_placeholder_descriptions(impl: Implementation, ctx: RuleContext) -> li
     placeholders = list(ctx.params.get("placeholders", _DEFAULT_PLACEHOLDERS))
     exact = {p.strip().casefold() for p in placeholders}
     keys = {text_key(p) for p in placeholders} - {""}
+    prefixes = {
+        p.strip().casefold()
+        for p in ctx.params.get("placeholder_prefixes", _DEFAULT_PLACEHOLDER_PREFIXES)
+    } - {""}
 
     def is_placeholder(component: Any) -> bool:
-        description = component.description
-        return description.strip().casefold() in exact or text_key(description) in keys
+        description = component.description.strip().casefold()
+        if description in exact or text_key(description) in keys:
+            return True
+        return any(
+            description.startswith(prefix)
+            and _MARKER_SEPARATOR.match(description, len(prefix)) is not None
+            for prefix in prefixes
+        )
 
     return _ratio_finding(
         ctx,

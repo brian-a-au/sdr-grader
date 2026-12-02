@@ -22,8 +22,8 @@ excluded and disclosed as not assessed; availability is not proof of assessment.
 
 ## Bundled coverage inventory
 
-The standalone `ai-readiness@1.0` pack has ten rules, AIR-001 to AIR-010, and
-all ten apply to both AA and CJA. It grades names and descriptions as context
+The standalone `ai-readiness@1.0` pack has nine rules, AIR-001 to AIR-009, and
+all nine apply to both AA and CJA. It grades names and descriptions as context
 for AI agents and is not part of the default packs. Its thresholds are
 provisional. See the [AI readiness pack](AI_READINESS.md).
 

@@ -29,10 +29,12 @@ def _impl(name):
     )
 
 
-def test_pack_holds_ten_rules_for_both_platforms():
+def test_pack_holds_nine_rules_for_both_platforms():
     rubric = load_rubric(PACK)
     assert (rubric.pack, rubric.version) == ("ai-readiness", "1.0")
-    assert [rule.id for rule in rubric.rules] == [f"AIR-{n:03d}" for n in range(1, 11)]
+    assert [rule.id for rule in rubric.rules] == [f"AIR-{n:03d}" for n in range(1, 10)]
+    # semantic_consistency fired on every implementation, so it is not in this pack.
+    assert "semantic_consistency" not in {rule.check for rule in rubric.rules}
     assert all(sorted(rule.platforms) == ["aa", "cja"] for rule in rubric.rules)
     assert sum(rubric.category_weights.values()) == pytest.approx(1.0)
 

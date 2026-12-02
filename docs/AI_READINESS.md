@@ -19,15 +19,18 @@ version give the same report, byte for byte.
 ## What it does not grade
 
 Adobe components have no synonyms field, so this pack does not grade synonyms.
-AIR-010 grades mixed vocabulary in component names (for example `visit` in one
-name and `session` in another). That is a naming rule, not a synonyms rule.
+The pack also leaves out the default packs' `semantic_consistency` check
+(NAME-004), which looks for mixed vocabulary such as `visit` in one name and
+`session` in another. With the default word groups it fired on every
+implementation it was tried on, so it could not separate one implementation
+from another.
 
 The pack reads the snapshot only. It does not run a converter, and it does not
 check that a description is true.
 
 ## Rules
 
-All ten rules apply to both platforms.
+All nine rules apply to both platforms.
 
 | Rule | Category | Check | Fires when |
 | --- | --- | --- | --- |
@@ -40,11 +43,9 @@ All ten rules apply to both platforms.
 | AIR-007 | Name clarity | `default_labels_unrenamed` | Too many dimensions or metrics still carry a default label |
 | AIR-008 | Name clarity | `duplicate_component_names` | Two components of one type share a name |
 | AIR-009 | Name clarity | `cross_kind_name_collisions` | Too many dimensions and metrics share a name across kinds |
-| AIR-010 | Name clarity | `semantic_consistency` | Names mix two words for one concept |
 
-AIR-001, AIR-002, AIR-003, AIR-008 and AIR-010 reuse checks from the default
-packs with the `strict@3.0` parameters. The other five checks are new in this
-pack. Every parameter is listed in the
+AIR-001, AIR-002, AIR-003 and AIR-008 reuse checks from the default packs
+with the `strict@3.0` parameters. The other five checks are new in this pack. Every parameter is listed in the
 [rule params table](RUBRIC_FORMAT.md#rule-params).
 
 ## How the new checks measure
@@ -67,7 +68,9 @@ here, so one gap is not counted twice.
   the name "Page Name". "Name of the page the hit fired on" does not.
 - AIR-005 counts a description when it equals an entry of `placeholders`,
   ignoring case and surrounding space, or equals one once punctuation and
-  spaces are removed, so "T.B.D." matches `tbd`.
+  spaces are removed, so "T.B.D." matches `tbd`. It also counts a description
+  that opens with an entry of `placeholder_prefixes` followed by a colon or a
+  dash, such as "TODO: write this". "TODO list item count" is not counted.
 - AIR-006 counts a description when it has fewer than `min_chars` characters
   or fewer than `min_words` words. It does not judge a description that
   contains Chinese, Japanese, Thai, Lao, Khmer or Myanmar characters: those

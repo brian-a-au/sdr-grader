@@ -423,3 +423,31 @@ def test_a_share_too_small_for_one_decimal_is_not_shown_as_zero():
 
     assert _percent(1 / 5000) == "less than 0.1%"
     assert _percent(0) == "0%"
+
+
+def test_placeholder_matches_a_marker_followed_by_a_colon_or_dash():
+    pairs = [
+        ("A", "TODO: write this"),
+        ("B", "tbd - ask the analytics team"),
+        ("C", "FIXME – wrong unit"),
+        ("D", "Todo:"),
+        ("E", "fixme"),
+        ("F", "TODO list item count per visit"),
+        ("G", "Tbd by finance each quarter, then fixed"),
+        ("H", GOOD),
+    ]
+    findings = _run("placeholder_descriptions", impl(dimensions=_dims(pairs)), threshold=0.0)
+    assert _items(findings[0]) == [f"variables/d{i}  {name}" for i, name in enumerate("ABCDE", 1)]
+
+
+def test_placeholder_prefixes_are_a_param():
+    pairs = [("A", "TODO: write this"), ("B", "WIP: draft wording")]
+    implementation = impl(dimensions=_dims(pairs))
+    findings = _run(
+        "placeholder_descriptions", implementation, threshold=0.0, placeholder_prefixes=["wip"]
+    )
+    assert _items(findings[0]) == ["variables/d2  B"]
+    assert (
+        _run("placeholder_descriptions", implementation, threshold=0.0, placeholder_prefixes=[])
+        == []
+    )

@@ -27,8 +27,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 - A new standalone pack, `ai-readiness@1.0`, grades whether names and
   descriptions are good enough to serve as context for AI agents, on AA and
-  CJA. Select it with `--pack ai-readiness`. It has ten rules, AIR-001 to
-  AIR-010. Five reuse existing checks and five use new checks:
+  CJA. Select it with `--pack ai-readiness`. It has nine rules, AIR-001 to
+  AIR-009. Four reuse existing checks and five use new checks:
   `description_echoes_name`, `placeholder_descriptions`, `thin_descriptions`,
   `default_labels_unrenamed` and `cross_kind_name_collisions`. The pack does
   not grade synonyms, because Adobe components have no synonyms field. Its

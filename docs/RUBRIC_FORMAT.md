@@ -204,6 +204,7 @@ Checks not listed take no params.
 | `ossie_dropped_silent` | `threshold` | number in [0, 1] |
 | `ossie_vendor_only_or_placeholder` | `threshold` | number in [0, 1] |
 | `persistence_lookback_exceeds_cap` | `cap_days` | integer >= 0 |
+| `placeholder_descriptions` | `placeholder_prefixes` | list of strings |
 | `placeholder_descriptions` | `placeholders` | list of strings |
 | `placeholder_descriptions` | `targets` | non-empty list of collection names |
 | `placeholder_descriptions` | `threshold` | number in [0, 1] |
