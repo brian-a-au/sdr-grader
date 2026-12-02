@@ -1,0 +1,91 @@
+{
+  "report_suite": {
+    "rsid": "air.ready",
+    "name": "Synthetic air.ready"
+  },
+  "captured_at": "2026-04-25T09:14:00+00:00",
+  "tool_version": "1.0.0",
+  "dimensions": [
+    {
+      "id": "variables/evar1",
+      "name": "Campaign Tracking Code",
+      "description": "Marketing tracking code captured from the cid query parameter on landing.",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/evar2",
+      "name": "Internal Search Term",
+      "description": "Phrase a person typed into the on-site search box, lowercased.",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/prop1",
+      "name": "Content Type",
+      "description": "Template family of the viewed content, such as article or listing.",
+      "type": "string",
+      "tags": []
+    }
+  ],
+  "metrics": [
+    {
+      "id": "metrics/event1",
+      "name": "Newsletter Signups",
+      "description": "Counts each completed newsletter signup form submission.",
+      "type": "int",
+      "tags": []
+    },
+    {
+      "id": "metrics/event2",
+      "name": "Cart Additions",
+      "description": "Counts each time an item is added to the cart.",
+      "type": "int",
+      "tags": []
+    }
+  ],
+  "calculated_metrics": [
+    {
+      "id": "calculatedMetrics/cm1",
+      "name": "Signup Rate",
+      "description": "Newsletter signups divided by cart additions, shown as a percentage.",
+      "rsid": "air.ready",
+      "definition": {
+        "formula": {
+          "func": "divide",
+          "args": [
+            "metrics/event1",
+            "metrics/event2"
+          ]
+        }
+      },
+      "extra": {}
+    }
+  ],
+  "segments": [
+    {
+      "id": "segments/s1",
+      "name": "Campaign Arrivals",
+      "description": "Hits that arrived with any campaign tracking code set.",
+      "rsid": "air.ready",
+      "definition": {
+        "version": [
+          1,
+          0,
+          0
+        ],
+        "container": {
+          "context": "hits",
+          "func": "container",
+          "pred": {
+            "func": "eq",
+            "val": "x"
+          }
+        }
+      },
+      "extra": {}
+    }
+  ],
+  "classifications": [],
+  "virtual_report_suites": []
+}

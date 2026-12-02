@@ -1,0 +1,68 @@
+category: description_quality
+description: |
+  Description quality rules: does a present description tell an AI agent
+  anything? Each rule divides by the components that have a description, so
+  it does not overlap the coverage rules.
+
+rules:
+  - id: AIR-004
+    name: Descriptions that only restate the name
+    severity: medium
+    platforms: [cja, aa]
+    check: description_echoes_name
+    params:
+      # PROVISIONAL. Zero corpus entries are admitted to calibration, so this
+      # is a conservative default: the rule fires only when more than one
+      # described component in five echoes its name.
+      threshold: 0.20
+      targets: [metrics, dimensions, derived_fields, calculated_metrics, segments]
+      # Words that add nothing when they are the only words beyond the name.
+      filler_words: [a, an, the, of, for, to, this, is, metric, dimension,
+                     segment, value, name, number, count]
+    rationale: |
+      A description that repeats the name counts as documented but gives an
+      AI agent nothing beyond the name.
+    remediation: |
+      Rewrite each listed description to say what is measured, in which unit,
+      and when to use the component.
+
+  - id: AIR-005
+    name: Placeholder descriptions
+    severity: medium
+    platforms: [cja, aa]
+    check: placeholder_descriptions
+    params:
+      # PROVISIONAL. Conservative default: more than one described component
+      # in ten holds a placeholder.
+      threshold: 0.10
+      targets: [metrics, dimensions, derived_fields, calculated_metrics, segments]
+      # Matched after trimming and ignoring case, and again with punctuation
+      # and spaces removed, so "T.B.D." matches "tbd".
+      placeholders: ["tbd", "todo", "n/a", "na", "none", "null", "-", "--",
+                     ".", "?", "test", "testing", "temp", "tmp", "xxx",
+                     "placeholder", "description", "lorem ipsum"]
+    rationale: |
+      A placeholder is worse than an empty description for an AI agent: it is
+      passed along as if it were context.
+    remediation: |
+      Replace each placeholder with a real description, or clear the field so
+      the coverage rules report it.
+
+  - id: AIR-006
+    name: Descriptions too short to explain the component
+    severity: low
+    platforms: [cja, aa]
+    check: thin_descriptions
+    params:
+      # PROVISIONAL. Conservative defaults: a description is thin when it has
+      # fewer than 20 characters or fewer than 3 words, and the rule fires
+      # when more than 30% of described components are thin.
+      threshold: 0.30
+      min_chars: 20
+      min_words: 3
+      targets: [metrics, dimensions, derived_fields, calculated_metrics, segments]
+    rationale: |
+      One or two words rarely say what is measured, in which unit, or when to
+      use the component.
+    remediation: |
+      Expand each listed description to at least one full sentence.

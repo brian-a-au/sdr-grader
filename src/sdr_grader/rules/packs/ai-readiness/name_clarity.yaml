@@ -1,0 +1,85 @@
+category: name_clarity
+description: |
+  Name clarity rules: can an AI agent map a business question to one
+  component by its name? These rules grade names only. They do not grade
+  synonyms, because Adobe components have no synonyms field.
+
+rules:
+  - id: AIR-007
+    name: Components still named by a default label
+    severity: medium
+    platforms: [cja, aa]
+    check: default_labels_unrenamed
+    params:
+      # PROVISIONAL. Conservative default: more than one dimension or metric
+      # in five keeps its default label.
+      threshold: 0.20
+      targets: [dimensions, metrics]
+      # Adobe Analytics only. Matched against the whole trimmed name,
+      # ignoring case. Customer Journey Analytics compares the name with the
+      # component ID and the last part of its schema path instead.
+      aa_default_label_patterns:
+        - '(custom )?(conversion )?e-?var ?\d+'
+        - '(custom )?(traffic )?prop(erty)? ?\d+'
+        - '(custom )?(success )?event ?\d+'
+        - '(custom )?list ?(var|variable|prop) ?\d+'
+        - 'hier(archy)? ?\d+'
+    rationale: |
+      A default label such as "eVar 12", or a name equal to the component ID
+      or schema field, says where the data sits and not what it means.
+    remediation: |
+      Rename each listed component to the business term people use for it.
+
+  - id: AIR-008
+    name: Duplicate component names within the same component type
+    severity: medium
+    platforms: [cja, aa]
+    check: duplicate_component_names
+    params:
+      targets: [metrics, dimensions, derived_fields]
+    rationale: |
+      Two components of one type with the same name give an AI agent no way
+      to choose between them.
+    remediation: |
+      Rename one of each pair with a more specific qualifier.
+
+  - id: AIR-009
+    name: Names shared by a dimension and a metric
+    severity: medium
+    platforms: [cja, aa]
+    check: cross_kind_name_collisions
+    params:
+      # PROVISIONAL. Conservative default: more than 5% of dimensions and
+      # metrics share a name with a component of the other kind.
+      threshold: 0.05
+    rationale: |
+      When a dimension and a metric or calculated metric share a name, an AI
+      agent mapping a question to a component can pick the wrong kind.
+    remediation: |
+      Rename one side so the kind is clear, for example "Orders" for the
+      metric and "Order ID" for the dimension.
+
+  - id: AIR-010
+    name: Mixed vocabulary for one concept
+    severity: low
+    platforms: [cja, aa]
+    check: semantic_consistency
+    params:
+      # Copied from NAME-004 in strict@3.0. This grades mixed vocabulary in
+      # component names. It does not grade a synonyms field.
+      synonym_groups:
+        - [user, visitor]
+        - [page, screen]
+        - [session, visit]
+        - [product, item, sku]
+        - [customer, member, subscriber]
+        - [revenue, sales]
+        - [cart, basket]
+        - [order, transaction]
+        - [purchase, checkout]
+    rationale: |
+      When names mix two words for one concept, an AI agent cannot tell
+      whether they mean the same thing.
+    remediation: |
+      Pick one term per concept, document it, and rename the components that
+      use the other term.

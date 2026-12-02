@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "Generation Timestamp": "2026-04-25 09:14:00",
+    "Data View ID": "dv_air_unready",
+    "Data View Name": "Synthetic dv_air_unready",
+    "Tool Version": "3.5.17"
+  },
+  "data_view": {
+    "data_view_id": "dv_air_unready",
+    "data_view_name": "Synthetic dv_air_unready"
+  },
+  "metrics": [
+    {
+      "id": "metrics/orders",
+      "name": "orders",
+      "title": "orders",
+      "description": "test",
+      "type": "int",
+      "tags": []
+    },
+    {
+      "id": "metrics/revenue",
+      "name": "revenue",
+      "title": "revenue",
+      "description": "Revenue value",
+      "type": "int",
+      "tags": [],
+      "schemaPath": "commerce.order.revenue"
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "variables/web.webPageDetails.name",
+      "name": "name",
+      "title": "name",
+      "description": "Name",
+      "type": "string",
+      "tags": [],
+      "schemaPath": "web.webPageDetails.name"
+    },
+    {
+      "id": "variables/evar2",
+      "name": "evar2",
+      "title": "evar2",
+      "description": "TODO",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/orders",
+      "name": "Orders",
+      "title": "Orders",
+      "description": "orders",
+      "type": "string",
+      "tags": []
+    }
+  ],
+  "data_quality": [],
+  "derived_fields": {
+    "summary": {
+      "data_view_id": "dv_air_unready",
+      "total_derived_fields": 0
+    },
+    "fields": []
+  },
+  "calculated_metrics": {
+    "summary": {
+      "data_view_id": "dv_air_unready",
+      "total_calculated_metrics": 0
+    },
+    "metrics": []
+  },
+  "segments": {
+    "summary": {
+      "data_view_id": "dv_air_unready",
+      "total_segments": 0
+    },
+    "segments": []
+  }
+}
