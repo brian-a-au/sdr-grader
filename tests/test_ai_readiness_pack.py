@@ -155,14 +155,16 @@ def test_air_008_reports_a_built_in_name_reused_by_a_custom_variable():
     assert "AIR-008" in _fired(impl)
 
 
-def test_the_default_packs_still_report_built_in_duplicates():
-    # SCH-001 is unchanged in this release; see the ai-readiness doc.
-    impl = _aa_with([("variables/browser", "Browser"), ("variables/mobilebrowser", "Browser")])
-    strict = Path(__file__).parents[1] / "src/sdr_grader/rules/packs/strict"
-    assert "SCH-001" in _fired(impl, strict)
+@pytest.mark.parametrize("pack", ["strict", "pragmatic"])
+def test_the_default_packs_ignore_built_in_duplicates_too(pack):
+    path = Path(__file__).parents[1] / "src/sdr_grader/rules/packs" / pack
+    built_ins = _aa_with([("variables/browser", "Browser"), ("variables/mobilebrowser", "Browser")])
+    assert "SCH-001" not in _fired(built_ins, path)
+    reused = _aa_with([("variables/browser", "Browser"), ("variables/evar40", "Browser")])
+    assert "SCH-001" in _fired(reused, path)
 
 
-def test_air_008_is_the_only_rule_that_ignores_built_in_duplicates():
+def test_every_bundled_duplicate_name_rule_ignores_built_in_duplicates():
     packs = Path(__file__).parents[1] / "src/sdr_grader/rules/packs"
     using = {
         (pack.name, rule.id)
@@ -171,4 +173,4 @@ def test_air_008_is_the_only_rule_that_ignores_built_in_duplicates():
         for rule in load_rubric(pack).rules
         if rule.params.get("ignore_builtin_only")
     }
-    assert using == {("ai-readiness", "AIR-008")}
+    assert using == {("ai-readiness", "AIR-008"), ("pragmatic", "SCH-001"), ("strict", "SCH-001")}

@@ -88,9 +88,8 @@ customer cannot rename a built-in. In eight demo report suites, every suite
 had such pairs before any custom variable was counted. AIR-008 sets
 `ignore_builtin_only`, so it reports a duplicated name only when at least one
 of the components is a custom variable, which the customer can rename. The
-default packs' SCH-001 uses the same check without that setting and still
-reports built-in pairs. CJA is not affected, because every CJA component is
-the customer's.
+default packs' SCH-001 sets it too. CJA is not affected, because every CJA
+component is the customer's.
 
 **AIR-007 divides by all components in `targets`** (dimensions and metrics by
 default). The meaning of "default label" depends on the platform:
