@@ -1,0 +1,109 @@
+# AI readiness pack
+
+`ai-readiness@1.0` grades whether the names and descriptions in an Adobe
+Analytics (AA) or Customer Journey Analytics (CJA) implementation are good
+enough to serve as context for AI agents. One use of that context is the
+`ai_context` block of an [Apache Ossie](https://github.com/apache/ossie)
+semantic model, which a converter can fill from component names and
+descriptions.
+
+```bash
+sdr-grader snapshot.json --pack ai-readiness --output grade.html --json grade.json
+```
+
+The pack is standalone. It is not part of `strict` or `pragmatic`, and its
+score answers a different question, so do not compare it with a default pack
+score. Like every bundled pack it is deterministic: the same snapshot and pack
+version give the same report, byte for byte.
+
+## What it does not grade
+
+Adobe components have no synonyms field, so this pack does not grade synonyms.
+AIR-010 grades mixed vocabulary in component names (for example `visit` in one
+name and `session` in another). That is a naming rule, not a synonyms rule.
+
+The pack reads the snapshot only. It does not run a converter, and it does not
+check that a description is true.
+
+## Rules
+
+All ten rules apply to both platforms.
+
+| Rule | Category | Check | Fires when |
+| --- | --- | --- | --- |
+| AIR-001 | Description coverage | `missing_descriptions` | Too many metrics or dimensions have no description |
+| AIR-002 | Description coverage | `calc_metrics_missing_descriptions` | Too many calculated metrics have no description |
+| AIR-003 | Description coverage | `segments_missing_descriptions` | Too many segments have no description |
+| AIR-004 | Description quality | `description_echoes_name` | Too many descriptions only restate the component's name |
+| AIR-005 | Description quality | `placeholder_descriptions` | Too many descriptions are placeholders such as "TBD" or "n/a" |
+| AIR-006 | Description quality | `thin_descriptions` | Too many descriptions are shorter than `min_chars` characters or `min_words` words |
+| AIR-007 | Name clarity | `default_labels_unrenamed` | Too many dimensions or metrics still carry a default label |
+| AIR-008 | Name clarity | `duplicate_component_names` | Two components of one type share a name |
+| AIR-009 | Name clarity | `cross_kind_name_collisions` | Too many dimensions and metrics share a name across kinds |
+| AIR-010 | Name clarity | `semantic_consistency` | Names mix two words for one concept |
+
+AIR-001, AIR-002, AIR-003, AIR-008 and AIR-010 reuse checks from the default
+packs with the `strict@3.0` parameters. The other five checks are new in this
+pack. Every parameter is listed in the
+[rule params table](RUBRIC_FORMAT.md#rule-params).
+
+## How the new checks measure
+
+Each new check compares a share with a `threshold` parameter and fires when the
+share is greater than the threshold. None of them counts components against a
+fixed number.
+
+**Text comparison.** Names and descriptions are compared after folding case
+and treating every run of punctuation or whitespace as one space. Letters and
+digits of any script are kept.
+
+**AIR-004, AIR-005 and AIR-006 divide by components that have a description.**
+A component with no description is graded by AIR-001 to AIR-003 and is left out
+here, so one gap is not counted twice.
+
+- AIR-004 counts a description when every word in it is a word of the
+  component's name or one of the `filler_words`. "The Page Name value." echoes
+  the name "Page Name". "Name of the page the hit fired on" does not.
+- AIR-005 counts a description when it equals an entry of `placeholders`,
+  ignoring case and surrounding space, or equals one once punctuation and
+  spaces are removed, so "T.B.D." matches `tbd`.
+- AIR-006 counts a description when it has fewer than `min_chars` characters
+  or fewer than `min_words` words.
+
+**AIR-007 divides by all components in `targets`** (dimensions and metrics by
+default). The meaning of "default label" depends on the platform:
+
+- AA: the whole name matches one of `aa_default_label_patterns`, ignoring
+  case. The defaults cover "eVar N", "Prop N", "Event N", "Custom Event N",
+  "List Var N", "Hierarchy N" and close variants.
+- CJA: the name equals the component ID, the part of the ID after its last
+  `/`, or the last part of the component's schema path, ignoring case,
+  spacing and punctuation. The schema path comes from the documented
+  `schemaPath` key described in the [adapter guide](ADAPTER_GUIDE.md#rule-input-boundary).
+  A component without a usable schema path is compared with its ID only.
+
+**AIR-009 divides by all dimensions, derived fields, metrics and calculated
+metrics.** It counts a component when a component of the other kind has the
+same name, ignoring case, spacing and punctuation. Dimensions and derived
+fields are one kind. Metrics and calculated metrics are the other. Two
+dimensions that share a name are AIR-008's business, not AIR-009's.
+
+## Thresholds are provisional
+
+No implementation is admitted to grading calibration (see
+[`CALIBRATION_CORPUS.md`](CALIBRATION_CORPUS.md)), so no threshold, severity
+or category weight in this pack is calibrated. The reused rules keep their
+`strict@3.0` values. The new rules use conservative defaults, each marked
+`PROVISIONAL` in the pack's YAML. Treat a finding as a prompt to review the
+listed components, not as a verdict.
+
+To change a threshold, a word list or the AA label patterns, fork the pack as
+described in [Customizing the grader](CUSTOMIZATION.md#forking-a-rubric-pack).
+
+## Verification boundary
+
+`tests/fixtures/ai_readiness/`, `tests/test_rules_ai_readiness.py` and
+`tests/test_ai_readiness_pack.py` cover each new check and the whole pack on
+synthetic AA and CJA snapshots, including byte-identical output across runs.
+They do not show that a passing implementation works well with any particular
+AI agent.

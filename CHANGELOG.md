@@ -5,6 +5,22 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+### AI readiness pack
+
+- A new standalone pack, `ai-readiness@1.0`, grades whether names and
+  descriptions are good enough to serve as context for AI agents, on AA and
+  CJA. Select it with `--pack ai-readiness`. It has ten rules, AIR-001 to
+  AIR-010. Five reuse existing checks and five use new checks:
+  `description_echoes_name`, `placeholder_descriptions`, `thin_descriptions`,
+  `default_labels_unrenamed` and `cross_kind_name_collisions`. The pack does
+  not grade synonyms, because Adobe components have no synonyms field. Its
+  thresholds are provisional. See `docs/AI_READINESS.md`.
+- The `strict`, `pragmatic` and `aa-admin` packs are unchanged, and the report
+  schema is unchanged. Grades and report bytes for those packs are the same.
+- Custom packs can use the five new checks. `aa_default_label_patterns` takes
+  a list of regular expressions, checked when the pack loads.
+- `schemaPath` is now a documented CJA `platform_specific` key.
+
 ### Release process
 
 These files are not part of the published package.

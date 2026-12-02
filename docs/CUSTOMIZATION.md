@@ -17,6 +17,12 @@ the right mechanism so you don't reach for the heaviest tool first.
 | Grade against data the snapshot doesn't carry          | `--extra-input KEY=PATH` + opt-in rule     | One CLI flag     |
 | Support a new platform                                 | New adapter                                | New module       |
 
+The bundled packs are `strict` (the default), `pragmatic`, and two standalone
+packs selected with `--pack`: `aa-admin` ([AA administration evidence](AA_ADMIN_INPUT.md))
+and `ai-readiness` ([AI readiness pack](AI_READINESS.md)). A standalone pack
+scores only its own rules, so its grade is not comparable with a default pack
+grade.
+
 The right answer is the first row you can live with. Suppression keeps
 you on the bundled packs, so rubric upgrades stay easy. Forking locks
 you to a snapshot of the rubric and you own the merge cost forever.

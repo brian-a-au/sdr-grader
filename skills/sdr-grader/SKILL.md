@@ -82,7 +82,11 @@ bounded contract. They do not prove model behavior against prompt injection.
 - Severity ordering: `critical > high > medium > low`. The helper
   recognizes any of these as `--severity` values.
 - Bundled rule prefixes such as `SCH`, `NAME`, `SEG`, `CALC`, `ATTR`, and
-  `GOV` are examples, not an exhaustive list. Custom packs may use any stable
+  `GOV` are examples, not an exhaustive list. The standalone `ai-readiness`
+  pack uses `AIR` for rules about names and descriptions as context for AI
+  agents; a report's `rubric.pack` says which pack produced it, and a
+  standalone pack's grade is not comparable with a `strict` or `pragmatic`
+  grade. Custom packs may use any stable
   finding ID, such as `LAUNCH-001`; pass it through unchanged.
 - The `methodology.skipped` block lists rules suppressed by
   `.sdr-grader.yaml` with their reasons; surface those when explaining
