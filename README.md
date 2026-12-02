@@ -191,6 +191,10 @@ aa_auto_sdr prod_us --format json --output snapshot.json
 sdr-grader snapshot.json --output grade.html --json grade.json
 ```
 
+The grader reads the SDR JSON file that `--format json` writes. Both
+generators also write a diff snapshot with `--snapshot`. That is a different
+file, and the grader stops with an error that says so when it is given one.
+
 For an installed streaming workflow on shells with pipe support (Windows is
 unverified guidance):
 

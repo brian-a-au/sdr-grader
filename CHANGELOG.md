@@ -52,6 +52,14 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 - `aa_builtin` is a new documented AA `platform_specific` key, set by the AA
   adapter on every dimension and metric.
 
+### Input
+
+- When the input is a diff snapshot from `aa_auto_sdr` or `cja_auto_sdr` (the
+  file written with `--snapshot`), the error now says so and names the SDR
+  JSON file written with `--format json` as the file to grade. Before, the
+  error only said the platform could not be detected. The grader still does
+  not read diff snapshots.
+
 ### Release process
 
 These files are not part of the published package.
