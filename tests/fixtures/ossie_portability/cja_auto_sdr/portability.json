@@ -1,0 +1,70 @@
+{
+  "components": [
+    {
+      "component_id": "variables/campaign",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/content_type",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/site_section",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/cart_adds",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/signups",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "calculatedMetrics/cm1",
+      "kind": "calculated_metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "calculatedMetrics/cm2",
+      "kind": "calculated_metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "segments/s1",
+      "kind": "segment",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "no_ossie_construct"
+    },
+    {
+      "component_id": "metrics/order_value_band",
+      "kind": "derived_field",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/channel_group",
+      "kind": "derived_field",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    }
+  ],
+  "converter_name": "cja-auto-sdr",
+  "converter_version": "3.14.1",
+  "instance_id": "dv_synthetic_export",
+  "ossie_spec_version": "0.3.0.dev0",
+  "platform": "cja",
+  "protocol_version": 1
+}
