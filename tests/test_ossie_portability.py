@@ -400,6 +400,36 @@ def test_a_real_aa_auto_sdr_report_is_assessed_and_graded(quality):
     assert (report.overall_pct, report.grade) == (71, "C−")
 
 
+# A report written by cja_auto_sdr's Ossie builder and serializer, at that
+# repository's commit d352c6c (before its first release with the format). The
+# snapshot beside it is synthetic and has the shape of a real export: each
+# derived field is listed as a dimension or metric row and again, with the
+# same ID, in the derived field inventory.
+CJA_REAL = FIXTURES / "cja_auto_sdr"
+
+
+def test_a_real_cja_auto_sdr_report_is_assessed_and_graded():
+    snapshot = json.loads((CJA_REAL / "snapshot.json").read_text(encoding="utf-8"))
+    document = json.loads((CJA_REAL / "portability.json").read_text(encoding="utf-8"))
+    impl = adapt_snapshot(snapshot, source="snapshot.json", platform_override=None)
+    impl.supplementary_data["ossie_portability"] = document
+    report = grade(impl, load_rubric(PACK))
+
+    assert document["converter_name"] == "cja-auto-sdr"
+    assert {c["outcome"] for c in document["components"]} == {"SURVIVED_VENDOR_ONLY"}
+    # The converter and the grader both hold a derived field once, as a
+    # derived field, although the export lists it twice.
+    derived = sorted(
+        c["component_id"] for c in document["components"] if c["kind"] == "derived_field"
+    )
+    assert derived == ["metrics/order_value_band", "variables/channel_group"]
+    assert sorted(c.id for c in impl.derived_fields) == derived
+    assert not {c.id for c in [*impl.dimensions, *impl.metrics]} & set(derived)
+    assert report.methodology.skipped == []
+    assert fired(report) == ["PORT-001", "PORT-002"]
+    assert (report.overall_pct, report.grade) == (71, "C−")
+
+
 def _document_with(outcomes):
     """AA evidence whose non-calculated-metric components take `outcomes` in order."""
     document = evidence("aa", "all_portable")

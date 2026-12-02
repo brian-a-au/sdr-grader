@@ -1,0 +1,152 @@
+{
+  "metadata": {
+    "Generation Timestamp": "2026-09-20 00:00:00",
+    "Data View ID": "dv_synthetic_export",
+    "Data View Name": "Synthetic data view in export shape",
+    "Tool Version": "3.5.17"
+  },
+  "data_view": {
+    "data_view_id": "dv_synthetic_export",
+    "data_view_name": "Synthetic data view in export shape"
+  },
+  "metrics": [
+    {
+      "id": "metrics/signups",
+      "name": "Signups",
+      "title": "Signups",
+      "description": "Synthetic component for portability tests.",
+      "type": "int",
+      "tags": []
+    },
+    {
+      "id": "metrics/cart_adds",
+      "name": "Cart Additions",
+      "title": "Cart Additions",
+      "description": "Synthetic component for portability tests.",
+      "type": "int",
+      "tags": []
+    },
+    {
+      "id": "metrics/order_value_band",
+      "name": "Order Value Band",
+      "title": "Order Value Band",
+      "description": "Synthetic component for portability tests.",
+      "type": "int",
+      "tags": []
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "variables/campaign",
+      "name": "Campaign",
+      "title": "Campaign",
+      "description": "Synthetic component for portability tests.",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/content_type",
+      "name": "Content Type",
+      "title": "Content Type",
+      "description": "Synthetic component for portability tests.",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/site_section",
+      "name": "Site Section",
+      "title": "Site Section",
+      "description": "Synthetic component for portability tests.",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/channel_group",
+      "name": "Channel Group",
+      "title": "Channel Group",
+      "description": "Synthetic component for portability tests.",
+      "type": "string",
+      "tags": []
+    }
+  ],
+  "data_quality": [],
+  "derived_fields": {
+    "summary": {
+      "data_view_id": "dv_synthetic_export",
+      "total_derived_fields": 2
+    },
+    "fields": [
+      {
+        "component_id": "variables/channel_group",
+        "component_name": "Channel Group",
+        "component_type": "Dimension",
+        "description": "Synthetic component for portability tests.",
+        "definition_json": "{\"func\": \"concat\", \"args\": [\"a\", \"b\"]}",
+        "tags": []
+      },
+      {
+        "component_id": "metrics/order_value_band",
+        "component_name": "Order Value Band",
+        "component_type": "Metric",
+        "description": "Synthetic component for portability tests.",
+        "definition_json": "{\"func\": \"concat\", \"args\": [\"a\", \"b\"]}",
+        "tags": []
+      }
+    ]
+  },
+  "calculated_metrics": {
+    "summary": {
+      "data_view_id": "dv_synthetic_export",
+      "total_calculated_metrics": 2
+    },
+    "metrics": [
+      {
+        "metric_id": "calculatedMetrics/cm1",
+        "metric_name": "Signup Rate",
+        "description": "Synthetic component for portability tests.",
+        "data_view_id": "dv_synthetic_export",
+        "metric_references": [
+          "metrics/signups",
+          "metrics/cart_adds"
+        ],
+        "segment_references": [],
+        "formula_summary": "A / B",
+        "definition_json": "{\"func\": \"divide\", \"col1\": {\"func\": \"metric\", \"name\": \"metrics/signups\"}, \"col2\": {\"func\": \"metric\", \"name\": \"metrics/cart_adds\"}}"
+      },
+      {
+        "metric_id": "calculatedMetrics/cm2",
+        "metric_name": "Cart Rate",
+        "description": "Synthetic component for portability tests.",
+        "data_view_id": "dv_synthetic_export",
+        "metric_references": [
+          "metrics/signups",
+          "metrics/cart_adds"
+        ],
+        "segment_references": [],
+        "formula_summary": "A / B",
+        "definition_json": "{\"func\": \"divide\", \"col1\": {\"func\": \"metric\", \"name\": \"metrics/signups\"}, \"col2\": {\"func\": \"metric\", \"name\": \"metrics/cart_adds\"}}"
+      }
+    ]
+  },
+  "segments": {
+    "summary": {
+      "data_view_id": "dv_synthetic_export",
+      "total_segments": 1
+    },
+    "segments": [
+      {
+        "segment_id": "segments/s1",
+        "segment_name": "Campaign Arrivals",
+        "description": "Synthetic component for portability tests.",
+        "data_view_id": "dv_synthetic_export",
+        "container_type": "event",
+        "dimension_references": [
+          "variables/campaign"
+        ],
+        "metric_references": [],
+        "other_segment_references": [],
+        "definition_json": "{\"func\": \"container\", \"context\": \"event\", \"pred\": {\"func\": \"streq\", \"val\": {\"func\": \"attr\", \"name\": \"variables/campaign\"}, \"str\": \"match\"}}"
+      }
+    ]
+  }
+}

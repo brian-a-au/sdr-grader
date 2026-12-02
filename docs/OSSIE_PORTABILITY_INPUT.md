@@ -232,6 +232,14 @@ reason is tested by emptying a snapshot in the test and has no fixture file. The
 files under `aa/` and `cja/` are synthetic and hand-written. The two files
 under `aa_auto_sdr/` are real reports: `aa_auto_sdr --format ossie` wrote them
 from the public AA fixtures `aa_snapshot_clean.json` and
-`aa_snapshot_messy.json`, at that repository's commit `012b1b9`. No report from
-`cja_auto_sdr` is checked in, because that converter needs a live data view.
-No real implementation's report is in the repository.
+`aa_snapshot_messy.json`, at that repository's commit `012b1b9`. The report
+under `cja_auto_sdr/` is real converter output too: the Ossie builder and
+serializer of `cja_auto_sdr`, at that repository's commit `d352c6c`, wrote it
+from the synthetic snapshot beside it. That snapshot has the shape of a real
+export, where each derived field is listed as a dimension or metric row and
+again in the derived field inventory. The older synthetic CJA fixtures list a
+derived field only in the inventory, and the converter reports such a field
+as `DROPPED_DIAGNOSED`, so they are not used for this test. The pack was also
+run on live data views with both files written by `cja_auto_sdr`, and the
+results matched. No real implementation's snapshot or report is in the
+repository.
