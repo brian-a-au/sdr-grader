@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from typing import Any
 
 from sdr_grader.core.exceptions import InvalidSnapshotError
@@ -29,6 +30,13 @@ from sdr_grader.core.structure_limits import (
 )
 from sdr_grader.core.timeparse import select_snapshot_timestamp
 from sdr_grader.input.json_io import DuplicateJSONKeyError, unique_object
+
+# A custom variable slot: an eVar, prop, event, list variable or hierarchy
+# with its slot number, optionally followed by a derived part such as
+# "variables/evar12.merchandising". "variables/eventlist" is not a slot.
+_CUSTOM_SLOT_ID = re.compile(
+    r"(?:[a-z]+/)?(?:evar|prop|event|listvariable|hier)\d+(?![a-z0-9])", re.IGNORECASE
+)
 
 
 def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementation:
@@ -145,6 +153,9 @@ def _component_from_record(
 
     handled = {"id", "name", "description", "type", "polarity", "tags"}
     platform_specific = {k: v for k, v in record.items() if k not in handled}
+    # Adobe ships every component that is not a numbered custom slot, and a
+    # customer cannot rename one. Rules read this instead of parsing IDs.
+    platform_specific["aa_builtin"] = _CUSTOM_SLOT_ID.match(str(component_id)) is None
 
     if component_type == "dimension":
         # Preserve source separation so selected AA admin checks can reject

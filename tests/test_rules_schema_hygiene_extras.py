@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from sdr_grader.core.models import (
     CalculatedMetric,
     Component,
@@ -597,3 +599,48 @@ def test_lookback_days_tolerates_nan_and_infinity():
     assert _lookback_days({"granularity": "day", "numPeriods": float("inf")}) is None
     assert _lookback_days({"granularity": "day", "numPeriods": 30}) == 30
     assert _lookback_days({"granularity": "week", "numPeriods": 2}) is None
+
+
+def _aa_pair(first_builtin: bool, second_builtin: bool):
+    pair = [
+        _component(1, name="Visits", cid="metrics/a"),
+        _component(2, name="visits", cid="metrics/b"),
+    ]
+    pair[0].platform_specific["aa_builtin"] = first_builtin
+    pair[1].platform_specific["aa_builtin"] = second_builtin
+    return pair
+
+
+def test_duplicate_names_reports_built_in_pairs_by_default():
+    findings = check_duplicate_component_names(_impl(metrics=_aa_pair(True, True)), _ctx("SCH-001"))
+    assert len(findings) == 1
+
+
+def test_duplicate_names_can_ignore_names_shared_only_by_built_ins():
+    ctx = _ctx("AIR-008", ignore_builtin_only=True)
+    assert check_duplicate_component_names(_impl(metrics=_aa_pair(True, True)), ctx) == []
+
+
+@pytest.mark.parametrize(("first", "second"), [(True, False), (False, True), (False, False)])
+def test_duplicate_names_keeps_a_pair_the_customer_can_rename(first, second):
+    ctx = _ctx("AIR-008", ignore_builtin_only=True)
+    findings = check_duplicate_component_names(_impl(metrics=_aa_pair(first, second)), ctx)
+    assert len(findings) == 1
+    assert "1 duplicate component name" in findings[0].title
+
+
+def test_duplicate_names_treats_an_unmarked_component_as_renameable():
+    # CJA components carry no built-in mark; every one of them is the customer's.
+    metrics = [_component(1, name="Visits"), _component(2, name="Visits")]
+    ctx = _ctx("AIR-008", ignore_builtin_only=True)
+    assert len(check_duplicate_component_names(_impl(metrics=metrics), ctx)) == 1
+
+
+def test_duplicate_names_ignores_only_the_built_in_groups():
+    metrics = [*_aa_pair(True, True), *_aa_pair(True, False)]
+    metrics[2].name, metrics[3].name = "Orders", "Orders"
+    metrics[2].id, metrics[3].id = "metrics/c", "metrics/d"
+    ctx = _ctx("AIR-008", ignore_builtin_only=True)
+    (finding,) = check_duplicate_component_names(_impl(metrics=metrics), ctx)
+    assert "1 duplicate component name" in finding.title
+    assert "orders" in finding.body[1].items[0]

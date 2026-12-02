@@ -23,9 +23,13 @@ rules:
       # ignoring case only, with the component ID and with the last part of
       # the schema path.
       aa_default_label_patterns:
-        - '(custom )?(conversion )?e-?var[ _#-]*\d+'
-        - '(custom )?(traffic )?prop(erty)?[ _#-]*\d+'
-        - '(custom )?(success )?event[ _#-]*\d+'
+        # The labels Adobe gives an enabled, unrenamed eVar, prop and event.
+        - 'custom (conversion|insight|event)[ _#-]*\d+'
+        # Slot names people type. "Prop 65" and "Event 2024" are real words
+        # with a number, so prop and event need the number attached.
+        - '(custom )?e-?var[ _#-]*\d+'
+        - 'prop[_#-]*\d+'
+        - 'event[_#-]*\d+'
         - '(custom )?list ?(var|variable|prop)[ _#-]*\d+'
         - 'hier(archy)?[ _#-]*\d+'
     rationale: |
@@ -41,6 +45,10 @@ rules:
     check: duplicate_component_names
     params:
       targets: [metrics, dimensions, derived_fields]
+      # Adobe Analytics ships built-in components that share a name, and a
+      # customer cannot rename a built-in. A name shared only by built-ins is
+      # not reported. A built-in name reused by a custom variable still is.
+      ignore_builtin_only: true
     rationale: |
       Two components of one type with the same name give an AI agent no way
       to choose between them.

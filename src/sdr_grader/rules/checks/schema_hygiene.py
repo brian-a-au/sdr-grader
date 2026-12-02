@@ -11,7 +11,7 @@ import math
 import re
 from collections import defaultdict
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from markupsafe import Markup
 
@@ -100,7 +100,10 @@ def missing_description_breakdown(
 # ---------------------------------------------------------------------------
 
 
-@register_check("duplicate_component_names", params={"targets": TARGETS})
+@register_check(
+    "duplicate_component_names",
+    params={"targets": TARGETS, "ignore_builtin_only": LITERAL_BOOLEAN},
+)
 def check_duplicate_component_names(
     impl: Implementation, ctx: RuleContext
 ) -> list[Finding]:
@@ -108,15 +111,23 @@ def check_duplicate_component_names(
     targets: list[str] = list(
         ctx.params.get("targets", ["metrics", "dimensions", "derived_fields"])
     )
+    # A name shared only by Adobe built-in components cannot be fixed by the
+    # customer. The AA adapter marks built-ins; an unmarked component is not one.
+    ignore_builtin_only = bool(ctx.params.get("ignore_builtin_only", False))
     duplicates: list[tuple[str, str, list[str]]] = []  # (target, name, component_ids)
     for target in targets:
         components = getattr(impl, target, None) or []
-        groups: dict[str, list[str]] = defaultdict(list)
+        groups: dict[str, list[Any]] = defaultdict(list)
         for c in components:
-            groups[c.name.strip().lower()].append(c.id)
-        for normalized, ids in groups.items():
-            if len(ids) > 1:
-                duplicates.append((target, normalized, sorted(ids)))
+            groups[c.name.strip().lower()].append(c)
+        for normalized, members in groups.items():
+            if len(members) < 2:
+                continue
+            if ignore_builtin_only and all(
+                c.platform_specific.get("aa_builtin") is True for c in members
+            ):
+                continue
+            duplicates.append((target, normalized, sorted(c.id for c in members)))
 
     if not duplicates:
         return []

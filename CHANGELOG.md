@@ -40,6 +40,16 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 - Custom packs can use the five new checks. `aa_default_label_patterns` takes
   a list of regular expressions, checked when the pack loads.
 - `schemaPath` is now a documented CJA `platform_specific` key.
+- AIR-007 matches the labels Adobe gives an unrenamed variable, "Custom
+  Conversion N", "Custom Insight N" and "Custom Event N", as read from real
+  report suites. It no longer matches a spaced "Prop N" or "Event N", such as
+  "Prop 65" or "Event 2024".
+- AIR-008 no longer reports a name shared only by Adobe built-in components on
+  AA, which a customer cannot rename. The `duplicate_component_names` check
+  has a new param for this, `ignore_builtin_only`, which is off by default, so
+  SCH-001 in `strict` and `pragmatic` is unchanged.
+- `aa_builtin` is a new documented AA `platform_specific` key, set by the AA
+  adapter on every dimension and metric.
 
 ### Release process
 

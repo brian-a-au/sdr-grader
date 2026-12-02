@@ -763,3 +763,40 @@ def test_fetch_status_warnings_name_only_known_families(fetch_status, expected):
     snapshot = _minimal_snapshot() if fetch_status is None else _minimal_snapshot(fetch_status=fetch_status)
 
     assert fetch_status_warnings(snapshot) == expected
+
+
+@pytest.mark.parametrize(
+    ("component_id", "builtin"),
+    [
+        ("variables/evar1", False),
+        ("variables/eVar75", False),
+        ("variables/evar12.merchandising", False),
+        ("variables/prop4", False),
+        ("variables/listvariable2", False),
+        ("variables/hier3", False),
+        ("variables/page", True),
+        ("variables/eventlist", True),
+        ("variables/proposition", True),
+        ("variables/daterangeday", True),
+    ],
+)
+def test_aa_adapter_marks_built_in_dimensions(messy_aa, component_id, builtin):
+    snapshot = json.loads(json.dumps(messy_aa))
+    snapshot["dimensions"] = [{"id": component_id, "name": "A"}]
+    assert adapt(snapshot).dimensions[0].platform_specific["aa_builtin"] is builtin
+
+
+@pytest.mark.parametrize(
+    ("component_id", "builtin"),
+    [("metrics/event3", False), ("metrics/event1000", False), ("metrics/pageviews", True)],
+)
+def test_aa_adapter_marks_built_in_metrics(messy_aa, component_id, builtin):
+    snapshot = json.loads(json.dumps(messy_aa))
+    snapshot["metrics"] = [{"id": component_id, "name": "A"}]
+    assert adapt(snapshot).metrics[0].platform_specific["aa_builtin"] is builtin
+
+
+def test_aa_adapter_built_in_mark_ignores_a_key_of_that_name_in_the_snapshot(messy_aa):
+    snapshot = json.loads(json.dumps(messy_aa))
+    snapshot["dimensions"] = [{"id": "variables/evar1", "name": "A", "aa_builtin": True}]
+    assert adapt(snapshot).dimensions[0].platform_specific["aa_builtin"] is False

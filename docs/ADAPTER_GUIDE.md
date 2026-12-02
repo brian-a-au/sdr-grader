@@ -135,6 +135,16 @@ separated by `.` or `/`, as cja_auto_sdr exports it. The
 `default_labels_unrenamed` check reads its last segment. An absent, empty or
 non-string value means no evidence.
 
+`aa_builtin` is a documented AA `platform_specific` key on dimensions and
+metrics. The AA adapter always sets it, to `true` or `false`, and overwrites a
+key of that name in the snapshot. It is `false` when the component ID is a
+numbered custom slot (`evarN`, `propN`, `eventN`, `listvariableN` or `hierN`,
+with or without a prefix such as `variables/` and a derived part such as
+`.merchandising`), and `true` for every other component, which Adobe ships and
+a customer cannot rename. The `duplicate_component_names` check reads it when
+`ignore_builtin_only` is set. CJA components do not carry the key, and a
+component without it is not treated as built-in.
+
 ## Platform integration checklist
 
 Adding an adapter module alone does not make a platform executable. Update
