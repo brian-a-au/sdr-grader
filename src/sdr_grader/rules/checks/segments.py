@@ -10,6 +10,7 @@ from sdr_grader.rules.checks._helpers import (
     collect_referenced_ids,
     cycle_groups,
     make_finding,
+    percent_text,
 )
 from sdr_grader.rules.params import NON_NEGATIVE_INT, RATIO
 from sdr_grader.rules.registry import register_check
@@ -74,7 +75,7 @@ def check_orphan_segments(
         return []
     paragraph = (
         f"{len(orphans)} of {len(impl.segments)} segments "
-        f"({round(rate * 100)}%) are not referenced by any other segment "
+        f"({percent_text(rate)}) are not referenced by any other segment "
         "or calculated metric in this snapshot. Orphan segments accumulate "
         "until nobody can tell which are still in use."
     )
@@ -142,7 +143,7 @@ def check_segments_missing_descriptions(
         return []
     paragraph = (
         f"{len(missing)} of {len(impl.segments)} segments "
-        f"({round(rate * 100)}%) lack descriptions. Segment intent is "
+        f"({percent_text(rate)}) lack descriptions. Segment intent is "
         "exactly the kind of audience-defining decision that must be "
         "documented."
     )

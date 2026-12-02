@@ -60,6 +60,25 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   error only said the platform could not be detected. The grader still does
   not read diff snapshots.
 
+### Percentages in findings
+
+- **Percentages in findings are exact: no grade changes.** Findings showed a
+  share or a threshold rounded to a whole percent, so 54.7% read as "55%" and
+  a custom threshold of 0.125 as "12%". They now show one decimal when it is
+  needed. This changes report text in `strict` and `pragmatic` at the same
+  pack version, for the bundled rules that show a share: SCH-003, NAME-001,
+  NAME-003, GOV-005, CALC-001 and SEG-005, and AIR-001, AIR-002 and AIR-003,
+  which reuse three of those checks. A custom pack sees the same change in
+  `attribution_missing`, `doc_drift`, `missing_owners`, `orphan_calc_metrics`,
+  `orphan_segments` and `launch_required_data_elements`. No rule fires
+  differently and no score changes. A reader that parses the finding text may
+  need an update.
+- The release compatibility gate has a reviewed layer for this change,
+  `tests/fixtures/exact_percentage_text/compatibility.json`. It records the 13
+  finding texts that change on the public fixtures, and the gate rejects an
+  entry in it that changes anything other than a whole percentage into the
+  same share with one decimal.
+
 ### Release process
 
 These files are not part of the published package.

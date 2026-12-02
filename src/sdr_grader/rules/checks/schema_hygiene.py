@@ -27,7 +27,8 @@ from sdr_grader.rules.checks._helpers import (
     join_with_and,
     make_finding,
     parse_platform_setting,
-    pct,
+    percent_of,
+    percent_text,
     platform_noun,
 )
 from sdr_grader.rules.params import LITERAL_BOOLEAN, NON_NEGATIVE_INT, RATIO, TARGETS
@@ -67,9 +68,9 @@ def check_missing_descriptions(
         "intent from names alone, which is frequently wrong."
     ).format(parts_str, platform_noun(impl.platform))
     distribution = " ".join(
-        f"{_human_target(t).title()}: {m} of {n} missing ({pct(m, n)}%)."
+        f"{_human_target(t).title()}: {m} of {n} missing ({percent_of(m, n)})."
         for t, m, n in over
-    ) + f" The rubric threshold is {round(threshold * 100)}%."
+    ) + f" The rubric threshold is {percent_text(threshold)}."
     return [
         make_finding(
             ctx,
