@@ -15,7 +15,7 @@ sdr-grader snapshot.json --pack ossie-portability \
 
 | Rule | Severity | Fires when |
 | --- | --- | --- |
-| PORT-001 | medium | The share of calculated metrics that are `PORTABLE` or `REWRITTEN` is below `min_share` (0.50) |
+| PORT-001 | low | The share of calculated metrics that are `PORTABLE` or `REWRITTEN` is below `min_share` (0.50) |
 | PORT-002 | low | The share of components that are `SURVIVED_VENDOR_ONLY` or `PLACEHOLDER` is above `threshold` (0.50) |
 | PORT-003 | high | The share of components that are `DROPPED_SILENT` is above `threshold` (0, so any silent drop fires) |
 | PORT-004 | medium | The share of components that are `DROPPED_DIAGNOSED` or `REJECTED` is above `threshold` (0.10) |
@@ -24,13 +24,13 @@ The pack is not part of `strict` or `pragmatic`. Its score measures a
 converter's output for one snapshot, so do not compare it with a default pack
 score.
 
-## What a first converter will report
+## What a first converter reports
 
-No converter for AA or CJA snapshots exists yet. The first one is expected to
-carry names and descriptions into the Ossie model without binding components
-to data feeds. Such a converter reports almost every component as
-`SURVIVED_VENDOR_ONLY` or `PLACEHOLDER`, and no calculated metric as
-`PORTABLE` or `REWRITTEN`.
+`aa_auto_sdr` and `cja_auto_sdr` each have a converter, `--format ossie`, in
+code that is merged and not yet released. Both carry names and descriptions
+into the Ossie model without binding components to data feeds. Such a
+converter reports almost every component as `SURVIVED_VENDOR_ONLY` or
+`PLACEHOLDER`, and no calculated metric as `PORTABLE` or `REWRITTEN`.
 
 With that evidence PORT-001 and PORT-002 fire by design. **This is the expected
 result before feed binding exists. It is not a defect in the implementation**,
@@ -38,6 +38,16 @@ and changing the implementation will not clear it. Read those two findings as
 a statement of how far the converter reaches today. PORT-003 is different: a
 silent drop is a converter fault at any stage, because a converter must report
 what it drops.
+
+With a description-only report that drops nothing, the grade depends on one
+thing, whether the snapshot has any calculated metric:
+
+| Snapshot | Rules that fire | Score |
+| --- | --- | --- |
+| No calculated metrics | PORT-002 | B (86%) |
+| One or more calculated metrics | PORT-001, PORT-002 | C− (71%) |
+
+So today the score separates converters, not implementations.
 
 ## Version 1 protocol
 
@@ -202,10 +212,15 @@ byte.
 
 ## Provisional values
 
-Every severity and threshold in this pack is provisional. No converter exists,
-so none of these values has been tested against a real converter's output.
-They are marked `PROVISIONAL` in the pack's YAML and will be revisited when a
-converter can produce evidence. To change one, fork the pack as described in
+Every severity and threshold in this pack is provisional. The pack was run on
+reports from the `aa_auto_sdr` converter before its first release with the
+format. Every component in every report had the outcome
+`SURVIVED_VENDOR_ONLY`, so the reports could not calibrate a threshold. They
+led to one change: PORT-001 is low, not medium. A description-only converter
+trips PORT-001 and PORT-002 for the same reason, and at medium one calculated
+metric among a hundred components cost 25 points. The values are marked
+`PROVISIONAL` in the pack's YAML and will be revisited when a converter binds
+feeds. To change one, fork the pack as described in
 [Customizing the grader](CUSTOMIZATION.md#forking-a-rubric-pack).
 
 ## Verification boundary
@@ -213,6 +228,10 @@ converter can produce evidence. To change one, fork the pack as described in
 `tests/fixtures/ossie_portability/` and `tests/test_ossie_portability.py`
 cover the protocol, each exclusion reason, each rule, scoring, determinism and
 CLI HTML and JSON output on synthetic AA and CJA snapshots. The empty-snapshot
-reason is tested by emptying a snapshot in the test and has no fixture file. Every evidence
-file there is synthetic and hand-written. No converter was run, and no real
-implementation was converted.
+reason is tested by emptying a snapshot in the test and has no fixture file. The evidence
+files under `aa/` and `cja/` are synthetic and hand-written. The two files
+under `aa_auto_sdr/` are real reports: `aa_auto_sdr --format ossie` wrote them
+from the public AA fixtures `aa_snapshot_clean.json` and
+`aa_snapshot_messy.json`, at that repository's commit `012b1b9`. No report from
+`cja_auto_sdr` is checked in, because that converter needs a live data view.
+No real implementation's report is in the repository.

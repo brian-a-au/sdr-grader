@@ -1,0 +1,484 @@
+{
+  "components": [
+    {
+      "component_id": "variables/evar1",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar10",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar11",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar12",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar13",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar14",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar15",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar16",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar17",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar18",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar19",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar2",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar20",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar21",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar22",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar23",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar24",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar25",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar26",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar27",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar28",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar29",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar3",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar30",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar31",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar32",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar33",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar34",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar35",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar36",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar37",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar38",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar39",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar4",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar40",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar5",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar6",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar7",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar8",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/evar9",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop1",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop10",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop11",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop12",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop13",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop14",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop15",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop16",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop17",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop18",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop19",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop2",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop20",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop3",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop4",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop5",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop6",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop7",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop8",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "variables/prop9",
+      "kind": "dimension",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event1",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event10",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event11",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event12",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event13",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event14",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event15",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event2",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event3",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event4",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event5",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event6",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event7",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event8",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "metrics/event9",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "cm_conversion_rate",
+      "kind": "calculated_metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "cm_revenue_per_visit",
+      "kind": "calculated_metric",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "adobe_expression_only"
+    },
+    {
+      "component_id": "s_mobile",
+      "kind": "segment",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "no_ossie_construct"
+    },
+    {
+      "component_id": "s_returning",
+      "kind": "segment",
+      "outcome": "SURVIVED_VENDOR_ONLY",
+      "reason": "no_ossie_construct"
+    }
+  ],
+  "converter_name": "aa-auto-sdr",
+  "converter_version": "1.26.1",
+  "instance_id": "messy.prod",
+  "ossie_spec_version": "0.3.0.dev0",
+  "platform": "aa",
+  "protocol_version": 1
+}

@@ -1,14 +1,20 @@
 category: ossie_portability
 description: |
-  Ossie portability rules. Every severity and threshold here is PROVISIONAL:
-  no converter exists yet, so none has been tested against a real converter's
-  output. Outcome names come from the Apache Ossie portability manifest
+  Ossie portability rules. Every severity and threshold here is PROVISIONAL.
+  The only real evidence so far comes from converters that carry descriptions
+  and bind no feeds, and their reports give every component the same outcome,
+  so they cannot calibrate a threshold. Outcome names come from the Apache Ossie portability manifest
   (apache/ossie compliance/portability/manifest.yaml).
 
 rules:
   - id: PORT-001
     name: Too few calculated metrics convert to a portable expression
-    severity: medium            # PROVISIONAL
+    # PROVISIONAL. Low while converters carry descriptions only. Such a
+    # converter trips this rule and PORT-002 for the same reason, so at medium
+    # one calculated metric among a hundred components cost 25 points. Review
+    # the severity when a converter binds feeds, because the rule then carries
+    # information that PORT-002 does not.
+    severity: low
     platforms: [cja, aa]
     check: ossie_calc_metrics_portable
     params:
