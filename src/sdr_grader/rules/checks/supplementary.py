@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from sdr_grader.render import Finding, FindingBlock
-from sdr_grader.rules.checks._helpers import category_display, compact, pct
+from sdr_grader.rules.checks._helpers import category_display, compact, percent_of
 from sdr_grader.rules.params import OPTIONAL_STRING_LIST
 from sdr_grader.rules.registry import register_check
 
@@ -64,7 +64,7 @@ def check_launch_required_data_elements(
     prop_name = prop.get("name", "unknown") if isinstance(prop, dict) else "unknown"
     paragraph = (
         f"{len(missing)} of {len(required)} required Launch data elements "
-        f"({pct(len(missing), len(required))}%) are not defined on the property "
+        f"({percent_of(len(missing), len(required))}) are not defined on the property "
         f"{prop_name!r}. Without these "
         "data elements, downstream tags can't pick up the values they expect."
     )

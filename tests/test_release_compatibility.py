@@ -190,6 +190,9 @@ def test_verifier_rejects_other_payload_drift(tmp_path, monkeypatch):
             "absent_evidence": {"skipped": []},
         },
     )
+    monkeypatch.setattr(
+        module, "_load_exact_percentage_contract", lambda *_: {"public_deltas": []}
+    )
 
     for candidate in (wrong_item, wrong_count, score_drift):
         results = iter((candidate, baseline))
@@ -872,3 +875,72 @@ def test_full_evidence_probe_rejects_outcomes_that_do_not_prove_aa_scoring(
             console=Path("sdr-grader"), environment={}, work_root=tmp_path / "probe",
             fixture_root=fixtures, contract=contract,
         )
+
+
+def _percentage_contract(**overrides):
+    contract = {
+        "rubric_version": "3.0",
+        "schema_version": 1,
+        "public_deltas": [],
+        "correctness_cases": {},
+    }
+    contract.update(overrides)
+    return contract
+
+
+def test_exact_percentage_layer_is_checked_in_with_its_identity():
+    module = _load_module()
+    fixtures = REPO_ROOT / "tests/fixtures"
+    contract = module._load_exact_percentage_contract(fixtures)
+    legacy = json.loads((fixtures / "correctness_1_3/expectations.json").read_text())
+
+    assert contract["rubric_version"] == "3.0"
+    assert contract["schema_version"] == 1
+    assert len(contract["public_deltas"]) == 8
+    assert contract["correctness_cases"].keys() == legacy["cases"].keys()
+
+
+def test_exact_percentage_layer_accepts_only_a_changed_percentage():
+    module = _load_module()
+    delta = {
+        "path": "/report/findings/0/body/0/html",
+        "before": "41 of 75 components (55%) have no tags.",
+        "after": "41 of 75 components (54.7%) have no tags.",
+    }
+    module._verify_exact_percentage_contract(_percentage_contract(public_deltas=[delta]))
+    module._verify_exact_percentage_contract(
+        _percentage_contract(correctness_cases={"case": [delta]})
+    )
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("41 of 75 components (55%)", "42 of 75 components (54.7%)"),
+        ("41 of 75 components (55%)", "41 of 75 components (60%)"),
+        ("41 of 75 components (55%)", "41 of 75 components (54.75%)"),
+        ("The rubric threshold is 56%.", "The rubric threshold is 56%. Extra."),
+        (55, 54.7),
+        ("grade B", "grade A"),
+    ],
+)
+def test_exact_percentage_layer_rejects_any_other_change(before, after):
+    module = _load_module()
+    delta = {"path": "/report/findings/0/body/0/html", "before": before, "after": after}
+    with pytest.raises(module.CompatibilityError, match="exact-percentage"):
+        module._verify_exact_percentage_contract(_percentage_contract(public_deltas=[delta]))
+
+
+def test_exact_percentage_layer_rejects_a_changed_identity():
+    module = _load_module()
+    with pytest.raises(module.CompatibilityError, match="exact-percentage"):
+        module._verify_exact_percentage_contract(_percentage_contract(rubric_version="3.1"))
+
+
+def test_exact_percentage_layer_does_not_mask_other_drift():
+    module = _load_module()
+    delta = {"path": "/text", "before": "1 of 3 (33%)", "after": "1 of 3 (33.3%)"}
+    expected = module._apply_policy_deltas({"text": "1 of 3 (33%)", "score": 38}, [delta])
+    assert expected == {"text": "1 of 3 (33.3%)", "score": 38}
+    with pytest.raises(module.CompatibilityError, match="before value differs"):
+        module._apply_policy_deltas({"text": "1 of 4 (25%)", "score": 38}, [delta])

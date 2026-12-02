@@ -1,0 +1,143 @@
+{
+  "rubric_version": "3.0",
+  "schema_version": 1,
+  "normalization": "Applied after the default-AA-admin layer. Each delta changes only a whole percentage in finding text into the same share with one decimal.",
+  "public_deltas": [
+    {
+      "path": "/fixtures/aa_snapshot_messy.json/fail_below_a_report/findings/7/body/0/html",
+      "before": "41 of 75 components (55%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name.",
+      "after": "41 of 75 components (54.7%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name."
+    },
+    {
+      "path": "/fixtures/aa_snapshot_messy.json/report/findings/7/body/0/html",
+      "before": "41 of 75 components (55%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name.",
+      "after": "41 of 75 components (54.7%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name."
+    },
+    {
+      "path": "/fixtures/cja_snapshot_messy.json/fail_below_a_report/findings/6/body/1/body_html",
+      "before": "Dimensions: 120 of 203 missing (59%). The rubric threshold is 56%.",
+      "after": "Dimensions: 120 of 203 missing (59.1%). The rubric threshold is 56%."
+    },
+    {
+      "path": "/fixtures/cja_snapshot_messy.json/fail_below_a_report/findings/10/body/0/html",
+      "before": "402 of 487 components (83%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name.",
+      "after": "402 of 487 components (82.5%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name."
+    },
+    {
+      "path": "/fixtures/cja_snapshot_messy.json/report/findings/6/body/1/body_html",
+      "before": "Dimensions: 120 of 203 missing (59%). The rubric threshold is 56%.",
+      "after": "Dimensions: 120 of 203 missing (59.1%). The rubric threshold is 56%."
+    },
+    {
+      "path": "/fixtures/cja_snapshot_messy.json/report/findings/10/body/0/html",
+      "before": "402 of 487 components (83%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name.",
+      "after": "402 of 487 components (82.5%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name."
+    },
+    {
+      "path": "/trend/report/points/1/report/findings/5/body/1/body_html",
+      "before": "Dimensions: 120 of 203 missing (59%). The rubric threshold is 56%.",
+      "after": "Dimensions: 120 of 203 missing (59.1%). The rubric threshold is 56%."
+    },
+    {
+      "path": "/trend/report/points/1/report/findings/9/body/0/html",
+      "before": "402 of 487 components (83%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name.",
+      "after": "402 of 487 components (82.5%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name."
+    }
+  ],
+  "correctness_cases": {
+    "cja-clean-strict": [],
+    "cja-messy-strict": [
+      {
+        "path": "/report/findings/6/body/1/body_html",
+        "before": "Dimensions: 120 of 203 missing (59%). The rubric threshold is 56%.",
+        "after": "Dimensions: 120 of 203 missing (59.1%). The rubric threshold is 56%."
+      },
+      {
+        "path": "/report/findings/10/body/0/html",
+        "before": "402 of 487 components (83%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name.",
+        "after": "402 of 487 components (82.5%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name."
+      }
+    ],
+    "boolean-cja-false-strict": [],
+    "boolean-cja-text-false-strict": [],
+    "boolean-cja-invalid-strict": [],
+    "history-cja-false-strict": [],
+    "history-cja-text-false-strict": [],
+    "history-cja-invalid-strict": [],
+    "duplicates-cja-False-strict": [],
+    "duplicates-cja-True-strict": [],
+    "aa-clean-strict": [],
+    "aa-messy-strict": [
+      {
+        "path": "/report/findings/7/body/0/html",
+        "before": "41 of 75 components (55%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name.",
+        "after": "41 of 75 components (54.7%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name."
+      }
+    ],
+    "boolean-aa-false-strict": [],
+    "boolean-aa-text-false-strict": [],
+    "boolean-aa-invalid-strict": [],
+    "history-aa-false-strict": [],
+    "history-aa-text-false-strict": [],
+    "history-aa-invalid-strict": [],
+    "duplicates-aa-False-strict": [],
+    "duplicates-aa-True-strict": [],
+    "attribution-decay-strict": [],
+    "attribution-explicit-strict": [],
+    "attribution-unrelated-strict": [],
+    "enabled-false-strict": [],
+    "enabled-text-false-strict": [],
+    "enabled-invalid-strict": [],
+    "chronology-latest-strict": [],
+    "chronology-trend-strict": [],
+    "chronology-at-strict": [],
+    "cja-clean-pragmatic": [],
+    "cja-messy-pragmatic": [
+      {
+        "path": "/report/findings/6/body/0/html",
+        "before": "402 of 487 components (83%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name.",
+        "after": "402 of 487 components (82.5%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name."
+      }
+    ],
+    "boolean-cja-false-pragmatic": [],
+    "boolean-cja-text-false-pragmatic": [],
+    "boolean-cja-invalid-pragmatic": [],
+    "history-cja-false-pragmatic": [],
+    "history-cja-text-false-pragmatic": [],
+    "history-cja-invalid-pragmatic": [],
+    "duplicates-cja-False-pragmatic": [],
+    "duplicates-cja-True-pragmatic": [],
+    "aa-clean-pragmatic": [],
+    "aa-messy-pragmatic": [
+      {
+        "path": "/report/findings/3/body/0/html",
+        "before": "41 of 75 components (55%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name.",
+        "after": "41 of 75 components (54.7%) have no tags. Tags are the cheapest way to keep schema browsing tractable as the data view grows; without them, finding components by purpose requires reading every name."
+      }
+    ],
+    "boolean-aa-false-pragmatic": [],
+    "boolean-aa-text-false-pragmatic": [],
+    "boolean-aa-invalid-pragmatic": [],
+    "history-aa-false-pragmatic": [],
+    "history-aa-text-false-pragmatic": [],
+    "history-aa-invalid-pragmatic": [],
+    "duplicates-aa-False-pragmatic": [],
+    "duplicates-aa-True-pragmatic": [],
+    "attribution-decay-pragmatic": [],
+    "attribution-explicit-pragmatic": [],
+    "attribution-unrelated-pragmatic": [],
+    "enabled-false-pragmatic": [],
+    "enabled-text-false-pragmatic": [],
+    "enabled-invalid-pragmatic": [],
+    "chronology-latest-pragmatic": [],
+    "chronology-trend-pragmatic": [],
+    "chronology-at-pragmatic": [],
+    "custom-GOV-002-0": [],
+    "custom-GOV-002-1": [],
+    "custom-GOV-002-2": [],
+    "custom-GOV-006-0": [],
+    "custom-GOV-006-1": [],
+    "custom-GOV-006-2": [],
+    "custom-GOV-001-0": []
+  }
+}

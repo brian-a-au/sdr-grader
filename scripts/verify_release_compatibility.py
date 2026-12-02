@@ -630,13 +630,16 @@ def verify_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") -> None:
         policy_expected = _apply_policy_deltas(
             _expected_candidate_from_baseline(baseline), policy["public_deltas"]
         )
-        expected_candidate = _apply_default_aa_admin_contract(
-            policy_expected, _load_default_aa_admin_contract(fixture_root)
+        expected_candidate = _apply_policy_deltas(
+            _apply_default_aa_admin_contract(
+                policy_expected, _load_default_aa_admin_contract(fixture_root)
+            ),
+            _load_exact_percentage_contract(fixture_root)["public_deltas"],
         )
         if not _exact_json_equal(candidate, expected_candidate):
             raise CompatibilityError(
-                "public matrix differs beyond exact reference-policy deltas or the "
-                "reviewed default-AA-admin layer"
+                "public matrix differs beyond exact reference-policy deltas, the "
+                "reviewed default-AA-admin layer or the exact-percentage layer"
             )
 
 
@@ -863,6 +866,51 @@ def _apply_default_aa_admin_contract(original: Any, contract: dict[str, Any]) ->
     return expected
 
 
+_PERCENTAGE = re.compile(r"(?<![\d.])\d+(?:\.\d)?%")
+
+
+def _is_exact_percentage_change(before: Any, after: Any) -> bool:
+    """True when two texts differ only in percentages shown with more precision."""
+    if not isinstance(before, str) or not isinstance(after, str) or before == after:
+        return False
+    if _PERCENTAGE.sub("%", before) != _PERCENTAGE.sub("%", after):
+        return False
+    old_values = _PERCENTAGE.findall(before)
+    new_values = _PERCENTAGE.findall(after)
+    if len(old_values) != len(new_values):
+        return False
+    for old, new in zip(old_values, new_values, strict=True):
+        if old == new:
+            continue
+        # The old text was a whole percent. The new text is the same share with
+        # one decimal, so it lies within half a percent plus display rounding.
+        if "." in old or abs(float(new[:-1]) - float(old[:-1])) > 0.55 + 1e-9:
+            return False
+    return True
+
+
+def _verify_exact_percentage_contract(contract: dict[str, Any]) -> None:
+    # No package version here: the layer is checked in before its release has one.
+    identity = (contract.get("rubric_version"), contract.get("schema_version"))
+    if identity != ("3.0", 1):
+        raise CompatibilityError("exact-percentage expectation identity differs")
+    groups = [contract["public_deltas"], *contract["correctness_cases"].values()]
+    for deltas in groups:
+        for delta in deltas:
+            if not _is_exact_percentage_change(delta.get("before"), delta.get("after")):
+                raise CompatibilityError(
+                    "exact-percentage delta changes more than a percentage: "
+                    f"{delta.get('path')}"
+                )
+
+
+def _load_exact_percentage_contract(fixtures: Path) -> dict[str, Any]:
+    """Load the reviewed layer for whole-percent text that became exact."""
+    contract = json.loads((fixtures / "exact_percentage_text/compatibility.json").read_text())
+    _verify_exact_percentage_contract(contract)
+    return contract
+
+
 def _apply_policy_deltas(original: Any, deltas: list[dict[str, Any]]) -> Any:
     """Apply exact reviewed pointer changes without normalizing candidate behavior."""
     expected = copy.deepcopy(original)
@@ -972,6 +1020,7 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
     expected = json.loads((fixtures / "correctness_1_3/expectations.json").read_text())
     policy = _load_policy_contract(fixtures)
     default_aa_admin = _load_default_aa_admin_contract(fixtures)
+    exact_percentage = _load_exact_percentage_contract(fixtures)
     if expected["baseline_commit"] != CORRECTNESS_BASELINE_COMMIT:
         raise CompatibilityError("correctness expectation baseline identity differs")
     with tempfile.TemporaryDirectory(prefix="sdr-grader-correctness-") as temporary:
@@ -1005,18 +1054,22 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
             raise CompatibilityError("correctness case matrix differs from reviewed contract")
         if policy["correctness_cases"].keys() != baseline.keys():
             raise CompatibilityError("reference-policy case matrix differs")
+        if exact_percentage["correctness_cases"].keys() != baseline.keys():
+            raise CompatibilityError("exact-percentage case matrix differs")
         for name in baseline:
             legacy = expected["cases"][name]
             _verify_correctness_case(name, baseline[name], legacy["candidate"], legacy)
             policy_expected = _apply_policy_deltas(
                 legacy["candidate"], policy["correctness_cases"][name]
             )
-            current_expected = _apply_default_aa_admin_contract(
-                policy_expected, default_aa_admin
+            current_expected = _apply_policy_deltas(
+                _apply_default_aa_admin_contract(policy_expected, default_aa_admin),
+                exact_percentage["correctness_cases"][name],
             )
             if not _exact_json_equal(candidate[name], current_expected):
                 raise CompatibilityError(
-                    f"{name}: candidate differs beyond exact default-AA-admin deltas"
+                    f"{name}: candidate differs beyond exact default-AA-admin "
+                    "or exact-percentage deltas"
                 )
     print(f"v1.2.9 correctness compatibility verified: {len(baseline)} exact outcomes; "
           "all five corrections, both platforms/packs, custom packs, typed errors, "
