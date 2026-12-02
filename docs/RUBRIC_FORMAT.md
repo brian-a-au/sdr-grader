@@ -182,6 +182,10 @@ Checks not listed take no params.
 | `casing_consistency` | `min_consistency` | number in [0, 1] |
 | `casing_consistency` | `tag_filter` | string, or null |
 | `casing_consistency` | `target` | one collection name |
+| `cross_kind_name_collisions` | `threshold` | number in [0, 1] |
+| `default_labels_unrenamed` | `aa_default_label_patterns` | list of regular expression strings |
+| `default_labels_unrenamed` | `targets` | non-empty list of collection names |
+| `default_labels_unrenamed` | `threshold` | number in [0, 1] |
 | `description_echoes_name` | `filler_words` | list of strings |
 | `description_echoes_name` | `targets` | non-empty list of collection names |
 | `description_echoes_name` | `threshold` | number in [0, 1] |

@@ -81,6 +81,13 @@ def _regex(value: Any, label: str) -> None:
         ) from exc
 
 
+def _regex_list(value: Any, label: str) -> None:
+    if not isinstance(value, list):
+        raise RubricValidationError(f"{label} must be a list of regular expression strings")
+    for pattern in value:
+        _regex(pattern, label)
+
+
 def _target(value: Any, label: str) -> None:
     if not isinstance(value, str) or value not in KNOWN_TARGETS:
         raise RubricValidationError(
@@ -145,6 +152,7 @@ RATIO = ParamSpec("number in [0, 1]", _number(float, 0.0, 1.0))
 NON_NEGATIVE_FLOAT = ParamSpec("number >= 0", _number(float, 0.0, None))
 NON_NEGATIVE_INT = ParamSpec("integer >= 0", _number(int, 0, None))
 REGEX = ParamSpec("regular expression string", _regex)
+REGEX_LIST = ParamSpec("list of regular expression strings", _regex_list)
 TARGET = ParamSpec("one collection name", _target)
 TARGETS = ParamSpec("non-empty list of collection names", _targets)
 OPTIONAL_STRING = ParamSpec("string, or null", _string, nullable=True)

@@ -7,12 +7,14 @@ descriptions are graded by the reused `*missing_descriptions` checks.
 
 from __future__ import annotations
 
+import re
+from collections import defaultdict
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
 from sdr_grader.render import Finding, FindingBlock
 from sdr_grader.rules.checks._helpers import make_finding, normalize_text, pct, text_key
-from sdr_grader.rules.params import NON_NEGATIVE_INT, RATIO, STRING_LIST, TARGETS
+from sdr_grader.rules.params import NON_NEGATIVE_INT, RATIO, REGEX_LIST, STRING_LIST, TARGETS
 from sdr_grader.rules.registry import register_check
 
 if TYPE_CHECKING:
@@ -169,3 +171,107 @@ def check_thin_descriptions(impl: Implementation, ctx: RuleContext) -> list[Find
         ),
         population_noun="described components",
     )
+
+
+# Adobe Analytics names a new variable by its slot until someone renames it.
+_DEFAULT_AA_LABEL_PATTERNS = [
+    r"(custom )?(conversion )?e-?var ?\d+",
+    r"(custom )?(traffic )?prop(erty)? ?\d+",
+    r"(custom )?(success )?event ?\d+",
+    r"(custom )?list ?(var|variable|prop) ?\d+",
+    r"hier(archy)? ?\d+",
+]
+_SCHEMA_PATH_SEPARATORS = re.compile(r"[./]")
+
+
+def _cja_default_keys(component: Any) -> set[str]:
+    """Keys a CJA name would have if nobody renamed it: its ID or schema field."""
+    candidates = [component.id, component.id.rsplit("/", 1)[-1]]
+    schema_path = component.platform_specific.get("schemaPath")
+    if isinstance(schema_path, str):
+        candidates.append(_SCHEMA_PATH_SEPARATORS.split(schema_path)[-1])
+    return {text_key(candidate) for candidate in candidates} - {""}
+
+
+@register_check(
+    "default_labels_unrenamed",
+    params={
+        "threshold": RATIO,
+        "targets": TARGETS,
+        "aa_default_label_patterns": REGEX_LIST,
+    },
+)
+def check_default_labels_unrenamed(impl: Implementation, ctx: RuleContext) -> list[Finding]:
+    """Fire when too many components still carry the label the platform gave them."""
+    threshold = float(ctx.params.get("threshold", 0.20))
+    targets = list(ctx.params.get("targets", ["dimensions", "metrics"]))
+    patterns = [
+        re.compile(pattern, re.IGNORECASE)
+        for pattern in ctx.params.get("aa_default_label_patterns", _DEFAULT_AA_LABEL_PATTERNS)
+    ]
+
+    def is_default(component: Any) -> bool:
+        if impl.platform == "aa":
+            name = component.name.strip()
+            return any(pattern.fullmatch(name) for pattern in patterns)
+        return text_key(component.name) in _cja_default_keys(component)
+
+    return _ratio_finding(
+        ctx,
+        population=_targeted(impl, targets),
+        matches=is_default,
+        threshold=threshold,
+        title="{n} component{s} still named by a default label",
+        paragraph=(
+            "These components keep the label the platform assigned: a variable slot "
+            "in Adobe Analytics, or the component ID or schema field in Customer "
+            "Journey Analytics. The label says where the data sits, not what it means, "
+            "so an AI agent cannot match a business question to the component."
+        ),
+        population_noun="components",
+    )
+
+
+@register_check("cross_kind_name_collisions", params={"threshold": RATIO})
+def check_cross_kind_name_collisions(impl: Implementation, ctx: RuleContext) -> list[Finding]:
+    """Fire when too many dimensions and metrics share a name across kinds."""
+    threshold = float(ctx.params.get("threshold", 0.05))
+    sides = {
+        "dimensions": [*impl.dimensions, *impl.derived_fields],
+        "metrics": [*impl.metrics, *impl.calculated_metrics],
+    }
+    ids_by_key: dict[str, dict[str, list[str]]] = {side: defaultdict(list) for side in sides}
+    for side, components in sides.items():
+        for component in components:
+            key = text_key(component.name)
+            if key:
+                ids_by_key[side][key].append(component.id)
+    shared = sorted(ids_by_key["dimensions"].keys() & ids_by_key["metrics"].keys())
+    total = sum(len(components) for components in sides.values())
+    colliding = sum(len(ids_by_key[side][key]) for side in sides for key in shared)
+    if not total or colliding / total <= threshold:
+        return []
+    items = [
+        f"{key!r} dimensions: {', '.join(sorted(ids_by_key['dimensions'][key]))}; "
+        f"metrics: {', '.join(sorted(ids_by_key['metrics'][key]))}"
+        for key in shared
+    ]
+    return [
+        make_finding(
+            ctx,
+            title=(
+                f"{len(shared)} name{'' if len(shared) == 1 else 's'} shared by a "
+                "dimension and a metric"
+            ),
+            paragraph=(
+                "A dimension and a metric (or calculated metric) carry the same name once "
+                "case, spacing and punctuation are ignored. An AI agent mapping a question "
+                "to a component cannot tell which one is meant."
+            ),
+            distribution=(
+                f"{colliding} of {total} dimensions and metrics ({pct(colliding, total)}%). "
+                f"The rubric threshold is {round(threshold * 100)}%."
+            ),
+            extra_blocks=[FindingBlock(kind="components", items=items)],
+        )
+    ]

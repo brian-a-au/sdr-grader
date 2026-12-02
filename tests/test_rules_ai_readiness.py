@@ -181,3 +181,139 @@ def test_description_checks_are_silent_without_described_components(check, platf
     assert _run(check, impl(platform=platform), threshold=0.0) == []
     undescribed = impl(platform=platform, dimensions=_dims([("A", None), ("B", "  ")]))
     assert _run(check, undescribed, threshold=0.0) == []
+
+
+# ---------------------------------------------------------------------------
+# default_labels_unrenamed
+# ---------------------------------------------------------------------------
+
+
+def _named(names, *, prefix="variables/d"):
+    return [
+        component(i, comp_type="dimension", cid=f"{prefix}{i}", name=name)
+        for i, name in enumerate(names, start=1)
+    ]
+
+
+def _cja_dim(cid, name, schema_path="unset"):
+    dim = component(1, comp_type="dimension", cid=cid, name=name)
+    if schema_path != "unset":
+        dim.platform_specific["schemaPath"] = schema_path
+    return dim
+
+
+def test_default_labels_aa_matches_default_variants_only():
+    defaults = [
+        "eVar 12", "evar12", "Custom eVar 3", "Prop 4", "Custom Event 7", "Event 7",
+        "List Var 2", " eVar 5 ",
+    ]  # fmt: skip
+    renamed = ["Event Registration", "eVar 12 - Campaign", "Proposal 4", "Internal Search Term"]
+    implementation = impl(platform="aa", dimensions=_named(defaults + renamed))
+    findings = _run("default_labels_unrenamed", implementation, threshold=0.2)
+    assert len(findings) == 1
+    assert _items(findings[0]) == sorted(
+        f"variables/d{i}  {name}" for i, name in enumerate(defaults, start=1)
+    )
+
+
+def test_default_labels_aa_patterns_are_a_param():
+    implementation = impl(platform="aa", dimensions=_named(["eVar 1", "Slot 9"]))
+    findings = _run(
+        "default_labels_unrenamed", implementation, threshold=0.0,
+        aa_default_label_patterns=[r"slot \d+"],
+    )  # fmt: skip
+    assert _items(findings[0]) == ["variables/d2  Slot 9"]
+
+
+def test_default_labels_cja_matches_id_id_suffix_and_schema_path_tail():
+    dims = [
+        _cja_dim("variables/evar1", "evar1"),
+        _cja_dim("variables/evar2", "variables/evar2"),
+        _cja_dim("variables/a3", "Value", "web.webPageDetails.pageViews.value"),
+        _cja_dim("variables/a4", "page_views", "web/webPageDetails/pageViews"),
+        _cja_dim("variables/a5", "Page Views", "web.webPageDetails.pageViews.value"),
+        _cja_dim("variables/a6", "Orders"),
+    ]
+    findings = _run("default_labels_unrenamed", impl(dimensions=dims), threshold=0.5)
+    assert len(findings) == 1
+    assert _items(findings[0]) == [
+        "variables/a3  Value",
+        "variables/a4  page_views",
+        "variables/evar1  evar1",
+        "variables/evar2  variables/evar2",
+    ]
+
+
+@pytest.mark.parametrize("schema_path", [None, 7, "", "...", ["a", "b"]])
+def test_default_labels_cja_ignores_unusable_schema_paths(schema_path):
+    dims = [_cja_dim("variables/a1", "Orders", schema_path)]
+    assert _run("default_labels_unrenamed", impl(dimensions=dims), threshold=0.0) == []
+
+
+def test_default_labels_keeps_platform_rules_apart():
+    aa_style = _named(["eVar 1"], prefix="variables/x")
+    assert _run("default_labels_unrenamed", impl(dimensions=aa_style), threshold=0.0) == []
+    cja_style = [_cja_dim("variables/evar1", "evar1 lookup")]
+    cja_style[0].platform_specific["schemaPath"] = "a.evar1 lookup"
+    assert (
+        _run("default_labels_unrenamed", impl(platform="aa", dimensions=cja_style), threshold=0.0)
+        == []
+    )
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+def test_default_labels_threshold_targets_and_empty_implementation(platform):
+    names = ["eVar 1", "Orders"] if platform == "aa" else ["d1", "Orders"]
+    cids = "variables/d"
+    implementation = impl(platform=platform, dimensions=_named(names, prefix=cids))
+    assert _run("default_labels_unrenamed", implementation, threshold=0.5) == []
+    assert len(_run("default_labels_unrenamed", implementation, threshold=0.49)) == 1
+    assert (
+        _run("default_labels_unrenamed", implementation, threshold=0.0, targets=["metrics"]) == []
+    )
+    assert _run("default_labels_unrenamed", impl(platform=platform), threshold=0.0) == []
+
+
+# ---------------------------------------------------------------------------
+# cross_kind_name_collisions
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+def test_cross_kind_collision_between_dimension_metric_and_calculated_metric(platform):
+    implementation = impl(
+        platform=platform,
+        dimensions=_named(["Orders", "Channel"]),
+        metrics=[component(1, name="orders", cid="metrics/m1"), component(2, name="Revenue")],
+        calc=[calc("cm1", name="ORDERS!"), calc("cm2", name="Margin")],
+    )
+    findings = _run("cross_kind_name_collisions", implementation, threshold=0.4)
+    assert len(findings) == 1
+    assert _items(findings[0]) == ["'orders' dimensions: variables/d1; metrics: cm1, metrics/m1"]
+    assert _run("cross_kind_name_collisions", implementation, threshold=0.5) == []
+
+
+def test_cross_kind_counts_derived_fields_as_dimensions():
+    implementation = impl(
+        derived=[component(1, comp_type="derived_field", cid="df1", name="Orders")],
+        metrics=[component(1, name="Orders", cid="metrics/m1")],
+    )
+    findings = _run("cross_kind_name_collisions", implementation, threshold=0.0)
+    assert _items(findings[0]) == ["'orders' dimensions: df1; metrics: metrics/m1"]
+
+
+def test_cross_kind_ignores_same_kind_duplicates_and_empty_keys():
+    same_kind = impl(dimensions=_named(["Orders", "Orders"]))
+    assert _run("cross_kind_name_collisions", same_kind, threshold=0.0) == []
+    punctuation = impl(
+        dimensions=_named(["--"]), metrics=[component(1, name="!!", cid="metrics/m1")]
+    )
+    assert _run("cross_kind_name_collisions", punctuation, threshold=0.0) == []
+    assert _run("cross_kind_name_collisions", impl(), threshold=0.0) == []
+
+
+def test_cross_kind_keeps_distinct_non_ascii_names_apart():
+    implementation = impl(
+        dimensions=_named(["収益"]), metrics=[component(1, name="売上", cid="metrics/m1")]
+    )
+    assert _run("cross_kind_name_collisions", implementation, threshold=0.0) == []
