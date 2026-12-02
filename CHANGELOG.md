@@ -35,8 +35,9 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   thresholds are provisional. See `docs/AI_READINESS.md`.
 - AIR-005 also counts a description whose text before the first colon or dash
   is a marker such as `TODO`. The markers are the `placeholder_prefixes` param.
-- The `strict`, `pragmatic` and `aa-admin` packs are unchanged, and the report
-  schema is unchanged. Grades and report bytes for those packs are the same.
+- Adding this pack changes nothing in the `strict`, `pragmatic` and `aa-admin`
+  packs or in the report schema. The one change to the default packs in this
+  release is listed under "Default packs" below.
 - Custom packs can use the five new checks. `aa_default_label_patterns` takes
   a list of regular expressions, checked when the pack loads.
 - `schemaPath` is now a documented CJA `platform_specific` key.
@@ -47,10 +48,25 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   "Prop 65" or "Event 2024".
 - AIR-008 no longer reports a name shared only by Adobe built-in components on
   AA, which a customer cannot rename. The `duplicate_component_names` check
-  has a new param for this, `ignore_builtin_only`, which is off by default, so
-  SCH-001 in `strict` and `pragmatic` is unchanged.
+  has a new param for this, `ignore_builtin_only`, which is off by default.
 - `aa_builtin` is a new documented AA `platform_specific` key, set by the AA
   adapter on every dimension and metric.
+
+### Default packs
+
+One fix changes the output of `strict` and `pragmatic`. The pack versions,
+thresholds, severities, weights and rule sets are the same.
+
+- **SCH-001 on Adobe Analytics: some grades change.** SCH-001 no longer
+  reports a name shared only by Adobe built-in components. Adobe ships
+  built-in dimensions and metrics that share a name, and a customer cannot
+  rename a built-in, so the rule asked for a fix that was not possible. A
+  built-in name reused by a custom variable is still reported. For an AA
+  snapshot whose only duplicate names were built-in pairs, SCH-001 no longer
+  fires, the grade rises, and the `--fail-below` result can change from exit
+  code 2 to exit code 0. CJA results are the same. A custom pack that uses
+  `duplicate_component_names` keeps the old behavior unless it sets
+  `ignore_builtin_only: true`.
 
 ### Input
 

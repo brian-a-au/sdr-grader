@@ -35,7 +35,7 @@ Dispositions mean:
 
 | Rule | Disposition | Runtime-aligned note |
 |---|---|---|
-| SCH-001 | Solid | Detects duplicate names within the same normalized `Component.component_type` across metrics, dimensions, and derived fields. |
+| SCH-001 | Solid | Detects duplicate names within the same normalized `Component.component_type` across metrics, dimensions, and derived fields. On AA it does not report a name shared only by Adobe built-in components, which a customer cannot rename. |
 | SCH-002 | Solid | Compares canonical references against inventory; policy 2.1 excludes only typed unresolved calculated-metric segment references, retaining unverified diagnostics and other penalties. |
 | SCH-003 | Solid | Measures the maximum missing-description ratio across normalized metrics and dimensions; pack parameters set the threshold. |
 | SCH-004 | Solid | Detects rate/percent-shaped names paired with integer-shaped normalized data types. Adobe's AA 2.0 API collapses counter/numeric detail, so this is a shape check, not an admin-event-type audit. |

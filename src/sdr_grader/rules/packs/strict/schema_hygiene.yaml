@@ -27,6 +27,10 @@ rules:
     check: duplicate_component_names
     params:
       targets: [metrics, dimensions, derived_fields]
+      # Adobe Analytics ships built-in components that share a name, and a
+      # customer cannot rename a built-in. A name shared only by built-ins is
+      # not reported. A built-in name reused by a custom variable still is.
+      ignore_builtin_only: true
     rationale: |
       When two components share a name, downstream tooling and humans pick
       different ones in different reports, surfacing as &ldquo;the dashboards
