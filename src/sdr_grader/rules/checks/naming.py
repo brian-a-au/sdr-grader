@@ -12,7 +12,8 @@ from sdr_grader.render import Finding, FindingBlock
 from sdr_grader.rules.checks._helpers import (
     all_components,
     make_finding,
-    pct,
+    percent_of,
+    percent_text,
 )
 from sdr_grader.rules.params import OPTIONAL_STRING, RATIO, REGEX, SYNONYM_GROUPS, TARGET, TARGETS
 from sdr_grader.rules.registry import register_check
@@ -63,13 +64,13 @@ def check_prefix_consistency(
         for c in outliers
     ]
     paragraph = Markup(
-        '{}% of {} follow the <span class="mono">{}</span> prefix convention. '
-        "The rubric expects ≥ {}%. {} component{} from the established pattern."
+        '{} of {} follow the <span class="mono">{}</span> prefix convention. '
+        "The rubric expects ≥ {}. {} component{} from the established pattern."
     ).format(
-        round(consistency * 100),
+        percent_text(consistency),
         _target_display(target, tag_filter),
         dominant_prefix,
-        round(threshold * 100),
+        percent_text(threshold),
         len(outliers),
         "s diverge" if len(outliers) != 1 else " diverges",
     )
@@ -173,9 +174,9 @@ def check_casing_consistency(
     ]
     items = [f"{c.id}  name={c.name!r}" for c in outliers]
     paragraph = (
-        f"{pct(dominant_count, len(pool))}% of "
+        f"{percent_of(dominant_count, len(pool))} of "
         f"{_target_display(target, tag_filter)} use {dominant_style}. The "
-        f"rubric expects ≥ {round(threshold * 100)}% on a single casing style. "
+        f"rubric expects ≥ {percent_text(threshold)} on a single casing style. "
         f"{len(outliers)} component name{'s diverge' if len(outliers) != 1 else ' diverges'}."
     )
     return [
