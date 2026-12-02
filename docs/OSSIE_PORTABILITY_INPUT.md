@@ -66,7 +66,14 @@ Each component record has:
 
 A record is identified by its `kind` and `component_id` together, so a
 dimension and a metric may share an ID. AA eVars and props are `dimension`,
-and AA events are `metric`, matching the grader's normalized model.
+and AA events are `metric`, matching the grader's normalized model. IDs are
+compared as text, with no trimming and no change of case.
+
+Report a CJA derived field once, with the kind `derived_field`. A
+cja_auto_sdr export can repeat a derived field under `dimensions` or
+`metrics`. The grader keeps it once, as a derived field, so a record that
+reports the repeated entry as a `dimension` or `metric` names a component the
+snapshot does not hold, and the rules are excluded.
 
 ### Outcomes
 
@@ -160,7 +167,9 @@ error, not an exclusion: the run stops with
 This covers unknown or missing keys, a wrong value type, empty required text,
 an unknown `platform`, `kind`, `outcome` or `rung`, and two records with the
 same `kind` and `component_id`. The message does not echo input values. This
-validation runs only when a selected pack contains a portability rule.
+validation runs only when the selected pack has a portability rule that
+applies to the snapshot's platform and is not suppressed, so the default packs
+ignore the `ossie_portability` key entirely.
 
 ## Assessment and scoring
 

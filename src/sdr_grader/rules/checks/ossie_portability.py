@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from sdr_grader.core.ossie_portability import OssieAssessment, assess_ossie_portability
 from sdr_grader.render import Finding, FindingBlock
-from sdr_grader.rules.checks._helpers import make_finding, pct
+from sdr_grader.rules.checks._helpers import make_finding
 from sdr_grader.rules.params import RATIO
 from sdr_grader.rules.registry import register_check
 
@@ -25,6 +25,19 @@ _PORTABLE = frozenset({"PORTABLE", "REWRITTEN"})
 
 def _assessment(impl: Implementation, ctx: RuleContext, name: str) -> OssieAssessment:
     return ctx.ossie_assessment or assess_ossie_portability(impl, {name})[name]
+
+
+def _percent(share: float) -> str:
+    """A share as a percentage, with one decimal only when it is needed.
+
+    A whole-number percentage would show one silent drop among hundreds of
+    components as "0%" beside a threshold of 0%.
+    """
+    value = share * 100
+    text = f"{value:.1f}".rstrip("0").rstrip(".")
+    if text == "0" and value > 0:
+        return "less than 0.1%"
+    return f"{text}%"
 
 
 def _share_finding(
@@ -46,8 +59,8 @@ def _share_finding(
             title=ctx.rule_name,
             paragraph=paragraph,
             distribution=(
-                f"{share_of} of {len(population)} ({pct(share_of, len(population))}%). "
-                f"The rubric {limit_text} is {round(limit * 100)}%."
+                f"{share_of} of {len(population)} ({_percent(share_of / len(population))}). "
+                f"The rubric {limit_text} is {_percent(limit)}."
             ),
             extra_blocks=[
                 FindingBlock(

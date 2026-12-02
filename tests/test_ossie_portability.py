@@ -443,3 +443,90 @@ def test_cli_rejects_malformed_evidence_without_writing_a_report(tmp_path, capsy
     assert rc not in (SUCCESS, GRADE_BELOW_THRESHOLD)
     assert "ossie_portability: malformed or duplicate evidence" in capsys.readouterr().err
     assert not html.exists()
+
+
+# ---------------------------------------------------------------------------
+# Inputs found in review
+# ---------------------------------------------------------------------------
+
+
+def _distribution(finding):
+    return next(b.body_html for b in finding.body if b.label == "Distribution")
+
+
+def test_a_small_silent_drop_share_is_not_shown_as_zero_percent():
+    impl = implementation("aa")
+    template = impl.dimensions[0]
+    document = evidence("aa", "all_portable")
+    for n in range(400):
+        clone = copy.deepcopy(template)
+        clone.id = f"variables/extra{n}"
+        impl.dimensions.append(clone)
+        document["components"].append(
+            {"component_id": clone.id, "kind": "dimension", "outcome": "PORTABLE"}
+        )
+    document["components"][0]["outcome"] = "DROPPED_SILENT"
+    impl.supplementary_data["ossie_portability"] = document
+    (finding,) = _check("ossie_dropped_silent", impl)
+    assert _distribution(finding) == "1 of 408 (0.2%). The rubric threshold is 0%."
+
+
+def test_distribution_text_keeps_one_decimal_only_when_needed():
+    impl = implementation("aa", "description_only")
+    (finding,) = _check("ossie_vendor_only_or_placeholder", impl, threshold=0.125)
+    assert _distribution(finding) == "8 of 8 (100%). The rubric threshold is 12.5%."
+    (finding,) = _check("ossie_calc_metrics_portable", impl)
+    assert _distribution(finding) == "0 of 2 (0%). The rubric minimum share is 50%."
+
+
+def test_cja_derived_field_echoed_as_a_dimension_is_reported_once_as_a_derived_field():
+    # cja_auto_sdr can repeat a derived field under dimensions; the grader's
+    # model holds it once, as a derived field, and the evidence must match.
+    snapshot = json.loads((FIXTURES / "cja/snapshot.json").read_text(encoding="utf-8"))
+    snapshot["dimensions"].append(
+        {"id": "derived/df_channel", "name": "Channel Group", "type": "string", "tags": []}
+    )
+    impl = adapt_snapshot(snapshot, source="snapshot.json", platform_override=None)
+    impl.supplementary_data["ossie_portability"] = evidence("cja", "all_portable")
+    assert not assess(impl).not_assessed
+    echoed = evidence("cja", "all_portable")
+    echoed["components"].append(
+        {"component_id": "derived/df_channel", "kind": "dimension", "outcome": "PORTABLE"}
+    )
+    impl.supplementary_data["ossie_portability"] = echoed
+    assert assess(impl).reason == REASONS["unknown"]
+
+
+def test_reason_text_never_reaches_the_report():
+    document = evidence("aa", "silent_drop")
+    for component in document["components"]:
+        component["reason"] = "<script>REASON-MARKER</script>"
+    report = graded("aa", document=document)
+    assert fired(report) == ["PORT-003"]
+    assert "REASON-MARKER" not in render(report)
+    assert "REASON-MARKER" not in json.dumps(report_to_dict(report))
+
+
+@pytest.mark.parametrize("pack", ["strict", "pragmatic", "aa-admin"])
+def test_malformed_evidence_does_not_touch_packs_without_portability_rules(tmp_path, pack):
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"protocol_version": 1, "components": "x"}), encoding="utf-8")
+    outputs = []
+    for extra in ([], ["--extra-input", f"ossie_portability={bad}"]):
+        html = tmp_path / f"{len(outputs)}.html"
+        data = tmp_path / f"{len(outputs)}.json"
+        rc = main(
+            [str(FIXTURES / "aa/snapshot.json"), "--pack", pack, "--output", str(html),
+             "--json", str(data), "--quiet", *extra]
+        )  # fmt: skip
+        assert rc in (SUCCESS, GRADE_BELOW_THRESHOLD)
+        outputs.append((html.read_bytes(), data.read_bytes()))
+    assert outputs[0] == outputs[1]
+
+
+def test_a_share_too_small_for_one_decimal_is_not_shown_as_zero():
+    from sdr_grader.rules.checks.ossie_portability import _percent
+
+    assert _percent(1 / 5000) == "less than 0.1%"
+    assert _percent(0) == "0%"
+    assert _percent(1) == "100%"
