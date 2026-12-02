@@ -924,7 +924,7 @@ def test_non_string_rule_entry_key_is_config_error(tmp_path):
 
 
 def test_bundled_packs_load_under_strict_keys():
-    for pack in ("strict", "pragmatic", "aa-admin", "ai-readiness"):
+    for pack in ("strict", "pragmatic", "aa-admin", "ai-readiness", "ossie-portability"):
         rubric = load_rubric(REPO_ROOT / "src" / "sdr_grader" / "rules" / "packs" / pack)
         assert rubric.rules
 

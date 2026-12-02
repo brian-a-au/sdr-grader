@@ -8,13 +8,22 @@ from pathlib import Path
 
 import pytest
 
+from _rule_test_helpers import ctx
+from sdr_grader.cli.exit_codes import GRADE_BELOW_THRESHOLD, SUCCESS
+from sdr_grader.cli.main import main
 from sdr_grader.core.exceptions import InvalidSnapshotError
+from sdr_grader.core.grader import grade
 from sdr_grader.core.ossie_portability import (
     OSSIE_CHECKS,
     OUTCOMES,
     assess_ossie_portability,
 )
 from sdr_grader.input.adapt import adapt_snapshot
+from sdr_grader.render import render
+from sdr_grader.render.json_output import report_to_dict
+from sdr_grader.rules.engine import resolve_rule_inventory
+from sdr_grader.rules.registry import get_check
+from sdr_grader.rules.rubric import load_rubric
 
 FIXTURES = Path(__file__).parent / "fixtures/ossie_portability"
 PLATFORMS = ["aa", "cja"]
@@ -200,3 +209,237 @@ def test_optional_rung_and_reason_are_accepted():
         document["components"][0]["rung"] = f"M{rung}"
         document["components"][0]["reason"] = ""
         assert not assess(implementation("cja", document=document)).not_assessed
+
+
+# ---------------------------------------------------------------------------
+# Gating, methodology notes and the pack
+# ---------------------------------------------------------------------------
+
+PACK = Path(__file__).parents[1] / "src/sdr_grader/rules/packs/ossie-portability"
+RULES = ["PORT-001", "PORT-002", "PORT-003", "PORT-004"]
+OUTCOME_CASES = ["all_portable", "description_only", "mixed", "silent_drop", "dropped_and_rejected"]
+EXCLUDED_CASES = {
+    "excluded_unsupported_version": "version",
+    "excluded_other_instance": "instance",
+    "excluded_unknown_component": "unknown",
+    "excluded_incomplete": "coverage",
+}
+
+
+def graded(platform, case=None, *, document=_NO_DOCUMENT):
+    return grade(implementation(platform, case, document=document), load_rubric(PACK))
+
+
+def fired(report):
+    return sorted(finding.id for finding in report.findings)
+
+
+def test_pack_holds_four_rules_for_both_platforms():
+    rubric = load_rubric(PACK)
+    assert (rubric.pack, rubric.version) == ("ossie-portability", "1.0")
+    assert [rule.id for rule in rubric.rules] == RULES
+    assert {rule.check for rule in rubric.rules} == OSSIE_CHECKS
+    assert all(sorted(rule.platforms) == ["aa", "cja"] for rule in rubric.rules)
+    assert {rule.id: rule.severity for rule in rubric.rules}["PORT-003"] == "high"
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+def test_missing_evidence_excludes_every_rule_and_is_not_a_pass(platform):
+    impl = implementation(platform)
+    rubric = load_rubric(PACK)
+    report = grade(impl, rubric)
+    assert resolve_rule_inventory(impl, rubric).effective_rules == ()
+    assert [s.ids for s in report.methodology.skipped] == [[rule] for rule in RULES]
+    assert all(s.reason == "Not assessed: " + REASONS["absent"] for s in report.methodology.skipped)
+    assert report.findings == []
+    assert "No scoring rules were assessed" in render(report)
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+@pytest.mark.parametrize("case", sorted(EXCLUDED_CASES))
+def test_each_gating_reason_is_noted_in_html_and_json(platform, case):
+    report = graded(platform, case)
+    reason = "Not assessed: " + REASONS[EXCLUDED_CASES[case]]
+    assert report.findings == []
+    assert [s.reason for s in report.methodology.skipped] == [reason] * 4
+    assert reason in render(report)
+    skipped = report_to_dict(report)["methodology"]["skipped"]
+    assert [entry["reason"] for entry in skipped] == [reason] * 4
+    assert [entry["ids"] for entry in skipped] == [[rule] for rule in RULES]
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+def test_assessed_evidence_names_the_converter_in_html_and_json(platform):
+    report = graded(platform, "all_portable")
+    note = (
+        "Ossie portability rules read outcomes reported by synthetic-converter 0.1.0, "
+        "Ossie spec 0.1. They measure the converter's output for this snapshot, not the "
+        "quality of the implementation."
+    )
+    assert report.methodology.skipped == []
+    assert report.findings == []
+    assert report.overall_pct == 100
+    assert note in render(report)
+    assert note in [str(p) for p in report.methodology.paragraphs]
+    assert note in report_to_dict(report)["methodology"]["paragraphs"]
+    assert [str(p) for p in report.methodology.paragraphs].count(note) == 1
+
+
+def test_converter_text_is_escaped_in_html():
+    document = evidence("aa", "all_portable")
+    document["converter_name"] = "<script>alert(1)</script>"
+    html = render(graded("aa", document=document))
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+
+
+def test_other_packs_get_no_portability_note_even_with_evidence():
+    strict = load_rubric(PACK.parent / "strict")
+    with_evidence = grade(implementation("cja", "mixed"), strict)
+    without = grade(implementation("cja"), strict)
+    assert report_to_dict(with_evidence) == report_to_dict(without)
+    assert "Ossie" not in render(with_evidence)
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+@pytest.mark.parametrize(
+    ("case", "expected"),
+    [
+        ("all_portable", []),
+        ("description_only", ["PORT-001", "PORT-002"]),
+        ("silent_drop", ["PORT-003"]),
+        ("dropped_and_rejected", ["PORT-004"]),
+    ],
+)
+def test_each_outcome_mix_fires_its_rules(platform, case, expected):
+    report = graded(platform, case)
+    assert fired(report) == expected
+    assert report.methodology.skipped == []
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+def test_mixed_evidence_lists_the_affected_components(platform):
+    report = graded(platform, "mixed")
+    assert fired(report) == ["PORT-001", "PORT-003", "PORT-004"]
+    items = {
+        finding.id: next(b.items for b in finding.body if b.kind == "components")
+        for finding in report.findings
+    }
+    assert items["PORT-003"] == ["segment  segments/s1  DROPPED_SILENT"]
+    assert items["PORT-004"] == [
+        "calculated_metric  calculatedMetrics/cm2  DROPPED_DIAGNOSED",
+        f"dimension  {implementation(platform).dimensions[2].id}  REJECTED",
+    ]
+
+
+def test_description_only_score_reflects_the_two_fired_rules():
+    # Severity weights: medium 2 + low 1 fired, of 2 + 1 + 3 + 2 assessed.
+    assert graded("aa", "description_only").overall_pct == round((8 - 3) / 8 * 100)
+
+
+def _document_with(outcomes):
+    """AA evidence whose non-calculated-metric components take `outcomes` in order."""
+    document = evidence("aa", "all_portable")
+    others = [c for c in document["components"] if c["kind"] != "calculated_metric"]
+    for component, outcome in zip(others, outcomes, strict=True):
+        component["outcome"] = outcome
+    return document
+
+
+def _check(name, impl, **params):
+    return get_check(name)(impl, ctx("PORT-T", category="ossie_portability", **params))
+
+
+def test_rules_are_silent_at_exactly_their_thresholds():
+    # 8 components: 2 calculated metrics (1 portable-or-rewritten after the edit) and 6 others.
+    document = _document_with(
+        ["SURVIVED_VENDOR_ONLY", "PLACEHOLDER", "DROPPED_SILENT", "DROPPED_DIAGNOSED",
+         "REJECTED", "PORTABLE"]
+    )  # fmt: skip
+    document["components"][5]["outcome"] = "RELABELED"
+    assert document["components"][5]["kind"] == "calculated_metric"
+    impl = implementation("aa", document=document)
+    cases = [
+        ("ossie_calc_metrics_portable", "min_share", 0.5, 0.51),
+        ("ossie_vendor_only_or_placeholder", "threshold", 0.25, 0.24),
+        ("ossie_dropped_silent", "threshold", 0.125, 0.12),
+        ("ossie_dropped_or_rejected", "threshold", 0.25, 0.24),
+    ]
+    for name, param, silent_at, fires_at in cases:
+        assert _check(name, impl, **{param: silent_at}) == [], name
+        assert len(_check(name, impl, **{param: fires_at})) == 1, name
+
+
+def test_one_silent_drop_among_many_components_fires_at_the_default_threshold():
+    impl = implementation("cja", "silent_drop")
+    assert len(impl.supplementary_data["ossie_portability"]["components"]) == 9
+    assert len(_check("ossie_dropped_silent", impl)) == 1
+
+
+def test_added_entries_change_no_share():
+    document = _document_with(["PLACEHOLDER", "PLACEHOLDER", "PLACEHOLDER", "PORTABLE",
+                               "PORTABLE", "PORTABLE"])  # fmt: skip
+    impl = implementation("aa", document=document)
+    assert _check("ossie_vendor_only_or_placeholder", impl, threshold=0.375) == []
+    for n in range(20):
+        document["components"].append(
+            {"component_id": f"ossie/added_{n}", "kind": "metric", "outcome": "ADDED"}
+        )
+    impl = implementation("aa", document=document)
+    assert _check("ossie_vendor_only_or_placeholder", impl, threshold=0.375) == []
+    assert len(_check("ossie_vendor_only_or_placeholder", impl, threshold=0.37)) == 1
+
+
+def test_calculated_metric_rule_is_silent_without_calculated_metrics():
+    impl = implementation("aa")
+    impl.calculated_metrics.clear()
+    document = evidence("aa", "description_only")
+    document["components"] = [c for c in document["components"] if c["kind"] != "calculated_metric"]
+    impl.supplementary_data["ossie_portability"] = document
+    assert _check("ossie_calc_metrics_portable", impl) == []
+    assert fired(grade(impl, load_rubric(PACK))) == ["PORT-002"]
+
+
+def test_checks_called_directly_without_evidence_return_no_findings():
+    for name in sorted(OSSIE_CHECKS):
+        assert _check(name, implementation("cja")) == []
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+@pytest.mark.parametrize("case", [None, *OUTCOME_CASES, *sorted(EXCLUDED_CASES)])
+def test_pack_output_is_identical_across_runs(platform, case):
+    first, second = graded(platform, case), graded(platform, case)
+    assert render(first) == render(second)
+    assert report_to_dict(first) == report_to_dict(second)
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+@pytest.mark.parametrize("case", ["mixed", "description_only", "excluded_incomplete"])
+def test_cli_output_is_byte_identical_across_runs(tmp_path, platform, case):
+    outputs = []
+    for run in ("a", "b"):
+        html, data = tmp_path / f"{run}.html", tmp_path / f"{run}.json"
+        rc = main(
+            [str(FIXTURES / platform / "snapshot.json"), "--pack", "ossie-portability",
+             "--extra-input", f"ossie_portability={FIXTURES / platform / (case + '.json')}",
+             "--output", str(html), "--json", str(data), "--quiet"]
+        )  # fmt: skip
+        assert rc in (SUCCESS, GRADE_BELOW_THRESHOLD)
+        outputs.append((html.read_bytes(), data.read_bytes()))
+    assert outputs[0] == outputs[1]
+    assert b"ossie-portability" in outputs[0][0]
+
+
+def test_cli_rejects_malformed_evidence_without_writing_a_report(tmp_path, capsys):
+    document = evidence("aa", "all_portable")
+    document["components"][0]["outcome"] = "portable"
+    path = tmp_path / "evidence.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    html = tmp_path / "grade.html"
+    rc = main(
+        [str(FIXTURES / "aa/snapshot.json"), "--pack", "ossie-portability",
+         "--extra-input", f"ossie_portability={path}", "--output", str(html)]
+    )  # fmt: skip
+    assert rc not in (SUCCESS, GRADE_BELOW_THRESHOLD)
+    assert "ossie_portability: malformed or duplicate evidence" in capsys.readouterr().err
+    assert not html.exists()

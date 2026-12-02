@@ -1500,12 +1500,14 @@ def test_cli_pack_accepts_only_bundled_pack_names(tmp_path, capsys, pack):
     assert rc == RUNTIME_ERROR
     assert capsys.readouterr().err == (
         f"error: bundled pack {pack!r} not found; choose one of: aa-admin, ai-readiness, "
-        "pragmatic, strict, or pass --rubric PATH to use a custom pack.\n"
+        "ossie-portability, pragmatic, strict, or pass --rubric PATH to use a custom pack.\n"
     )
     assert not (tmp_path / "o.html").exists()
 
 
-@pytest.mark.parametrize("pack", ["aa-admin", "ai-readiness", "pragmatic", "strict"])
+@pytest.mark.parametrize(
+    "pack", ["aa-admin", "ai-readiness", "ossie-portability", "pragmatic", "strict"]
+)
 def test_cli_pack_loads_each_bundled_pack_by_name(tmp_path, pack):
     snapshot = "aa_snapshot_clean.json" if pack == "aa-admin" else "cja_snapshot_clean.json"
 

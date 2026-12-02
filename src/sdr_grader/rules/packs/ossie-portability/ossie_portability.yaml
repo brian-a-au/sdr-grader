@@ -1,0 +1,78 @@
+category: ossie_portability
+description: |
+  Ossie portability rules. Every severity and threshold here is PROVISIONAL:
+  no converter exists yet, so none has been tested against a real converter's
+  output. Outcome names come from the Apache Ossie portability manifest
+  (apache/ossie compliance/portability/manifest.yaml).
+
+rules:
+  - id: PORT-001
+    name: Too few calculated metrics convert to a portable expression
+    severity: medium            # PROVISIONAL
+    platforms: [cja, aa]
+    check: ossie_calc_metrics_portable
+    params:
+      # PROVISIONAL. Fires when fewer than half of the calculated metrics are
+      # PORTABLE or REWRITTEN. A description-only converter trips this by
+      # design.
+      min_share: 0.50
+    rationale: |
+      A calculated metric is portable only when its formula reaches the Ossie
+      model as a portable expression that another tool can run.
+    remediation: |
+      Read each listed metric's outcome and reason in the converter's report.
+      If the converter does not bind feeds yet, this result is expected. If
+      it does, simplify formulas the converter cannot express, or report the
+      gap to the converter's maintainers.
+
+  - id: PORT-002
+    name: Most components survive only in vendor form or as a placeholder
+    severity: low               # PROVISIONAL
+    platforms: [cja, aa]
+    check: ossie_vendor_only_or_placeholder
+    params:
+      # PROVISIONAL. Fires when more than half of the components are
+      # SURVIVED_VENDOR_ONLY or PLACEHOLDER. A description-only converter
+      # trips this by design.
+      threshold: 0.50
+    rationale: |
+      A component kept only in a vendor dialect or as a placeholder carries
+      its name and description into the Ossie model, but not logic another
+      tool can use.
+    remediation: |
+      If the converter does not bind feeds yet, this result is expected.
+      Otherwise review the listed components' reasons in the converter's
+      report.
+
+  - id: PORT-003
+    name: Components dropped with no diagnostic
+    severity: high              # PROVISIONAL
+    platforms: [cja, aa]
+    check: ossie_dropped_silent
+    params:
+      # PROVISIONAL. A threshold of 0 means any share of DROPPED_SILENT
+      # components fires the rule.
+      threshold: 0.0
+    rationale: |
+      A converter must report what it drops. A silent drop removes a
+      component from the model with no trace for the reader.
+    remediation: |
+      Report the listed components to the converter's maintainers, and do not
+      rely on the converted model for them until the converter diagnoses the
+      drop.
+
+  - id: PORT-004
+    name: Components dropped with a diagnostic or rejected
+    severity: medium            # PROVISIONAL
+    platforms: [cja, aa]
+    check: ossie_dropped_or_rejected
+    params:
+      # PROVISIONAL. Fires when more than one component in ten is
+      # DROPPED_DIAGNOSED or REJECTED.
+      threshold: 0.10
+    rationale: |
+      A dropped or rejected component does not reach the Ossie model, even
+      when the converter says why.
+    remediation: |
+      Read the converter's reason for each listed component and decide
+      whether to change the component or accept the loss.
