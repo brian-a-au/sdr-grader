@@ -98,6 +98,7 @@ def _import_all_checks() -> None:
         calc_metrics,
         governance,
         naming,
+        ossie_portability,
         schema_hygiene,
         segments,
         supplementary,

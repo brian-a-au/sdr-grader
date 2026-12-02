@@ -70,10 +70,20 @@ calculated metric maintainability, attribution coverage, and governance posture.
 Choose `strict` for tighter thresholds or `pragmatic` for the same checks with
 more forgiving thresholds and severities.
 
-One more pack is standalone and selected by name. `--pack ai-readiness` grades
-whether names and descriptions are good enough to serve as context for AI
-agents. It is not part of `strict` or `pragmatic`, and its score is not
-comparable with theirs. See `docs/AI_READINESS.md` in the repository.
+Three more packs are standalone and selected by name. A standalone pack scores
+only its own rules, so its score is not comparable with a default pack score.
+
+- `--pack aa-admin` grades Adobe Analytics administration evidence alone. The
+  same rules are also part of `strict` and `pragmatic`. See
+  `docs/AA_ADMIN_INPUT.md` in the repository.
+- `--pack ai-readiness` grades whether names and descriptions are good enough
+  to serve as context for AI agents. See `docs/AI_READINESS.md` in the
+  repository.
+- `--pack ossie-portability` grades how much of an implementation survives
+  conversion to an Apache Ossie semantic model, from outcomes a converter
+  reports through `--extra-input ossie_portability=FILE`. Without that file its
+  rules are reported as not assessed. See `docs/OSSIE_PORTABILITY_INPUT.md` in
+  the repository.
 
 Rules assess the data in your snapshot. Unresolved references stay visible in the
 report. A reference from a calculated metric to a segment is not scored when it
@@ -250,7 +260,8 @@ siblings are ignored and do not count as history evidence.
 
 Forked rubrics can read optional JSON from `Implementation.supplementary_data`.
 Attach it with repeatable `--extra-input KEY=PATH` flags. A rule whose key is
-absent stays silent. AA has extra checks that read admin evidence supplied this
+absent stays silent, and the bundled evidence-gated rules (`aa_admin`,
+`ossie_portability`) are reported as not assessed. AA has extra checks that read admin evidence supplied this
 way. See the
 [AA administration input guide](https://github.com/brian-a-au/sdr-grader/blob/v1.8.2/docs/AA_ADMIN_INPUT.md).
 The tagged
@@ -288,8 +299,8 @@ trend_html = render_trend(trend, color_pack="BLUE")
 ```
 
 `--pack` and `--color-pack` are independent. `--pack` selects the scoring
-rubric (`strict`, `pragmatic`, or a standalone pack such as `ai-readiness`);
-`--color-pack` selects only the presentation
+rubric (`strict`, `pragmatic`, or a standalone pack such as `ai-readiness` or
+`ossie-portability`); `--color-pack` selects only the presentation
 palette for generated HTML. It does not enter the report model or separately
 written JSON, and does not change findings, scoring, grades, or exit codes.
 

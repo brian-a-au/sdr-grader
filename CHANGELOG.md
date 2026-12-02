@@ -5,16 +5,36 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+### Ossie portability pack
+
+- A new standalone pack, `ossie-portability@1.0`, grades how much of an AA or
+  CJA implementation survives conversion to an Apache Ossie semantic model.
+  Select it with `--pack ossie-portability` and supply a converter's report
+  with `--extra-input ossie_portability=FILE`. It has four rules, PORT-001 to
+  PORT-004. `docs/OSSIE_PORTABILITY_INPUT.md` defines version 1 of the input
+  protocol, which uses the outcome names of the Apache Ossie portability
+  manifest.
+- The rules are excluded from the score and reported as not assessed when the
+  evidence is absent, has an unsupported protocol version, is for another
+  platform, report suite or data view, names components the snapshot does not
+  hold, or does not cover every component, or when the snapshot holds no
+  components. Malformed version 1 evidence stops the run with an input error.
+- No converter exists yet. A converter that carries descriptions only is
+  expected to trip PORT-001 and PORT-002, which is not a defect in the
+  implementation. Every severity and threshold in the pack is provisional.
+
 ### AI readiness pack
 
 - A new standalone pack, `ai-readiness@1.0`, grades whether names and
   descriptions are good enough to serve as context for AI agents, on AA and
-  CJA. Select it with `--pack ai-readiness`. It has ten rules, AIR-001 to
-  AIR-010. Five reuse existing checks and five use new checks:
+  CJA. Select it with `--pack ai-readiness`. It has nine rules, AIR-001 to
+  AIR-009. Four reuse existing checks and five use new checks:
   `description_echoes_name`, `placeholder_descriptions`, `thin_descriptions`,
   `default_labels_unrenamed` and `cross_kind_name_collisions`. The pack does
   not grade synonyms, because Adobe components have no synonyms field. Its
   thresholds are provisional. See `docs/AI_READINESS.md`.
+- AIR-005 also counts a description whose text before the first colon or dash
+  is a marker such as `TODO`. The markers are the `placeholder_prefixes` param.
 - The `strict`, `pragmatic` and `aa-admin` packs are unchanged, and the report
   schema is unchanged. Grades and report bytes for those packs are the same.
 - Custom packs can use the five new checks. `aa_default_label_patterns` takes

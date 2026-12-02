@@ -1,0 +1,107 @@
+{
+  "report_suite": {
+    "rsid": "suite",
+    "name": "Synthetic AA suite"
+  },
+  "captured_at": "2026-09-20T00:00:00Z",
+  "tool_version": "1.0.0",
+  "dimensions": [
+    {
+      "id": "variables/evar1",
+      "name": "Campaign",
+      "description": "Synthetic component for portability tests.",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/prop1",
+      "name": "Content Type",
+      "description": "Synthetic component for portability tests.",
+      "type": "string",
+      "tags": []
+    },
+    {
+      "id": "variables/prop2",
+      "name": "Site Section",
+      "description": "Synthetic component for portability tests.",
+      "type": "string",
+      "tags": []
+    }
+  ],
+  "metrics": [
+    {
+      "id": "metrics/event1",
+      "name": "Signups",
+      "description": "Synthetic component for portability tests.",
+      "type": "int",
+      "tags": []
+    },
+    {
+      "id": "metrics/event2",
+      "name": "Cart Additions",
+      "description": "Synthetic component for portability tests.",
+      "type": "int",
+      "tags": []
+    }
+  ],
+  "calculated_metrics": [
+    {
+      "id": "calculatedMetrics/cm1",
+      "name": "Signup Rate",
+      "description": "Synthetic component for portability tests.",
+      "rsid": "suite",
+      "definition": {
+        "formula": {
+          "func": "divide",
+          "args": [
+            "metrics/event1",
+            "metrics/event2"
+          ]
+        }
+      },
+      "extra": {}
+    },
+    {
+      "id": "calculatedMetrics/cm2",
+      "name": "Cart Rate",
+      "description": "Synthetic component for portability tests.",
+      "rsid": "suite",
+      "definition": {
+        "formula": {
+          "func": "divide",
+          "args": [
+            "metrics/event1",
+            "metrics/event2"
+          ]
+        }
+      },
+      "extra": {}
+    }
+  ],
+  "segments": [
+    {
+      "id": "segments/s1",
+      "name": "Campaign Arrivals",
+      "description": "Synthetic component for portability tests.",
+      "rsid": "suite",
+      "definition": {
+        "version": [
+          1,
+          0,
+          0
+        ],
+        "container": {
+          "context": "hits",
+          "func": "container",
+          "pred": {
+            "func": "eq",
+            "val": "x"
+          }
+        }
+      },
+      "extra": {}
+    }
+  ],
+  "classifications": [],
+  "virtual_report_suites": []
+}

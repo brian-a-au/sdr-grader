@@ -1,0 +1,60 @@
+{
+  "protocol_version": 1,
+  "converter_name": "synthetic-converter",
+  "converter_version": "0.1.0",
+  "ossie_spec_version": "0.1",
+  "platform": "aa",
+  "instance_id": "suite",
+  "components": [
+    {
+      "component_id": "variables/evar1",
+      "kind": "dimension",
+      "outcome": "PORTABLE",
+      "rung": "M0",
+      "reason": "Field mapped to a dataset column."
+    },
+    {
+      "component_id": "variables/prop1",
+      "kind": "dimension",
+      "outcome": "RELABELED"
+    },
+    {
+      "component_id": "variables/prop2",
+      "kind": "dimension",
+      "outcome": "REJECTED"
+    },
+    {
+      "component_id": "metrics/event1",
+      "kind": "metric",
+      "outcome": "REWRITTEN"
+    },
+    {
+      "component_id": "metrics/event2",
+      "kind": "metric",
+      "outcome": "SURVIVED_VENDOR_ONLY"
+    },
+    {
+      "component_id": "calculatedMetrics/cm1",
+      "kind": "calculated_metric",
+      "outcome": "PLACEHOLDER"
+    },
+    {
+      "component_id": "calculatedMetrics/cm2",
+      "kind": "calculated_metric",
+      "outcome": "DROPPED_DIAGNOSED",
+      "rung": "M5",
+      "reason": "Metric composition is not supported yet."
+    },
+    {
+      "component_id": "segments/s1",
+      "kind": "segment",
+      "outcome": "DROPPED_SILENT"
+    },
+    {
+      "component_id": "ossie/generated_time_dimension",
+      "kind": "dimension",
+      "outcome": "ADDED",
+      "reason": "Converter adds a standard time dimension."
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+pack: ossie-portability
+version: "1.0"
+description: |
+  Standalone, evidence-gated pack that grades how much of an implementation
+  survives conversion to an Apache Ossie semantic model. It reads the outcomes
+  a converter reports through `--extra-input ossie_portability=FILE`; without
+  usable evidence every rule is excluded from the score and reported as not
+  assessed. A converter that carries descriptions only, with no feed binding,
+  is expected to trip PORT-001 and PORT-002. That result describes the
+  converter's current reach, not a defect in the implementation. See
+  docs/OSSIE_PORTABILITY_INPUT.md.
+
+category_weights:
+  ossie_portability: 1.0
+
+severity_weights:
+  critical: 4
+  high:     3
+  medium:   2
+  low:      1
+
+# Letter grade thresholds. Score is 0-100. Bands are descending.
+grade_scale:
+  - { min: 93, grade: "A"  }
+  - { min: 90, grade: "A−" }
+  - { min: 87, grade: "B+" }
+  - { min: 83, grade: "B"  }
+  - { min: 80, grade: "B−" }
+  - { min: 77, grade: "C+" }
+  - { min: 73, grade: "C"  }
+  - { min: 70, grade: "C−" }
+  - { min: 67, grade: "D+" }
+  - { min: 63, grade: "D"  }
+  - { min: 60, grade: "D−" }
+  - { min: 0,  grade: "F"  }

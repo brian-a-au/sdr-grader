@@ -30,6 +30,15 @@ unsupported, or incomplete evidence excludes the affected rule and records a
 methodology explanation in HTML and JSON. See [AA administration evidence](AA_ADMIN_INPUT.md)
 for its versioned `aa_admin` protocol, collection instructions, and four checks.
 
+The standalone `ossie-portability@1.0` pack is gated the same way. Its four
+rules read converter-reported outcomes from the `ossie_portability` key. They
+are excluded with a methodology explanation when the evidence is missing, has
+an unsupported version, is for another platform or instance, names components
+the snapshot does not hold, or does not cover every component, and when the
+snapshot holds no components. Evidence that declares version 1 and breaks its
+shape stops the run with an input error. See [Ossie portability evidence](OSSIE_PORTABILITY_INPUT.md)
+for its versioned protocol.
+
 ## Usage
 
 ```bash

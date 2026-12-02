@@ -1,0 +1,55 @@
+{
+  "protocol_version": 1,
+  "converter_name": "synthetic-converter",
+  "converter_version": "0.1.0",
+  "ossie_spec_version": "0.1",
+  "platform": "cja",
+  "instance_id": "dv_synthetic",
+  "components": [
+    {
+      "component_id": "variables/campaign",
+      "kind": "dimension",
+      "outcome": "PORTABLE"
+    },
+    {
+      "component_id": "variables/content_type",
+      "kind": "dimension",
+      "outcome": "PORTABLE"
+    },
+    {
+      "component_id": "variables/site_section",
+      "kind": "dimension",
+      "outcome": "PORTABLE"
+    },
+    {
+      "component_id": "metrics/signups",
+      "kind": "metric",
+      "outcome": "PORTABLE"
+    },
+    {
+      "component_id": "metrics/cart_adds",
+      "kind": "metric",
+      "outcome": "PORTABLE"
+    },
+    {
+      "component_id": "calculatedMetrics/cm1",
+      "kind": "calculated_metric",
+      "outcome": "PORTABLE"
+    },
+    {
+      "component_id": "calculatedMetrics/cm2",
+      "kind": "calculated_metric",
+      "outcome": "PORTABLE"
+    },
+    {
+      "component_id": "segments/s1",
+      "kind": "segment",
+      "outcome": "DROPPED_SILENT"
+    },
+    {
+      "component_id": "derived/df_channel",
+      "kind": "derived_field",
+      "outcome": "PORTABLE"
+    }
+  ]
+}

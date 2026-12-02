@@ -2,7 +2,10 @@ category: name_clarity
 description: |
   Name clarity rules: can an AI agent map a business question to one
   component by its name? These rules grade names only. They do not grade
-  synonyms, because Adobe components have no synonyms field.
+  synonyms, because Adobe components have no synonyms field. The default
+  packs' `semantic_consistency` check is left out on purpose: with the default
+  word groups it fired on every implementation it was tried on, so it did not
+  separate one implementation from another.
 
 rules:
   - id: AIR-007
@@ -59,28 +62,3 @@ rules:
     remediation: |
       Rename one side so the kind is clear, for example "Orders" for the
       metric and "Order ID" for the dimension.
-
-  - id: AIR-010
-    name: Mixed vocabulary for one concept
-    severity: low
-    platforms: [cja, aa]
-    check: semantic_consistency
-    params:
-      # Copied from NAME-004 in strict@3.0. This grades mixed vocabulary in
-      # component names. It does not grade a synonyms field.
-      synonym_groups:
-        - [user, visitor]
-        - [page, screen]
-        - [session, visit]
-        - [product, item, sku]
-        - [customer, member, subscriber]
-        - [revenue, sales]
-        - [cart, basket]
-        - [order, transaction]
-        - [purchase, checkout]
-    rationale: |
-      When names mix two words for one concept, an AI agent cannot tell
-      whether they mean the same thing.
-    remediation: |
-      Pick one term per concept, document it, and rename the components that
-      use the other term.

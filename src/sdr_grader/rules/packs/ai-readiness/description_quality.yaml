@@ -40,7 +40,11 @@ rules:
       # and spaces removed, so "T.B.D." matches "tbd".
       placeholders: ["tbd", "todo", "n/a", "na", "none", "null", "-", "--",
                      ".", "?", "test", "testing", "temp", "tmp", "xxx",
-                     "placeholder", "description", "lorem ipsum"]
+                     "fixme", "placeholder", "description", "lorem ipsum"]
+      # A description whose text before the first colon or dash is one of
+      # these is also a placeholder: "TODO: write this". A hyphen inside a
+      # word ("TBD-123") is not a dash.
+      placeholder_prefixes: [todo, tbd, fixme]
     rationale: |
       A placeholder is worse than an empty description for an AI agent: it is
       passed along as if it were context.

@@ -13,7 +13,12 @@ from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
 from sdr_grader.render import Finding, FindingBlock
-from sdr_grader.rules.checks._helpers import make_finding, normalize_text, text_key
+from sdr_grader.rules.checks._helpers import (
+    make_finding,
+    normalize_text,
+    percent_text,
+    text_key,
+)
 from sdr_grader.rules.params import NON_NEGATIVE_INT, RATIO, REGEX_LIST, STRING_LIST, TARGETS
 from sdr_grader.rules.registry import register_check
 
@@ -28,8 +33,15 @@ _DEFAULT_FILLER_WORDS = [
 ]  # fmt: skip
 _DEFAULT_PLACEHOLDERS = [
     "tbd", "todo", "n/a", "na", "none", "null", "-", "--", ".", "?",
-    "test", "testing", "temp", "tmp", "xxx", "placeholder", "description", "lorem ipsum",
+    "test", "testing", "temp", "tmp", "xxx", "fixme", "placeholder", "description",
+    "lorem ipsum",
 ]  # fmt: skip
+# A description that opens with one of these markers and a colon or dash
+# ("TODO: write this") is a note to the author, not an explanation.
+_DEFAULT_PLACEHOLDER_PREFIXES = ["todo", "tbd", "fixme"]
+# A colon, an en or em dash, or a hyphen with a space on at least one side.
+# A hyphen inside a word ("TBD-123", "todo-list") does not end a marker.
+_MARKER_SEPARATOR = re.compile(r"\s*[:\u2013\u2014]|\s+-|-(?=\s|$)")
 
 
 # Scripts written without spaces between words (Chinese, Japanese, Thai, Lao,
@@ -50,15 +62,6 @@ def _targeted(impl: Implementation, targets: Iterable[str]) -> list[Any]:
 
 def _described(impl: Implementation, targets: Iterable[str]) -> list[Any]:
     return [c for c in _targeted(impl, targets) if c.description and c.description.strip()]
-
-
-def _percent(share: float) -> str:
-    """A share as a percentage, with one decimal only when it is needed."""
-    value = share * 100
-    text = f"{value:.1f}".rstrip("0").rstrip(".")
-    if text == "0" and value > 0:
-        return "less than 0.1%"
-    return f"{text}%"
 
 
 def _ratio_finding(
@@ -86,8 +89,8 @@ def _ratio_finding(
             paragraph=paragraph,
             distribution=(
                 f"{len(hits)} of {len(population)} {population_noun} "
-                f"({_percent(len(hits) / len(population))}). "
-                f"The rubric threshold is {_percent(threshold)}."
+                f"({percent_text(len(hits) / len(population))}). "
+                f"The rubric threshold is {percent_text(threshold)}."
             ),
             extra_blocks=[
                 FindingBlock(kind="components", items=sorted(f"{c.id}  {c.name}" for c in hits))
@@ -128,7 +131,12 @@ def check_description_echoes_name(impl: Implementation, ctx: RuleContext) -> lis
 
 @register_check(
     "placeholder_descriptions",
-    params={"threshold": RATIO, "targets": TARGETS, "placeholders": STRING_LIST},
+    params={
+        "threshold": RATIO,
+        "targets": TARGETS,
+        "placeholders": STRING_LIST,
+        "placeholder_prefixes": STRING_LIST,
+    },
 )
 def check_placeholder_descriptions(impl: Implementation, ctx: RuleContext) -> list[Finding]:
     """Fire when too many descriptions are placeholders such as "TBD"."""
@@ -137,10 +145,17 @@ def check_placeholder_descriptions(impl: Implementation, ctx: RuleContext) -> li
     placeholders = list(ctx.params.get("placeholders", _DEFAULT_PLACEHOLDERS))
     exact = {p.strip().casefold() for p in placeholders}
     keys = {text_key(p) for p in placeholders} - {""}
+    prefix_keys = {
+        text_key(p) for p in ctx.params.get("placeholder_prefixes", _DEFAULT_PLACEHOLDER_PREFIXES)
+    } - {""}
 
     def is_placeholder(component: Any) -> bool:
-        description = component.description
-        return description.strip().casefold() in exact or text_key(description) in keys
+        description = component.description.strip()
+        if description.casefold() in exact or text_key(description) in keys:
+            return True
+        # The text before the first separator, compared the way whole values are.
+        separator = _MARKER_SEPARATOR.search(description)
+        return separator is not None and text_key(description[: separator.start()]) in prefix_keys
 
     return _ratio_finding(
         ctx,
@@ -294,8 +309,8 @@ def check_cross_kind_name_collisions(impl: Implementation, ctx: RuleContext) -> 
             ),
             distribution=(
                 f"{colliding} of {total} dimensions and metrics "
-                f"({_percent(colliding / total)}). "
-                f"The rubric threshold is {_percent(threshold)}."
+                f"({percent_text(colliding / total)}). "
+                f"The rubric threshold is {percent_text(threshold)}."
             ),
             extra_blocks=[FindingBlock(kind="components", items=items)],
         )

@@ -24,6 +24,7 @@ from sdr_grader.core.aa_admin import AAAdminAssessment
 from sdr_grader.core.exceptions import RubricValidationError
 from sdr_grader.core.grade_calc import GradeResult, compute_grade
 from sdr_grader.core.models import Implementation
+from sdr_grader.core.ossie_portability import OssieAssessment
 from sdr_grader.core.reference_policy import (
     ReferenceAssessment,
 )
@@ -94,6 +95,7 @@ def grade(
         rubric,
         rule_inventory=rule_inventory,
         aa_admin_assessments=resolution.aa_admin_assessments,
+        ossie_assessments=resolution.ossie_assessments,
     )
     findings = apply_to_findings(raw_findings, suppression) if suppression else raw_findings
     result = compute_grade(rubric, findings, rule_inventory=rule_inventory)
@@ -132,6 +134,7 @@ def grade(
             suppression,
             assessments=assessments,
             aa_assessments=resolution.aa_admin_assessments,
+            ossie_assessments=resolution.ossie_assessments,
             platform=impl.platform,
         ),
         distribution=None,  # attached later by the CLI when --distribution-data is set
@@ -260,6 +263,7 @@ def _build_methodology(
     *,
     assessments: dict[str, ReferenceAssessment] | None = None,
     aa_assessments: dict[str, AAAdminAssessment] | None = None,
+    ossie_assessments: dict[str, OssieAssessment] | None = None,
     platform: str,
 ) -> Methodology:
     rule_count = len(rule_inventory)
@@ -329,6 +333,19 @@ def _build_methodology(
                     "verify runtime event-ID delivery or product binding."
                 ).format(rule_id, ", ".join(assessment.targets))
             )
+    ossie_converters: set[str] = set()
+    for rule_id, ossie in sorted((ossie_assessments or {}).items()):
+        if ossie.not_assessed:
+            skipped.append(SkippedRules(ids=[rule_id], reason="Not assessed: " + ossie.reason))
+        else:
+            ossie_converters.add(ossie.converter)
+    for converter in sorted(ossie_converters):
+        paragraphs.append(
+            Markup(
+                "Ossie portability rules read outcomes reported by {}. They measure the "
+                "converter's output for this snapshot, not the quality of the implementation."
+            ).format(converter)
+        )
     if associations:
         paragraphs.append(
             Markup(
