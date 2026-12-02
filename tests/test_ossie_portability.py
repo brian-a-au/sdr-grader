@@ -242,7 +242,7 @@ def test_pack_holds_four_rules_for_both_platforms():
     assert {rule.check for rule in rubric.rules} == OSSIE_CHECKS
     assert all(sorted(rule.platforms) == ["aa", "cja"] for rule in rubric.rules)
     assert {rule.id: (rule.check, rule.severity) for rule in rubric.rules} == {
-        "PORT-001": ("ossie_calc_metrics_portable", "medium"),
+        "PORT-001": ("ossie_calc_metrics_portable", "low"),
         "PORT-002": ("ossie_vendor_only_or_placeholder", "low"),
         "PORT-003": ("ossie_dropped_silent", "high"),
         "PORT-004": ("ossie_dropped_or_rejected", "medium"),
@@ -367,8 +367,37 @@ def test_mixed_evidence_lists_the_affected_components(platform):
 
 
 def test_description_only_score_reflects_the_two_fired_rules():
-    # Severity weights: medium 2 + low 1 fired, of 2 + 1 + 3 + 2 assessed.
-    assert graded("aa", "description_only").overall_pct == round((8 - 3) / 8 * 100)
+    # Severity weights: low 1 + low 1 fired, of 1 + 1 + 3 + 2 assessed.
+    assert graded("aa", "description_only").overall_pct == round((7 - 2) / 7 * 100)
+
+
+# Reports written by aa_auto_sdr's `--format ossie` from the public AA
+# fixtures, at that repository's commit 012b1b9 (before its first release with
+# the format). They pin the pack against a real converter's output.
+REAL_REPORTS = FIXTURES / "aa_auto_sdr"
+
+
+def _graded_with_real_report(quality):
+    fixtures = Path(__file__).parent / "fixtures"
+    snapshot = json.loads((fixtures / f"aa_snapshot_{quality}.json").read_text(encoding="utf-8"))
+    impl = adapt_snapshot(snapshot, source="snapshot.json", platform_override=None)
+    document = json.loads(
+        (REAL_REPORTS / f"{quality}.portability.json").read_text(encoding="utf-8")
+    )
+    impl.supplementary_data["ossie_portability"] = document
+    return document, grade(impl, load_rubric(PACK))
+
+
+@pytest.mark.parametrize("quality", ["clean", "messy"])
+def test_a_real_aa_auto_sdr_report_is_assessed_and_graded(quality):
+    document, report = _graded_with_real_report(quality)
+
+    assert document["converter_name"] == "aa-auto-sdr"
+    assert {c["outcome"] for c in document["components"]} == {"SURVIVED_VENDOR_ONLY"}
+    assert report.methodology.skipped == []
+    # A description-only conversion of a suite with calculated metrics.
+    assert fired(report) == ["PORT-001", "PORT-002"]
+    assert (report.overall_pct, report.grade) == (71, "C−")
 
 
 def _document_with(outcomes):

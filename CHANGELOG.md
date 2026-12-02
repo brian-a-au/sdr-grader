@@ -19,9 +19,14 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   platform, report suite or data view, names components the snapshot does not
   hold, or does not cover every component, or when the snapshot holds no
   components. Malformed version 1 evidence stops the run with an input error.
-- No converter exists yet. A converter that carries descriptions only is
-  expected to trip PORT-001 and PORT-002, which is not a defect in the
-  implementation. Every severity and threshold in the pack is provisional.
+- A converter that carries descriptions only is expected to trip PORT-001 and
+  PORT-002, which is not a defect in the implementation. `aa_auto_sdr` and
+  `cja_auto_sdr` each have such a converter in code that is merged and not yet
+  released. Every severity and threshold in the pack is provisional.
+- PORT-001 is low. The pack was run on real `aa_auto_sdr` converter reports,
+  and at medium one calculated metric among a hundred components cost 25
+  points. A description-only conversion that drops nothing scores B (86%)
+  for a snapshot with no calculated metrics and C− (71%) for one with any.
 
 ### AI readiness pack
 
