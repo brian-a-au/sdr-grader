@@ -40,8 +40,11 @@ _DEFAULT_PLACEHOLDERS = [
 # ("TODO: write this") is a note to the author, not an explanation.
 _DEFAULT_PLACEHOLDER_PREFIXES = ["todo", "tbd", "fixme"]
 # A colon, an en or em dash, or a hyphen with a space on at least one side.
-# A hyphen inside a word ("TBD-123", "todo-list") does not end a marker.
-_MARKER_SEPARATOR = re.compile(r"\s*[:\u2013\u2014]|\s+-|-(?=\s|$)")
+# A hyphen inside a word ("TBD-123", "todo-list") does not end a marker. The
+# pattern matches no run of spaces before the separator, because such a run
+# made the search take time that grew with the square of its length. The
+# marker is compared without its spaces, so they need no match.
+_MARKER_SEPARATOR = re.compile(r"[:\u2013\u2014]|\s-|-(?=\s|$)")
 
 
 # Scripts written without spaces between words (Chinese, Japanese, Thai, Lao,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from _rule_test_helpers import calc, component, ctx, impl, segment
@@ -452,6 +454,29 @@ def test_placeholder_matches_a_marker_followed_by_a_colon_or_dash():
     assert _items(findings[0]) == [
         f"variables/d{i}  {name}" for i, name in enumerate("ABCDEFGHI", 1)
     ]
+
+
+def test_placeholder_marker_may_have_spaces_before_its_separator():
+    pairs = [
+        ("A", "TODO   : write this"),
+        ("B", "tbd \t - ask the analytics team"),
+        ("C", "FIXME  \u2013 wrong unit"),
+        ("D", "TODO   list item count per visit"),
+    ]
+    findings = _run("placeholder_descriptions", impl(dimensions=_dims(pairs)), threshold=0.0)
+    assert _items(findings[0]) == [f"variables/d{i}  {name}" for i, name in enumerate("ABC", 1)]
+
+
+def test_placeholder_search_stays_fast_on_a_long_run_of_spaces() -> None:
+    # The separator search once took time that grew with the square of a run
+    # of spaces inside a description, so one crafted description could hold a
+    # run for hours. 200,000 spaces took minutes; now it takes milliseconds.
+    spaces = " " * 200_000
+    pairs = [("A", "a" + spaces + "b"), ("B", "TODO" + spaces + ": x"), ("C", GOOD)]
+    started = time.perf_counter()
+    findings = _run("placeholder_descriptions", impl(dimensions=_dims(pairs)), threshold=0.0)
+    assert time.perf_counter() - started < 2.0
+    assert _items(findings[0]) == ["variables/d2  B"]
 
 
 def test_placeholder_prefixes_are_a_param():
