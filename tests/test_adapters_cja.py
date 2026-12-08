@@ -535,12 +535,12 @@ def test_equal_older_or_unparseable_versions_do_not_warn():
 
 
 def test_tuple_length_mismatch_versions_compare_correctly():
-    # (3, 14) > (3, 13, 6), while the shorter (3, 13) sorts below the
+    # (3, 16) > (3, 15, 0), while the shorter (3, 15) sorts below the
     # longer tested tuple. This pins Python tuple ordering as the contract.
     from sdr_grader.adapters.cja import generator_version_warning
 
-    assert generator_version_warning("3.14") is not None
-    assert generator_version_warning("3.13") is None
+    assert generator_version_warning("3.16") is not None
+    assert generator_version_warning("3.15") is None
 
 
 # ---------------------------------------------------------------------------
@@ -965,7 +965,9 @@ def test_non_finite_names_and_types_count_as_missing(missing):
     component = cja._component_from_record(
         {"id": "metrics/m1", "name": missing, "title": "Title", "type": missing}, "metric"
     )
-    derived = cja._derived_field_from_record({"component_id": "variables/df1", "component_name": missing})
+    derived = cja._derived_field_from_record(
+        {"component_id": "variables/df1", "component_name": missing}
+    )
     calc = cja._calc_metric_from_record({"metric_id": "cm1", "metric_name": missing})
     segment = cja._segment_from_record({"segment_id": "s1", "segment_name": missing})
 
@@ -982,7 +984,10 @@ def test_components_with_only_scalar_tags_count_as_untagged_for_gov_005():
     impl = adapt(
         {
             "metadata": {"Data View ID": "dv_x"},
-            "metrics": [{"id": f"metrics/m{i}", "name": f"M{i}", "tags": "[null, 7, false]"} for i in range(3)],
+            "metrics": [
+                {"id": f"metrics/m{i}", "name": f"M{i}", "tags": "[null, 7, false]"}
+                for i in range(3)
+            ],
             "dimensions": [{"id": "variables/d1", "name": "D1", "tags": ["governed"]}],
         }
     )
@@ -1001,17 +1006,27 @@ def test_components_with_only_scalar_tags_count_as_untagged_for_gov_005():
     assert "3 of 4 components" in str(findings[0].body)
 
 
-def test_segment_nesting_depth_counts_containers_like_the_aa_adapter(messy_impl: Implementation) -> None:
+def test_segment_nesting_depth_counts_containers_like_the_aa_adapter(
+    messy_impl: Implementation,
+) -> None:
     from sdr_grader.adapters.aa import _analyze_segment_definition
 
     for segment in messy_impl.segments:
-        assert segment.nesting_depth == _analyze_segment_definition(segment.definition)[0], segment.id
+        assert segment.nesting_depth == _analyze_segment_definition(segment.definition)[0], (
+            segment.id
+        )
 
 
 @pytest.mark.parametrize(
     ("definition", "expected"),
     [
-        ({"func": "segment", "container": {"func": "container", "context": "hits", "pred": {"func": "streq"}}}, 1),
+        (
+            {
+                "func": "segment",
+                "container": {"func": "container", "context": "hits", "pred": {"func": "streq"}},
+            },
+            1,
+        ),
         (
             {
                 "func": "container",
@@ -1026,7 +1041,13 @@ def test_segment_nesting_depth_counts_containers_like_the_aa_adapter(messy_impl:
             },
             2,
         ),
-        ({"func": "segment", "pred": {"func": "and", "preds": [{"func": "streq"}, {"func": "streq"}]}}, 0),
+        (
+            {
+                "func": "segment",
+                "pred": {"func": "and", "preds": [{"func": "streq"}, {"func": "streq"}]},
+            },
+            0,
+        ),
         ({"func": "container", "pred": {"func": "streq"}}, 0),
     ],
     ids=["one-container", "sequence-steps", "no-container", "container-without-context"],
@@ -1041,13 +1062,16 @@ def test_segment_nesting_depth_ignores_predicate_and_step_levels(definition, exp
 
 def test_segment_without_definition_keeps_the_exported_nesting_depth() -> None:
     assert _segment_from_record({"segment_id": "s1", "nesting_depth": 4}).nesting_depth == 4
-    assert _segment_from_record({"segment_id": "s1", "nesting_depth": 4, "definition_json": "{}"}).nesting_depth == 4
+    assert (
+        _segment_from_record(
+            {"segment_id": "s1", "nesting_depth": 4, "definition_json": "{}"}
+        ).nesting_depth
+        == 4
+    )
 
 
 def test_cja_schema_path_reaches_platform_specific() -> None:
     # default_labels_unrenamed reads this documented platform_specific key.
     record = {"id": "variables/a", "name": "A", "schemaPath": "web.webPageDetails.name"}
-    impl = adapt(
-        {"metadata": {"data_view_id": "dv"}, "dimensions": [record], "metrics": []}
-    )
+    impl = adapt({"metadata": {"data_view_id": "dv"}, "dimensions": [record], "metrics": []})
     assert impl.dimensions[0].platform_specific["schemaPath"] == "web.webPageDetails.name"
