@@ -2,9 +2,7 @@
 
 **Status: unverified — no candidate-specific beta exit decision is recorded.**
 
-Current preparation: 1.9.0, not yet published. Its release record is
-[1.9.0](releases/1.9.0-readiness.md), with the publication receipts pending.
-The latest published release is [1.8.2](releases/1.8.2-readiness.md).
+The latest published release is [1.9.0](releases/1.9.0-readiness.md).
 1.8.1 was tagged and never published.
 Candidate-specific beta evidence for it is pending. Earlier release records are
 historical; their artifact identities and engineering checks remain in those ledgers.
