@@ -97,6 +97,17 @@ thresholds, severities, weights and rule sets are the same.
   records, which sdr-grader does not show. sdr-grader does not change the
   generator's environment.
 
+### Tested generator versions
+
+- The tested-through markers move to `cja_auto_sdr` 3.15.0 and `aa_auto_sdr`
+  1.27.0. A snapshot that declares one of these versions no longer prints the
+  `warning [generator-version]` line, and a later version still gets the
+  warning. Live snapshots of the same report suite from `aa_auto_sdr` 1.24.5
+  and 1.27.0, and of the same data view from `cja_auto_sdr` 3.13.6 and 3.15.0,
+  graded the same under `strict`, `pragmatic` and `ai-readiness`, apart from
+  the version fields. `cja_auto_sdr` writes no version in its JSON SDR, so in
+  practice only the AA warning changes.
+
 ### Percentages in findings
 
 - **Percentages in findings are exact: no grade changes.** Findings showed a

@@ -655,7 +655,7 @@ def _walk_for_contexts(node: Any, out: list[str]) -> None:
 # and the historical compatibility corpus; snapshot declarations alone do not
 # establish this marker. Undeclared versions stay unknown and do not warn.
 # The compatibility policy warns about newer declared versions, never refuses.
-TESTED_THROUGH_GENERATOR_VERSION = "3.13.6"
+TESTED_THROUGH_GENERATOR_VERSION = "3.15.0"
 
 
 def generator_version_warning(adapter_version: str) -> str | None:
