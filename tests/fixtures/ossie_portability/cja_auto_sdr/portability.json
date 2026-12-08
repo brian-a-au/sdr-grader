@@ -62,7 +62,7 @@
     }
   ],
   "converter_name": "cja-auto-sdr",
-  "converter_version": "3.14.1",
+  "converter_version": "3.15.0",
   "instance_id": "dv_synthetic_export",
   "ossie_spec_version": "0.3.0.dev0",
   "platform": "cja",
