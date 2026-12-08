@@ -3,7 +3,22 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.9.0 — 2026-12-08
+
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.9.0-readiness.md).
+
+1.9.0 adds two standalone packs, `ai-readiness@1.0` and
+`ossie-portability@1.0`. Neither is part of the default packs, so neither
+changes a grade unless you select it with `--pack`. In the default packs, one
+grading fix changes some Adobe Analytics grades: SCH-001 no longer reports a
+name shared only by Adobe built-in components. The pack versions, thresholds,
+severities, weights and rule sets of `strict` and `pragmatic` are the same.
+Findings now show exact percentages, e.g., `12.5%` where they showed `12%`.
+In `--dataview` and `--rsid` modes, sdr-grader now shows the error line that
+`cja_auto_sdr` 3.15.0 and `aa_auto_sdr` 1.27.0 print when their credential
+lookup stops. This is the first release that a signed tag publishes with no
+manual approval, as the release process section says.
 
 ### Ossie portability pack
 
