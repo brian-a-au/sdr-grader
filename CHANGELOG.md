@@ -20,9 +20,9 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   hold, or does not cover every component, or when the snapshot holds no
   components. Malformed version 1 evidence stops the run with an input error.
 - A converter that carries descriptions only is expected to trip PORT-001 and
-  PORT-002, which is not a defect in the implementation. `aa_auto_sdr` and
-  `cja_auto_sdr` each have such a converter in code that is merged and not yet
-  released. Every severity and threshold in the pack is provisional.
+  PORT-002, which is not a defect in the implementation. `aa_auto_sdr` 1.27.0
+  and `cja_auto_sdr` 3.15.0 each have such a converter, `--format ossie`. The
+  real converter reports in the tests are written by those releases. Every severity and threshold in the pack is provisional.
 - PORT-001 is low. The pack was run on real `aa_auto_sdr` converter reports,
   and at medium one calculated metric among a hundred components cost 25
   points. A description-only conversion that drops nothing scores B (86%)
@@ -80,6 +80,22 @@ thresholds, severities, weights and rule sets are the same.
   JSON file written with `--format json` as the file to grade. Before, the
   error only said the platform could not be detected. The grader still does
   not read diff snapshots.
+
+### Generator error lines
+
+- In `--dataview` and `--rsid` modes, sdr-grader now also shows the
+  generator's error lines, `Error [code]: message`. `cja_auto_sdr` 3.15.0 and
+  `aa_auto_sdr` 1.27.0 print one when their credential lookup stops, e.g., when
+  a source sets only some of the four credential fields. Before, sdr-grader
+  hid this line, so you saw only that the generator failed. The line follows
+  the same rules as notice lines: control characters are removed, each line is
+  shown once, and the length and number of lines are limited. Every other line
+  of the generator's stderr stays hidden.
+- The hint after a failed generator now says that its notice and error lines
+  are shown.
+- With `LOG_FORMAT=json` set, `cja_auto_sdr` writes these lines as JSON
+  records, which sdr-grader does not show. sdr-grader does not change the
+  generator's environment.
 
 ### Percentages in findings
 

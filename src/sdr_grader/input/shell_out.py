@@ -8,9 +8,9 @@ The grader never reads an Adobe credential. The upstream tool looks up the
 credential itself, so the child inherits the grader's environment and working
 folder unchanged. ``--profile`` only passes a profile name to the child.
 
-The child's stderr stays hidden, except its notice lines. A notice says that a
-later release of the generator will use a different credential, so the person
-must see it. See :func:`_pass_child_notices`.
+The child's stderr stays hidden, except its notice and error lines. A notice
+says that the generator's credential lookup found something the person must
+see. An error line says why the lookup stopped. See :func:`_pass_child_notices`.
 """
 
 from __future__ import annotations
@@ -49,17 +49,20 @@ MAX_PROFILE_NAME_LENGTH = 64
 _PROFILE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
-# The notice lines of the generator child, the only part of its stderr that
-# sdr-grader shows. cja_auto_sdr 3.14.0 prints "Notice [code]: text" and
-# aa_auto_sdr 1.26.0 prints "notice: text". Both forms pass. The child's stderr
-# is untrusted text, so each line loses its control characters and terminal
-# escape sequences, and the length and number of lines are limited. A real
-# notice is a few sentences with at most one file path, and a generator has
-# fewer than ten notice codes, so no real notice reaches these limits.
+# The notice and error lines of the generator child, the only part of its
+# stderr that sdr-grader shows. The credentials standard (adobe-credentials-v1,
+# "Lines on stderr") gives two forms: "Notice [code]: text" and, when the
+# credential lookup stops, "Error [code]: text". cja_auto_sdr 3.15.0 and
+# aa_auto_sdr 1.27.0 print both. aa_auto_sdr 1.26 printed "notice: text", which
+# still passes. The child's stderr is untrusted text, so each line loses its
+# control characters and terminal escape sequences, and the length and number
+# of lines are limited. A real line is a few sentences with at most one file
+# path, and a generator has fewer than ten codes, so no real line reaches these
+# limits.
 MAX_CHILD_NOTICE_CHARS = 2000
 MAX_CHILD_NOTICE_LINES = 20
-_CHILD_NOTICE_START = re.compile(r"(?:Notice \[[a-z0-9_]+\]|notice): ")
-_CHILD_NOTICE_LINE = re.compile(r"(?:Notice \[[a-z0-9_]+\]|notice): \S.*")
+_CHILD_NOTICE_START = re.compile(r"(?:(?:Notice|Error) \[[a-z0-9_]+\]|notice): ")
+_CHILD_NOTICE_LINE = re.compile(r"(?:(?:Notice|Error) \[[a-z0-9_]+\]|notice): \S.*")
 _TERMINAL_ESCAPE = re.compile(
     r"\x1b(?:\[[0-?]*[ -/]*[@-~]?|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[PX^_][^\x1b]*(?:\x1b\\)?|.?)",
     re.DOTALL,
@@ -102,7 +105,7 @@ def _profile_test_hint(tool: str, profile: str | None) -> str:
     # whether the credential works.
     name = profile if profile is not None else "NAME"
     return (
-        f"The error output of {tool} is hidden, except its notice lines. To test "
+        f"The error output of {tool} is hidden, except its notice and error lines. To test "
         f"the credential of a profile, run: {tool} --profile-test {name}"
     )
 
@@ -118,7 +121,7 @@ def _clean_child_line(line: str) -> str:
 
 
 def _child_notice_lines(stderr: bytes) -> list[str]:
-    """Return the distinct, cleaned notice lines of the child's stderr, in order."""
+    """Return the distinct, cleaned notice and error lines of the child's stderr, in order."""
     found: list[str] = []
     seen: set[str] = set()
     for raw_line in stderr.decode("utf-8", errors="replace").split("\n"):
@@ -137,13 +140,13 @@ def _child_notice_lines(stderr: bytes) -> list[str]:
 
 
 def _pass_child_notices(tool: str, stderr: bytes) -> None:
-    """Print the child's notice lines on stderr. Every other line stays hidden."""
+    """Print the child's notice and error lines on stderr. Every other line stays hidden."""
     lines = _child_notice_lines(stderr)
     for line in lines[:MAX_CHILD_NOTICE_LINES]:
         print(line, file=sys.stderr)
     if len(lines) > MAX_CHILD_NOTICE_LINES:
         print(
-            f"warning [shell-child-notices]: {tool} printed more notice lines; "
+            f"warning [shell-child-notices]: {tool} printed more notice and error lines; "
             f"{len(lines) - MAX_CHILD_NOTICE_LINES} not shown",
             file=sys.stderr,
         )

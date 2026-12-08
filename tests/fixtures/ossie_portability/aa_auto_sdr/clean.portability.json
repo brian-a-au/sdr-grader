@@ -194,7 +194,7 @@
     }
   ],
   "converter_name": "aa-auto-sdr",
-  "converter_version": "1.26.1",
+  "converter_version": "1.27.0",
   "instance_id": "clean.prod",
   "ossie_spec_version": "0.3.0.dev0",
   "platform": "aa",

@@ -26,8 +26,8 @@ score.
 
 ## What a first converter reports
 
-`aa_auto_sdr` and `cja_auto_sdr` each have a converter, `--format ossie`, in
-code that is merged and not yet released. Both carry names and descriptions
+`aa_auto_sdr` and `cja_auto_sdr` each have a converter, `--format ossie`. It
+is in `aa_auto_sdr` since 1.27.0 and in `cja_auto_sdr` since 3.15.0. Both carry names and descriptions
 into the Ossie model without binding components to data feeds. Such a
 converter reports almost every component as `SURVIVED_VENDOR_ONLY` or
 `PLACEHOLDER`, and no calculated metric as `PORTABLE` or `REWRITTEN`.
@@ -213,8 +213,8 @@ byte.
 ## Provisional values
 
 Every severity and threshold in this pack is provisional. The pack was run on
-reports from the `aa_auto_sdr` converter before its first release with the
-format. Every component in every report had the outcome
+reports from the `aa_auto_sdr` converter, before its first release with the
+format and again with the released 1.27.0. Every component in every report had the outcome
 `SURVIVED_VENDOR_ONLY`, so the reports could not calibrate a threshold. They
 led to one change: PORT-001 is low, not medium. A description-only converter
 trips PORT-001 and PORT-002 for the same reason, and at medium one calculated
@@ -230,12 +230,13 @@ cover the protocol, each exclusion reason, each rule, scoring, determinism and
 CLI HTML and JSON output on synthetic AA and CJA snapshots. The empty-snapshot
 reason is tested by emptying a snapshot in the test and has no fixture file. The evidence
 files under `aa/` and `cja/` are synthetic and hand-written. The two files
-under `aa_auto_sdr/` are real reports: `aa_auto_sdr --format ossie` wrote them
-from the public AA fixtures `aa_snapshot_clean.json` and
-`aa_snapshot_messy.json`, at that repository's commit `012b1b9`. The report
-under `cja_auto_sdr/` is real converter output too: the Ossie builder and
-serializer of `cja_auto_sdr`, at that repository's commit `d352c6c`, wrote it
-from the synthetic snapshot beside it. That snapshot has the shape of a real
+under `aa_auto_sdr/` are real reports. The released `aa_auto_sdr` 1.27.0
+wrote them with `--render-from` and `--format ossie`, offline, from the public
+AA fixtures `aa_snapshot_clean.json` and `aa_snapshot_messy.json`. The report
+under `cja_auto_sdr/` is real converter output too. The Ossie builder and
+serializer of the released `cja_auto_sdr` 3.15.0 wrote it from the synthetic
+snapshot beside it. The output of both releases is the same as the output of
+the unreleased code that was tested before, except for `converter_version`. That snapshot has the shape of a real
 export, where each derived field is listed as a dimension or metric row and
 again in the derived field inventory. The older synthetic CJA fixtures list a
 derived field only in the inventory, and the converter reports such a field
