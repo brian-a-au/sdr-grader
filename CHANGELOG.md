@@ -5,8 +5,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.9.0 — 2026-12-08
 
-A scoped public preview. Announcement remains on HOLD; see the
-[release record](docs/releases/1.9.0-readiness.md).
+Published December 8, 2026 as a scoped public preview. Announcement remains
+on HOLD; see the [release record](docs/releases/1.9.0-readiness.md).
 
 1.9.0 adds two standalone packs, `ai-readiness@1.0` and
 `ossie-portability@1.0`. Neither is part of the default packs, so neither
