@@ -906,9 +906,9 @@ def test_trend_unknown_platform_is_controlled_runtime_error(
     ("platform", "version"),
     [
         ("cja", "99.0.0"),
-        ("cja", "3.13.7"),
+        ("cja", "3.15.1"),
         ("aa", "99.0.0"),
-        ("aa", "1.24.6"),
+        ("aa", "1.27.1"),
     ],
 )
 def test_cli_warns_once_for_newer_generator_without_snapshot_data(
@@ -949,11 +949,13 @@ def test_cli_warns_once_for_newer_generator_without_snapshot_data(
 @pytest.mark.parametrize(
     ("platform", "version"),
     [
+        ("cja", "3.15.0"),
         ("cja", "3.13.6"),
         ("cja", "3.13.2"),
         ("cja", "3.11.7"),
         ("cja", "3.5.17"),
         ("cja", "unparseable"),
+        ("aa", "1.27.0"),
         ("aa", "1.24.5"),
         ("aa", "1.24.1"),
         ("aa", "1.21.10"),
@@ -1455,7 +1457,9 @@ def test_x_extension_keys_do_not_change_report_bytes(tmp_path):
 )
 def test_cli_rejects_empty_option_values(tmp_path, capsys, monkeypatch, flag):
     monkeypatch.chdir(tmp_path)
-    snapshot = [] if flag in ("--dataview", "--rsid") else [str(FIXTURES / "cja_snapshot_clean.json")]
+    snapshot = (
+        [] if flag in ("--dataview", "--rsid") else [str(FIXTURES / "cja_snapshot_clean.json")]
+    )
 
     rc = main([*snapshot, flag, ""])
 
@@ -1495,7 +1499,15 @@ def test_cli_rejects_at_outside_directory_mode(tmp_path, capsys, monkeypatch, in
     ["../packs/strict", "__pycache__", "strict/", "./strict", "STRICT", "missing"],
 )
 def test_cli_pack_accepts_only_bundled_pack_names(tmp_path, capsys, pack):
-    rc = main([str(FIXTURES / "cja_snapshot_clean.json"), "--pack", pack, "--output", str(tmp_path / "o.html")])
+    rc = main(
+        [
+            str(FIXTURES / "cja_snapshot_clean.json"),
+            "--pack",
+            pack,
+            "--output",
+            str(tmp_path / "o.html"),
+        ]
+    )
 
     assert rc == RUNTIME_ERROR
     assert capsys.readouterr().err == (
@@ -1511,7 +1523,9 @@ def test_cli_pack_accepts_only_bundled_pack_names(tmp_path, capsys, pack):
 def test_cli_pack_loads_each_bundled_pack_by_name(tmp_path, pack):
     snapshot = "aa_snapshot_clean.json" if pack == "aa-admin" else "cja_snapshot_clean.json"
 
-    rc = main([str(FIXTURES / snapshot), "--pack", pack, "--output", str(tmp_path / "o.html"), "--quiet"])
+    rc = main(
+        [str(FIXTURES / snapshot), "--pack", pack, "--output", str(tmp_path / "o.html"), "--quiet"]
+    )
 
     assert rc in (SUCCESS, GRADE_BELOW_THRESHOLD)
 
@@ -1532,9 +1546,27 @@ _DEGRADED_WARNING = (
 def test_cli_warns_about_a_degraded_aa_fetch_without_changing_the_report(tmp_path, capsys):
     degraded = _aa_snapshot_with_degraded_classifications(tmp_path / "degraded.json")
 
-    rc_clean = main([str(FIXTURES / "aa_snapshot_clean.json"), "--json", str(tmp_path / "clean.json"), "--output", str(tmp_path / "clean.html"), "--quiet"])
+    rc_clean = main(
+        [
+            str(FIXTURES / "aa_snapshot_clean.json"),
+            "--json",
+            str(tmp_path / "clean.json"),
+            "--output",
+            str(tmp_path / "clean.html"),
+            "--quiet",
+        ]
+    )
     capsys.readouterr()
-    rc = main([str(degraded), "--json", str(tmp_path / "degraded-report.json"), "--output", str(tmp_path / "degraded.html"), "--quiet"])
+    rc = main(
+        [
+            str(degraded),
+            "--json",
+            str(tmp_path / "degraded-report.json"),
+            "--output",
+            str(tmp_path / "degraded.html"),
+            "--quiet",
+        ]
+    )
 
     assert rc == rc_clean
     assert capsys.readouterr().err == _DEGRADED_WARNING
