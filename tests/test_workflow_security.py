@@ -1108,3 +1108,26 @@ def test_retry_time_fits_each_job_timeout():
         worst = (direct + fetches * fetch_calls) * retry.TOTAL_TIMEOUT_SECONDS
         worst += other_waits.get(name, 0)
         assert worst + margin <= job["timeout-minutes"] * 60, name
+
+
+def test_pages_deploy_waits_for_a_separate_build_job():
+    """The deploy job looks up the site upload only after the build job ends.
+
+    With upload and deploy in one job, `deploy-pages` sometimes asked for the
+    upload a second after it finished and was told that none existed.
+    """
+    jobs = yaml.safe_load(_workflow_text("pages.yml"))["jobs"]
+    assert set(jobs) == {"build", "deploy"}
+
+    build, deploy = jobs["build"], jobs["deploy"]
+    build_uses = [step.get("uses", "") for step in build["steps"]]
+    deploy_uses = [step.get("uses", "") for step in deploy["steps"]]
+    assert any(use.startswith("actions/upload-pages-artifact@") for use in build_uses)
+    assert not any(use.startswith("actions/deploy-pages@") for use in build_uses)
+    assert [use.split("@")[0] for use in deploy_uses] == ["actions/deploy-pages"]
+
+    assert deploy["needs"] == "build"
+    assert build["permissions"] == {"contents": "read"}
+    assert deploy["permissions"] == {"pages": "write", "id-token": "write"}
+    assert "environment" not in build
+    assert deploy["environment"]["name"] == "github-pages"
