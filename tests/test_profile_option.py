@@ -281,7 +281,7 @@ def test_failed_child_names_the_generator_profile_test(
 
     assert str(raised.value) == (
         f"shell error [child-exit]: {tool} returned status 2. "
-        f"The error output of {tool} is hidden, except its notice lines. To test the "
+        f"The error output of {tool} is hidden, except its notice and error lines. To test the "
         f"credential of a profile, run: {tool} --profile-test {command_name}"
     )
 
@@ -297,7 +297,7 @@ def test_cli_prints_the_profile_test_hint_on_stderr_only(tmp_path, capsys, monke
     assert captured.out == ""
     assert captured.err == (
         "error: shell error [child-exit]: aa_auto_sdr returned status 1. "
-        "The error output of aa_auto_sdr is hidden, except its notice lines. To test the "
+        "The error output of aa_auto_sdr is hidden, except its notice and error lines. To test the "
         "credential of a profile, run: aa_auto_sdr --profile-test client-a\n"
     )
     assert "PRIVATE" not in captured.err
@@ -316,6 +316,16 @@ def test_cli_prints_the_profile_test_hint_on_stderr_only(tmp_path, capsys, monke
             "aa_auto_sdr",
             "notice: The .env file sets SECRET with ${NAME}. Release 1.27.0 will read it as written.",
         ),
+        (
+            ["--dataview", "dv_test"],
+            "cja_auto_sdr",
+            "Error [partial_source]: The credential in the environment variables is missing: SECRET.",
+        ),
+        (
+            ["--rsid", "test.rsid"],
+            "aa_auto_sdr",
+            "Error [profile_not_found]: Profile 'client-a' not found.",
+        ),
     ],
 )
 def test_cli_passes_the_notice_lines_of_a_failed_child(
@@ -333,7 +343,7 @@ def test_cli_passes_the_notice_lines_of_a_failed_child(
     assert captured.err.splitlines() == [
         notice,
         f"error: shell error [child-exit]: {tool} returned status 1. "
-        f"The error output of {tool} is hidden, except its notice lines. To test the "
+        f"The error output of {tool} is hidden, except its notice and error lines. To test the "
         f"credential of a profile, run: {tool} --profile-test client-a",
     ]
     assert "PRIVATE" not in captured.err

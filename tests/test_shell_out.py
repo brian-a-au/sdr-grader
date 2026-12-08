@@ -416,7 +416,10 @@ def test_shell_out_rejects_option_like_or_empty_ids_before_spawning(
     with pytest.raises(InvalidSnapshotError) as exc_info:
         shell(identifier)
 
-    assert str(exc_info.value) == f"{flag} requires an ID that is not empty and does not start with '-'"
+    assert (
+        str(exc_info.value)
+        == f"{flag} requires an ID that is not empty and does not start with '-'"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -432,6 +435,17 @@ CJA_NOTICE = (
 AA_NOTICE = (
     "notice: config.json set some credential fields and not scopes, so this source "
     "was skipped. Release 1.27.0 will stop with an error in this situation."
+)
+# The error line of a credential lookup that stops, as cja_auto_sdr 3.15.0 and
+# aa_auto_sdr 1.27.0 print it (adobe-credentials-v1, "Lines on stderr").
+CJA_ERROR = (
+    "Error [partial_source]: The credential in the environment variables is missing: "
+    "SECRET, SCOPES. A credential needs org_id, client_id, secret and scopes, and all "
+    "four come from one source."
+)
+AA_ERROR = (
+    "Error [no_credential]: No credentials found. Set ORG_ID/CLIENT_ID/SECRET/SCOPES env "
+    "vars, create a profile (--profile-add), or place a config.json in the working directory."
 )
 SUPPRESSED_LINE = "warning [shell-child-diagnostics]: fake_snapshot_tool emitted diagnostics; content suppressed\n"
 
@@ -478,10 +492,53 @@ def test_notice_lines_pass_when_the_child_output_is_too_long(monkeypatch, capsys
     assert err == f"{CJA_NOTICE}\n"
 
 
+def test_error_lines_pass_when_the_child_fails(monkeypatch, capsys) -> None:
+    stderr = f"{STDERR_CANARY}\n{CJA_ERROR}\nTraceback: {PATH_CANARY}\n{AA_ERROR}\r\n"
+
+    with pytest.raises(InvalidSnapshotError) as raised:
+        _run_python(monkeypatch, _write_stderr(stderr) + "sys.exit(1)")
+
+    assert "shell error [child-exit]" in str(raised.value)
+    err = capsys.readouterr().err
+    assert err == f"{CJA_ERROR}\n{AA_ERROR}\n"
+    _assert_private_values_absent(err + str(raised.value))
+
+
+def test_notice_and_error_lines_pass_in_the_order_the_child_printed_them(
+    monkeypatch, capsys
+) -> None:
+    stderr = f"{CJA_NOTICE}\n{STDERR_CANARY}\n{CJA_ERROR}\n{AA_NOTICE}\n{CJA_ERROR}\n"
+
+    with pytest.raises(InvalidSnapshotError):
+        _run_python(monkeypatch, _write_stderr(stderr) + "sys.exit(1)")
+
+    assert capsys.readouterr().err == f"{CJA_NOTICE}\n{CJA_ERROR}\n{AA_NOTICE}\n"
+
+
+def test_error_lines_lose_control_characters_and_escape_sequences(monkeypatch, capsys) -> None:
+    line = "Error [profile_not_found]: Profile \x1b[31mclient\x1b[0m-a\x07 not found\x9b2J"
+
+    with pytest.raises(InvalidSnapshotError):
+        _run_python(monkeypatch, _write_stderr(line + "\n") + "sys.exit(1)")
+
+    assert capsys.readouterr().err == "Error [profile_not_found]: Profile client-a not found2J\n"
+
+
 @pytest.mark.parametrize(
     "line",
     [
         "Notice [Partial]: a code in upper case",
+        "Error [Partial_source]: a code in upper case",
+        "Error [partial-source]: a code with a hyphen",
+        "Error []: no code",
+        "Error [no_credential] no colon",
+        "Error: no code",
+        "error: a lower case error",
+        "ERROR [no_credential]: upper case",
+        " Error [no_credential]: a leading space",
+        "\x1b[1mError [no_credential]: an escape sequence first",
+        "Error [no_credential]: \x1b[2K\x07",
+        '{"level": "ERROR", "code": "no_credential", "message": "No credential"}',
         "Notice [partial-source]: a code with a hyphen",
         "Notice []: no code",
         "Notice [code] no colon",
@@ -510,6 +567,7 @@ def test_a_secret_in_a_line_that_is_not_a_notice_stays_hidden(monkeypatch, capsy
         f"ERROR sign-in failed with client_secret={secret}\n"
         f"{CJA_NOTICE}\n"
         f"Notice [partial_source_skipped] {secret}\n"
+        f"Error [no_credential] {secret}\n"
         f"secret: {secret}\n"
     )
 
@@ -556,7 +614,8 @@ def test_notice_line_length_and_count_are_limited(monkeypatch, capsys) -> None:
     assert lines[0] == long_line[: shell_out.MAX_CHILD_NOTICE_CHARS] + "..."
     assert lines[1:limit] == [f"Notice [mixed_sources]: line {n}" for n in range(limit - 1)]
     assert lines[limit:] == [
-        "warning [shell-child-notices]: fake_snapshot_tool printed more notice lines; 6 not shown",
+        "warning [shell-child-notices]: fake_snapshot_tool printed more notice and error "
+        "lines; 6 not shown",
         SUPPRESSED_LINE.rstrip("\n"),
     ]
 

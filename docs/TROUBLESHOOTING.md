@@ -68,23 +68,30 @@ by the generator. Do not paste credentials into a snapshot, report, issue, CI
 log, or troubleshooting request. Child diagnostics are intentionally bounded;
 rerun the generator itself when its full authentication error is needed.
 
-sdr-grader shows one part of the generator's stderr: its notice lines. A notice
-says that a later release of the generator will use a different credential in
-your setup, e.g., `cja_auto_sdr` 3.15 or `aa_auto_sdr` 1.27.0. Read the notice
-before you upgrade the generator. sdr-grader passes these lines only:
+sdr-grader shows one part of the generator's stderr: its notice and error
+lines. A notice tells you something about the credential the generator found.
+An error line says why the generator's credential lookup stopped, e.g., a
+source that sets only some of the four credential fields. The forms come from
+the shared Adobe credentials standard. sdr-grader passes these lines only:
 
 - a line that starts with `Notice [code]: `, where the code holds lower-case
-  letters, digits and underscores. `cja_auto_sdr` prints this form.
-- a line that starts with `notice: `. `aa_auto_sdr` prints this form.
+  letters, digits and underscores. `cja_auto_sdr` 3.14.0 and later and
+  `aa_auto_sdr` 1.27.0 and later print this form.
+- a line that starts with `Error [code]: `, with the same kind of code.
+  `cja_auto_sdr` 3.15.0 and later and `aa_auto_sdr` 1.27.0 and later print
+  this form when the credential lookup stops.
+- a line that starts with `notice: `. `aa_auto_sdr` 1.26 and earlier print this
+  form.
 
 sdr-grader removes control characters and terminal escape sequences from each
 line. It prints each distinct line once, cuts a line after 2000 characters, and
 prints at most 20 lines. When the generator printed more, a line that starts
 with `warning [shell-child-notices]` says how many were not shown. Every other
 line of the generator's stderr stays hidden. When the environment sets
-`LOG_FORMAT=json`, `cja_auto_sdr` writes its notices as JSON records and not
-as plain lines, so sdr-grader does not show them. Unset the variable to see
-them.
+`LOG_FORMAT=json`, `cja_auto_sdr` writes its notices and error lines as JSON
+records and not as plain lines, so sdr-grader does not show them. sdr-grader
+does not change the generator's environment, so unset the variable to see
+them. `aa_auto_sdr` prints plain lines in either case.
 
 The generator finds the credential by its own lookup. sdr-grader reads no
 credential, and the child generator inherits the environment and the working
@@ -92,11 +99,11 @@ folder unchanged. To use one of the generator's credential profiles, add
 `--profile NAME` to the `--dataview` or `--rsid` command.
 
 When the generator exits with an error, sdr-grader prints the generator's
-notice lines, hides the rest of its error output and prints the command that
+notice and error lines, hides the rest of its error output and prints the command that
 tests a profile:
 
 ```text
-error: shell error [child-exit]: cja_auto_sdr returned status 1. The error output of cja_auto_sdr is hidden, except its notice lines. To test the credential of a profile, run: cja_auto_sdr --profile-test client-a
+error: shell error [child-exit]: cja_auto_sdr returned status 1. The error output of cja_auto_sdr is hidden, except its notice and error lines. To test the credential of a profile, run: cja_auto_sdr --profile-test client-a
 ```
 
 Run that command. It signs in to Adobe with the profile and reports the result.
