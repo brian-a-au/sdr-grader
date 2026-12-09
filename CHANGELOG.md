@@ -7,6 +7,15 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ### Release process
 
+- Dependabot now follows version 1 of the shared Dependabot standard. The
+  `uv` updates run on Monday with a 4 day cooldown in two groups, the trusted
+  tools (`ruff`, `pytest`, `pytest-cov`, `pytest-xdist`, `hypothesis`) and
+  everything else. GitHub Actions run on Wednesday and the actionlint image on
+  Friday, each with a 7 day cooldown. The review script is now a copy of the
+  shared script, a test checks its recorded SHA-256, and the auto-merge
+  workflow no longer approves pull requests. The `pip` entry for
+  `/requirements` still ignores every dependency, so the owner updates
+  `requirements/release-validation.txt` by hand.
 - The release job that builds the wheel and the sdist now installs only its
   build backend, `hatchling`, from `uv.lock`, in a new `build` dependency
   group. It no longer holds any development package, and it runs nothing after

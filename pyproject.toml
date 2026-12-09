@@ -130,6 +130,9 @@ extend-exclude = [
     # Local reference artifacts kept in the working directory but not part of the repo.
     # They are gitignored; ruff would otherwise lint them on local runs.
     "render.py",
+    # A copy of the shared script in bau-claude-skills. `sync_dependabot.py --check`
+    # guards it, so ruff must not lint or reformat it.
+    "scripts/dependabot_review.py",
 ]
 
 [tool.ruff.lint]
