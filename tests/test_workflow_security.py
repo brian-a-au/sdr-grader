@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -150,7 +151,7 @@ def test_release_workflow_is_tag_only_build_once_and_authority_isolated():
     assert text.count("id-token: write") == 2
     assert "PYPI_API_TOKEN" not in text
     assert "password:" not in text.lower()
-    assert "uv build --no-sources --clear --no-create-gitignore" in text
+    assert "uv build --no-sources --no-build-isolation --clear --no-create-gitignore" in text
     assert "scripts/verify_release_artifacts.py" in text
     assert "draft: true" in text
     assert (
@@ -167,7 +168,7 @@ def test_release_workflow_is_tag_only_build_once_and_authority_isolated():
     candidate = text.split("\n  candidate:", 1)[1].split("\n  build:", 1)[0]
     assert "contents: write" not in candidate
     assert "id-token: write" not in candidate
-    build = text.split("\n  build:", 1)[1].split("\n  recover:", 1)[0]
+    build = text.split("\n  build:", 1)[1].split("\n  check-dist:", 1)[0]
     assert "id-token: write" in build
     assert "attestations: write" in build
     assert "Attest immutable distributions for rerun recovery" in build
@@ -188,7 +189,7 @@ def test_release_workflow_builds_before_isolated_frozen_wheel_plugin_smoke():
         1,
     )[0]
     build = text.split("\n  build:", 1)[1].split(
-        "\n  recover:",
+        "\n  check-dist:",
         1,
     )[0]
     plugin_smoke = text.split("\n  plugin-smoke:", 1)[1].split(
@@ -200,10 +201,10 @@ def test_release_workflow_builds_before_isolated_frozen_wheel_plugin_smoke():
         1,
     )[0]
 
-    assert "uv build --no-sources --clear --no-create-gitignore" not in candidate
+    assert "uv build --no-sources --no-build-isolation --clear --no-create-gitignore" not in candidate
     assert "npm install" not in candidate
     assert "needs: candidate" in build
-    assert "uv build --no-sources --clear --no-create-gitignore" in build
+    assert "uv build --no-sources --no-build-isolation --clear --no-create-gitignore" in build
     assert "npm install" not in build
     assert "claude plugin" not in build
     assert "needs: [candidate, build, recover, draft-github]" in plugin_smoke
@@ -217,7 +218,7 @@ def test_release_workflow_builds_before_isolated_frozen_wheel_plugin_smoke():
     assert "plugin compare smoke" in plugin_smoke
     assert "--suppress-config" in plugin_smoke
     assert '"${RUNNER_TEMP}/plugin-grade-suppressed.json"' in plugin_smoke
-    assert "needs: [candidate, build, recover]" in draft
+    assert "needs: [candidate, build, check-dist, recover]" in draft
 
 
 def test_release_workflow_digest_gates_idempotent_pypi_recovery():
@@ -234,10 +235,137 @@ def test_release_workflow_digest_gates_idempotent_pypi_recovery():
     )
 
 
+def test_release_build_job_installs_only_the_locked_backend_and_runs_nothing_after_it():
+    """The job that holds the signing permissions installs no development package."""
+    document = yaml.safe_load(_workflow_text("release.yml"))
+    jobs = document["jobs"]
+    build = jobs["build"]
+    text = yaml.safe_dump(build)
+    for forbidden in ("--dev", "--all-extras", "--extra", "uvx", "uv pip", "uv run", "twine"):
+        assert forbidden not in text, forbidden
+
+    steps = build["steps"]
+    setup = next(s for s in steps if str(s.get("uses", "")).startswith("astral-sh/setup-uv@"))
+    assert setup["with"]["version"] == "0.13.6"
+    assert setup["with"]["enable-cache"] is False
+
+    runs = [s.get("run", "") for s in steps]
+    sync = next(i for i, run in enumerate(runs) if "uv sync" in run)
+    assert "uv sync --locked --only-group build --no-install-project" in runs[sync]
+    built = next(i for i, run in enumerate(runs) if "uv build" in run)
+    assert sync < built
+    assert (
+        "uv build --no-sources --no-build-isolation --clear --no-create-gitignore"
+        in runs[built]
+    )
+
+    # After the build only the hash, the attestation and the uploads run.
+    after = steps[built + 1 :]
+    allowed = ("sha256sum", "attest-build-provenance@", "upload-artifact@")
+    for step in after:
+        if "uses" in step:
+            assert any(name in step["uses"] for name in allowed), step
+        else:
+            assert "sha256sum" in step["run"], step
+    assert any("sha256sum" in s.get("run", "") for s in after)
+    assert any(str(s.get("uses", "")).startswith("actions/upload-artifact@") for s in after)
+
+    # The locked group holds the build backend, and no other group does.
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["dependency-groups"]["build"] == ["hatchling"]
+    assert "hatchling" not in " ".join(pyproject["dependency-groups"]["dev"])
+
+
+def test_release_jobs_check_files_against_the_build_output_before_use():
+    jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
+    assert jobs["build"]["outputs"] == {"sums_sha256": "${{ steps.sums.outputs.sums_sha256 }}"}
+    sums = next(s for s in jobs["build"]["steps"] if s.get("id") == "sums")
+    assert "sha256sum release-hashes/SHA256SUMS" in sums["run"]
+    assert "sums_sha256=" in sums["run"]
+    for name in ("check-dist", "draft-github", "publish-pypi", "publish-github"):
+        job = jobs[name]
+        assert "build" in job["needs"], name
+        steps = job["steps"]
+        check = next(
+            i
+            for i, s in enumerate(steps)
+            if "needs.build.outputs.sums_sha256" in str(s.get("env", {}))
+            and "sha256sum -c" in s.get("run", "")
+        )
+        run = steps[check]["run"]
+        assert 'sha256sum release-hashes/SHA256SUMS' in run
+        assert '= "${EXPECTED_SUMS_SHA256}"' in run
+        assert run.index("EXPECTED_SUMS_SHA256") < run.index("sha256sum -c")
+        # A file that the list does not name fails the job.
+        assert "diff <(LC_ALL=C find dist -mindepth 1" in run, name
+        assert 'test -n "${EXPECTED_SUMS_SHA256}"' in run, name
+        if name != "check-dist":
+            gated = [s for s in steps if "needs.build" in str(s.get("if", ""))]
+            assert gated and all(s["if"] == "${{ needs.build.result == 'success' }}" for s in gated), name
+        # Nothing publishes, uploads or reads the files before this check.
+        consumers = ("publish", "gh-release", "upload-artifact")
+        for step in steps[:check]:
+            assert not any(word in str(step.get("uses", "")) for word in consumers), name
+            assert "verify_release_artifacts" not in step.get("run", ""), name
+            assert "twine" not in step.get("run", ""), name
+
+
+def test_release_jobs_that_run_packages_have_read_only_permissions():
+    jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
+    installs = ("uv pip install", "uv sync", "uv run", "npm install", "uvx")
+    checked = []
+    for name, job in jobs.items():
+        if name == "build":
+            # It holds the signing permissions and installs only the locked
+            # backend; another test covers it.
+            continue
+        text = " ".join(step.get("run", "") for step in job["steps"])
+        if any(command in text for command in installs):
+            checked.append(name)
+            permissions = job.get("permissions", {})
+            assert permissions, name
+            assert set(permissions.values()) == {"read"}, name
+            assert "id-token" not in permissions, name
+    assert {"candidate", "check-dist", "install-smoke", "plugin-smoke"} <= set(checked)
+
+
+def test_release_check_dist_runs_the_checks_after_the_build_and_gates_publication():
+    document = yaml.safe_load(_workflow_text("release.yml"))
+    jobs = document["jobs"]
+    check = jobs["check-dist"]
+    assert check["needs"] == "build"
+    assert check["if"] == "github.run_attempt == 1"
+    assert set(check["permissions"].values()) == {"read"}
+    assert "check-dist" in jobs["publish-pypi"]["needs"]
+    assert "check-dist" in jobs["draft-github"]["needs"]
+    assert "check-dist" in jobs["verify-completion"]["needs"]
+
+    steps = check["steps"]
+    runs = [s.get("run", "") for s in steps]
+    names = [s.get("name", "") for s in steps]
+
+    def index(fragment):
+        return next(i for i, run in enumerate(runs) if fragment in run)
+
+    assert any(str(s.get("uses", "")).startswith("actions/download-artifact@") for s in steps)
+    assert (
+        index("sha256sum -c")
+        < index("--require-hashes -r requirements/release-validation.txt")
+        < index("twine check --strict dist/*")
+        < index("scripts/verify_release_artifacts.py")
+    )
+    # The evidence and the harness backup come from the checked files.
+    assert "Upload candidate evidence" in names
+    assert names.index("Upload candidate evidence") > index("scripts/verify_release_artifacts.py")
+    assert names.index("Save immutable harness backup") > index(
+        "scripts/verify_release_artifacts.py"
+    )
+
+
 def test_release_workflow_pins_validation_and_builds_candidate_only_once():
     text = _workflow_text("release.yml")
 
-    assert text.count("uv build --no-sources --clear --no-create-gitignore") == 1
+    assert text.count("uv build --no-sources --no-build-isolation --clear --no-create-gitignore") == 1
     assert "if: github.run_attempt == 1" in text
     assert "uv sync --locked --all-extras --dev" in text
     assert "--require-hashes -r requirements/release-validation.txt" in text
@@ -340,12 +468,15 @@ def test_release_workflow_runs_bounded_readme_checks_before_and_after_publicatio
     assert "needs: [install-smoke, plugin-smoke, draft-github]" in pre
     assert "scripts/verify_published_readme.py prepublication" in pre
     assert "--evidence release-evidence/release-artifacts.json" in pre
-    assert "needs: [candidate, build, recover]" in draft
-    assert "needs: [draft-github, install-smoke, plugin-smoke, verify-prepublication]" in publish
+    assert "needs: [candidate, build, check-dist, recover]" in draft
+    assert (
+        "needs: [build, check-dist, draft-github, install-smoke, plugin-smoke, verify-prepublication]"
+        in publish
+    )
     assert "needs: publish-pypi" in post
     assert "scripts/verify_published_readme.py postpublication" in post
     assert "--evidence release-evidence/release-artifacts.json" in post
-    assert "needs: [publish-pypi, verify-pypi-publication]" in github_release
+    assert "needs: [build, publish-pypi, verify-pypi-publication]" in github_release
     assert (
         text.index("\n  publish-pypi:")
         < text.index("\n  verify-pypi-publication:")
@@ -546,9 +677,16 @@ def test_release_publication_jobs_override_skipped_ancestors_but_require_success
     """An unused build/recovery branch must not skip a tested release."""
     jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
     expected_dependencies = {
-        "draft-github": ["candidate", "build", "recover"],
-        "publish-pypi": ["draft-github", "install-smoke", "plugin-smoke", "verify-prepublication"],
-        "publish-github": ["publish-pypi", "verify-pypi-publication"],
+        "draft-github": ["candidate", "build", "check-dist", "recover"],
+        "publish-pypi": [
+            "build",
+            "check-dist",
+            "draft-github",
+            "install-smoke",
+            "plugin-smoke",
+            "verify-prepublication",
+        ],
+        "publish-github": ["build", "publish-pypi", "verify-pypi-publication"],
     }
     for name, dependencies in expected_dependencies.items():
         job = jobs[name]
@@ -562,11 +700,11 @@ def test_release_publication_jobs_override_skipped_ancestors_but_require_success
         required = [
             f"needs.{dependency}.result == 'success'"
             for dependency in dependencies
-            if dependency not in {"build", "recover"}
+            if dependency not in {"build", "check-dist", "recover"}
         ]
         if name == "draft-github":
             required.append(
-                "(needs.build.result == 'success' || needs.recover.result == 'success')"
+                "(needs.check-dist.result == 'success' || needs.recover.result == 'success')"
             )
         assert sorted(terms[2:]) == sorted(required), name
 
@@ -643,7 +781,7 @@ def test_frozen_draft_exists_before_the_live_link_check_and_gates_stay_in_place(
     # verifier, then the protected upload, which requires each of them. Each
     # verifier needs the draft job directly, so none starts before the draft
     # job ends.
-    assert jobs["draft-github"]["needs"] == ["candidate", "build", "recover"]
+    assert jobs["draft-github"]["needs"] == ["candidate", "build", "check-dist", "recover"]
     verifiers = ("install-smoke", "plugin-smoke", "verify-prepublication")
     assert jobs["install-smoke"]["needs"] == ["candidate", "build", "recover", "draft-github"]
     assert jobs["plugin-smoke"]["needs"] == ["candidate", "build", "recover", "draft-github"]
@@ -652,7 +790,7 @@ def test_frozen_draft_exists_before_the_live_link_check_and_gates_stay_in_place(
         "plugin-smoke",
         "draft-github",
     ]
-    assert set(jobs["publish-pypi"]["needs"]) == {"draft-github", *verifiers}
+    assert set(jobs["publish-pypi"]["needs"]) == {"build", "check-dist", "draft-github", *verifiers}
     publish_if = " ".join(jobs["publish-pypi"]["if"].split())
     for dependency in ("draft-github", *verifiers):
         assert f"needs.{dependency}.result == 'success'" in publish_if
@@ -667,7 +805,11 @@ def test_frozen_draft_exists_before_the_live_link_check_and_gates_stay_in_place(
         if s.get("uses") == "./.github/actions/fetch-release-candidate"
     )
     assert fetch < draft_steps.index(create)
-    assert set(jobs["publish-github"]["needs"]) == {"publish-pypi", "verify-pypi-publication"}
+    assert set(jobs["publish-github"]["needs"]) == {
+        "build",
+        "publish-pypi",
+        "verify-pypi-publication",
+    }
 
     # The protected environments still gate the upload and the public release.
     assert "'pypi'" in jobs["publish-pypi"]["environment"]["name"]
@@ -780,7 +922,7 @@ def _gate_problems(jobs: dict) -> list[str]:
         "always()",
         "!cancelled()",
         "needs.candidate.result == 'success'",
-        "(needs.build.result == 'success' || needs.recover.result == 'success')",
+        "(needs.check-dist.result == 'success' || needs.recover.result == 'success')",
     ]:
         problems.append("draft condition changed")
     if "'pypi'" not in upload["environment"]["name"]:

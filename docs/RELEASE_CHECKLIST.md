@@ -446,9 +446,9 @@ prepare a tag nor a successful draft creation is an announcement approval.
 
 - [ ] Tag workflow run URL, attempt, source SHA, and retained artifact IDs:
       `________`
-- [ ] Command in that run was exactly `uv build --no-sources --clear
-      --no-create-gitignore`; the log says the wheel was built from the
-      source distribution.
+- [ ] Command in that run was exactly `uv build --no-sources
+      --no-build-isolation --clear --no-create-gitignore`; the log says the
+      wheel was built from the source distribution.
 - [ ] Exactly one wheel and one sdist were produced.
 - [ ] `scripts/verify_release_artifacts.py` passed and its JSON evidence
       is attached to the draft release.

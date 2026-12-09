@@ -78,7 +78,7 @@ def test_production_cannot_select_harness_backup(tmp_path, monkeypatch, harness,
 
 
 def test_harness_backup_is_exact_immutable_and_validated_before_consumption():
-    build = workflow()['jobs']['build']
+    build = workflow()['jobs']['check-dist']
     assert build['if'] == 'github.run_attempt == 1'
     build_steps = build['steps']
     action_steps = yaml.safe_load(
@@ -131,7 +131,7 @@ def test_harness_backup_materializes_identical_bytes_only_on_exact_hit(tmp_path,
     evidence.rename(evidence_dir / evidence.name)
     originals = {path.name: path.read_bytes() for directory in (dist, evidence_dir)
                  for path in directory.iterdir()}
-    prepare = next(step for step in workflow()['jobs']['build']['steps']
+    prepare = next(step for step in workflow()['jobs']['check-dist']['steps']
                    if step.get('name') == 'Prepare immutable harness backup')
     subprocess.run(['bash', '-c', prepare['run']], cwd=tmp_path, check=True)
     backup = tmp_path / '.harness-candidate-backup'
