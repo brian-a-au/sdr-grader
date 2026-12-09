@@ -47,9 +47,6 @@ jobs:
             echo 'Bootstrap pull request: the shared review script is not on main yet.'
             exit 0
           fi
-            echo 'Bootstrap pull request: the review script is not on main yet.'
-            exit 0
-          fi
           args=(
             --repo "${{ github.repository }}"
             --package "sdr-grader"
