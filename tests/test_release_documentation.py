@@ -841,7 +841,7 @@ FULL_TIER_ITEMS = (
     "The authorization is the publication go. The tag run publishes the tag-built pair only when every gate of the workflow passes and the owner approves the deployment at the restored `pypi` reviewer.",
     "Before the tag push, the owner restores a required reviewer on the `pypi` environment for this release, so that the tag run waits there while the beta round and the other gates that need the tag-built pair run on the exact pair. A full tier tag is never pushed without it.",
     "Tag workflow run URL, attempt, source SHA, and retained artifact IDs: `________`",
-    "Command in that run was exactly `uv build --no-sources --clear --no-create-gitignore`; the log says the wheel was built from the source distribution.",
+    "Command in that run was exactly `uv build --no-sources --no-build-isolation --clear --no-create-gitignore`; the log says the wheel was built from the source distribution.",
     "Exactly one wheel and one sdist were produced.",
     "`scripts/verify_release_artifacts.py` passed and its JSON evidence is attached to the draft release.",
     "Wheel SHA-256: `________`",

@@ -105,6 +105,8 @@ jobs:
     # A failed immutable build requires a fixed source and new version. Rerunning
     # failed verifier jobs may reuse retained artifacts, but no run may rebuild.
     if: github.run_attempt == 1
+    outputs:
+      sums_sha256: ${{ steps.sums.outputs.sums_sha256 }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -122,6 +124,7 @@ jobs:
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: 0.13.6
+          enable-cache: false
 
       - name: Set up Python
         run: uv python install 3.12
@@ -131,8 +134,87 @@ jobs:
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           python3 scripts/check_version_sync.py --tag "v${RELEASE_VERSION#v}"
 
+      - name: Install the locked build backend
+        run: uv sync --locked --only-group build --no-install-project
+
       - name: Build wheel from sdist
-        run: uv build --no-sources --clear --no-create-gitignore
+        run: uv build --no-sources --no-build-isolation --clear --no-create-gitignore
+
+      - name: Write distribution hashes
+        id: sums
+        run: |
+          set -euo pipefail
+          mkdir release-hashes
+          (cd dist && sha256sum -- * > ../release-hashes/SHA256SUMS)
+          echo "sums_sha256=$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" >> "${GITHUB_OUTPUT}"
+
+      - name: Attest immutable distributions for rerun recovery
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/*"
+
+      - name: Upload immutable distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: candidate-dist-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload distribution hashes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: candidate-hashes-${{ github.sha }}
+          path: release-hashes/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  check-dist:
+    name: Check immutable distributions
+    # This job runs every check that needs packages from outside uv.lock, so
+    # the build job, which holds the signing permissions, installs none.
+    needs: build
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: 0.13.6
+          enable-cache: false
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Download immutable distributions
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: candidate-dist-${{ github.sha }}
+          path: dist/
+
+      - name: Download distribution hashes
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: candidate-hashes-${{ github.sha }}
+          path: release-hashes/
+
+      - name: Check distribution hashes
+        env:
+          EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
+          (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
+          test "$(ls dist | wc -l)" -eq "$(wc -l < release-hashes/SHA256SUMS)"
 
       - name: Install hash-locked release validation tools
         run: |
@@ -152,11 +234,6 @@ jobs:
             --expected-version "${RELEASE_VERSION#v}" \
             --source-sha "${GITHUB_SHA}" \
             --output release-evidence/release-artifacts.json
-
-      - name: Attest immutable distributions for rerun recovery
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: "dist/*"
 
       # Full reruns can delete run artifacts. This separate immutable store is
       # harness-only; production recovery uses the frozen release assets.
@@ -190,14 +267,6 @@ jobs:
         env:
           CACHE_HIT: ${{ steps.check-harness-backup.outputs.cache-hit }}
         run: test "${CACHE_HIT}" = true
-
-      - name: Upload immutable distributions
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: candidate-dist-${{ github.sha }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Upload candidate evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -484,10 +553,10 @@ jobs:
     # The draft holds the built pair as soon as it is verified for identity and
     # provenance. It stays a draft: the smoke jobs, the link check and the
     # protected environments gate the upload and the public release.
-    needs: [candidate, build, recover]
+    needs: [candidate, build, check-dist, recover]
     if: >-
       ${{ always() && !cancelled() && needs.candidate.result == 'success' &&
-          (needs.build.result == 'success' || needs.recover.result == 'success') }}
+          (needs.check-dist.result == 'success' || needs.recover.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -506,6 +575,23 @@ jobs:
           token: ${{ github.token }}
           version: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
           harness: ${{ github.event_name == 'workflow_dispatch' }}
+
+      - name: Download distribution hashes
+        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: candidate-hashes-${{ github.sha }}
+          path: release-hashes/
+
+      - name: Check the files against the build output
+        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        env:
+          EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
+          (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
+          test "$(ls dist | wc -l)" -eq "$(wc -l < release-hashes/SHA256SUMS)"
 
       - name: Inspect existing GitHub release
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -579,7 +665,7 @@ jobs:
 
   publish-pypi:
     name: Publish PyPI and attest
-    needs: [draft-github, install-smoke, plugin-smoke, verify-prepublication]
+    needs: [build, check-dist, draft-github, install-smoke, plugin-smoke, verify-prepublication]
     if: >-
       ${{ always() && !cancelled() && needs.draft-github.result == 'success' &&
           needs.install-smoke.result == 'success' && needs.plugin-smoke.result == 'success' &&
@@ -606,6 +692,23 @@ jobs:
           token: ${{ github.token }}
           version: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
           harness: ${{ github.event_name == 'workflow_dispatch' }}
+
+      - name: Download distribution hashes
+        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: candidate-hashes-${{ github.sha }}
+          path: release-hashes/
+
+      - name: Check the files against the build output
+        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        env:
+          EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
+          (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
+          test "$(ls dist | wc -l)" -eq "$(wc -l < release-hashes/SHA256SUMS)"
 
       - name: Verify recoverable PyPI state
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -681,7 +784,7 @@ jobs:
 
   publish-github:
     name: Publish GitHub release
-    needs: [publish-pypi, verify-pypi-publication]
+    needs: [build, publish-pypi, verify-pypi-publication]
     if: ${{ always() && !cancelled() && needs.publish-pypi.result == 'success' && needs.verify-pypi-publication.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -704,6 +807,23 @@ jobs:
           token: ${{ github.token }}
           version: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
           harness: ${{ github.event_name == 'workflow_dispatch' }}
+
+      - name: Download distribution hashes
+        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: candidate-hashes-${{ github.sha }}
+          path: release-hashes/
+
+      - name: Check the files against the build output
+        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        env:
+          EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
+          (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
+          test "$(ls dist | wc -l)" -eq "$(wc -l < release-hashes/SHA256SUMS)"
 
       # No person compares the draft with the candidate before it becomes
       # public, so this step does.
@@ -843,7 +963,7 @@ jobs:
 
   verify-completion:
     name: Require complete release verification
-    needs: [candidate, build, recover, install-smoke, plugin-smoke, verify-prepublication, draft-github, publish-pypi, verify-pypi-publication, publish-github, verify-public]
+    needs: [candidate, build, check-dist, recover, install-smoke, plugin-smoke, verify-prepublication, draft-github, publish-pypi, verify-pypi-publication, publish-github, verify-public]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
