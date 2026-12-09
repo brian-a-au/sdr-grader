@@ -16,6 +16,9 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   workflow no longer approves pull requests. The `pip` entry for
   `/requirements` still ignores every dependency, so the owner updates
   `requirements/release-validation.txt` by hand.
+- Every `setup-uv` step in every workflow now installs uv 0.13.6, as the
+  Dependabot standard asks. Before, five steps used the newest uv. A test
+  checks each workflow.
 - The release job that builds the wheel and the sdist now installs only its
   build backend, `hatchling`, from `uv.lock`, in a new `build` dependency
   group. It no longer holds any development package, and it runs nothing after

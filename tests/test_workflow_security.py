@@ -94,6 +94,21 @@ def test_every_workflow_action_is_pinned_and_checkout_drops_credentials():
             )
 
 
+def test_every_setup_uv_step_pins_the_uv_version():
+    """The Dependabot standard asks every workflow to pin the uv that setup-uv installs."""
+    found = 0
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for job_name, job in workflow["jobs"].items():
+            for step in job.get("steps", []):
+                if str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
+                    found += 1
+                    assert str(step.get("with", {}).get("version")) == "0.13.6", (
+                        f"{path.name} job {job_name} does not pin uv"
+                    )
+    assert found
+
+
 def test_every_composite_action_dependency_is_pinned():
     actions = sorted(ACTIONS.glob("*/action.yml"))
     assert actions
