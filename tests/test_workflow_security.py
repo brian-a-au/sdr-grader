@@ -297,7 +297,11 @@ def test_release_jobs_check_files_against_the_build_output_before_use():
         assert '= "${EXPECTED_SUMS_SHA256}"' in run
         assert run.index("EXPECTED_SUMS_SHA256") < run.index("sha256sum -c")
         # A file that the list does not name fails the job.
-        assert "diff <(ls dist)" in run, name
+        assert "diff <(LC_ALL=C find dist -mindepth 1" in run, name
+        assert 'test -n "${EXPECTED_SUMS_SHA256}"' in run, name
+        if name != "check-dist":
+            gated = [s for s in steps if "needs.build" in str(s.get("if", ""))]
+            assert gated and all(s["if"] == "${{ needs.build.result == 'success' }}" for s in gated), name
         # Nothing publishes, uploads or reads the files before this check.
         consumers = ("publish", "gh-release", "upload-artifact")
         for step in steps[:check]:
@@ -697,9 +701,6 @@ def test_release_publication_jobs_override_skipped_ancestors_but_require_success
             f"needs.{dependency}.result == 'success'"
             for dependency in dependencies
             if dependency not in {"build", "check-dist", "recover"}
-            # A rerun skips the build and the check, so publish-pypi relies on
-            # the draft job for them.
-            and not (name == "publish-pypi" and dependency == "check-dist")
         ]
         if name == "draft-github":
             required.append(

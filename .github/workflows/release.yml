@@ -146,7 +146,9 @@ jobs:
           set -euo pipefail
           mkdir release-hashes
           (cd dist && sha256sum -- * > ../release-hashes/SHA256SUMS)
-          echo "sums_sha256=$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" >> "${GITHUB_OUTPUT}"
+          SUMS_SHA256="$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)"
+          test -n "${SUMS_SHA256}"
+          echo "sums_sha256=${SUMS_SHA256}" >> "${GITHUB_OUTPUT}"
 
       - name: Attest immutable distributions for rerun recovery
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -212,10 +214,12 @@ jobs:
           EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
         run: |
           set -euo pipefail
-          test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
+          test -n "${EXPECTED_SUMS_SHA256}"
+          ACTUAL_SUMS_SHA256="$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)"
+          test "${ACTUAL_SUMS_SHA256}" = "${EXPECTED_SUMS_SHA256}"
           (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
           # A file in dist that the list does not name fails here.
-          diff <(ls dist) <(sed 's/^[0-9a-f]*[ ]*[*]*//' release-hashes/SHA256SUMS | sort)
+          diff <(LC_ALL=C find dist -mindepth 1 -printf '%P\n' | LC_ALL=C sort) <(sed -E 's/^[0-9a-f]{64} [ *]//' release-hashes/SHA256SUMS | LC_ALL=C sort)
 
       - name: Install hash-locked release validation tools
         run: |
@@ -578,25 +582,27 @@ jobs:
           harness: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Download distribution hashes
-        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        if: ${{ needs.build.result == 'success' }}
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           name: candidate-hashes-${{ github.sha }}
           path: release-hashes/
 
       # This check is skipped only when the build job did not run in this
-      # attempt (a rerun). The fetch step has then checked every file with
+      # attempt (a rerun). When it ran, an empty output fails the check. The fetch step has then checked every file with
       # `gh attestation verify`.
       - name: Check the files against the build output
-        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        if: ${{ needs.build.result == 'success' }}
         env:
           EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
         run: |
           set -euo pipefail
-          test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
+          test -n "${EXPECTED_SUMS_SHA256}"
+          ACTUAL_SUMS_SHA256="$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)"
+          test "${ACTUAL_SUMS_SHA256}" = "${EXPECTED_SUMS_SHA256}"
           (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
           # A file in dist that the list does not name fails here.
-          diff <(ls dist) <(sed 's/^[0-9a-f]*[ ]*[*]*//' release-hashes/SHA256SUMS | sort)
+          diff <(LC_ALL=C find dist -mindepth 1 -printf '%P\n' | LC_ALL=C sort) <(sed -E 's/^[0-9a-f]{64} [ *]//' release-hashes/SHA256SUMS | LC_ALL=C sort)
 
       - name: Inspect existing GitHub release
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -699,25 +705,27 @@ jobs:
           harness: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Download distribution hashes
-        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        if: ${{ needs.build.result == 'success' }}
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           name: candidate-hashes-${{ github.sha }}
           path: release-hashes/
 
       # This check is skipped only when the build job did not run in this
-      # attempt (a rerun). The fetch step has then checked every file with
+      # attempt (a rerun). When it ran, an empty output fails the check. The fetch step has then checked every file with
       # `gh attestation verify`.
       - name: Check the files against the build output
-        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        if: ${{ needs.build.result == 'success' }}
         env:
           EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
         run: |
           set -euo pipefail
-          test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
+          test -n "${EXPECTED_SUMS_SHA256}"
+          ACTUAL_SUMS_SHA256="$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)"
+          test "${ACTUAL_SUMS_SHA256}" = "${EXPECTED_SUMS_SHA256}"
           (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
           # A file in dist that the list does not name fails here.
-          diff <(ls dist) <(sed 's/^[0-9a-f]*[ ]*[*]*//' release-hashes/SHA256SUMS | sort)
+          diff <(LC_ALL=C find dist -mindepth 1 -printf '%P\n' | LC_ALL=C sort) <(sed -E 's/^[0-9a-f]{64} [ *]//' release-hashes/SHA256SUMS | LC_ALL=C sort)
 
       - name: Verify recoverable PyPI state
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -818,25 +826,27 @@ jobs:
           harness: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Download distribution hashes
-        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        if: ${{ needs.build.result == 'success' }}
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           name: candidate-hashes-${{ github.sha }}
           path: release-hashes/
 
       # This check is skipped only when the build job did not run in this
-      # attempt (a rerun). The fetch step has then checked every file with
+      # attempt (a rerun). When it ran, an empty output fails the check. The fetch step has then checked every file with
       # `gh attestation verify`.
       - name: Check the files against the build output
-        if: ${{ needs.build.outputs.sums_sha256 != '' }}
+        if: ${{ needs.build.result == 'success' }}
         env:
           EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
         run: |
           set -euo pipefail
-          test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
+          test -n "${EXPECTED_SUMS_SHA256}"
+          ACTUAL_SUMS_SHA256="$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)"
+          test "${ACTUAL_SUMS_SHA256}" = "${EXPECTED_SUMS_SHA256}"
           (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
           # A file in dist that the list does not name fails here.
-          diff <(ls dist) <(sed 's/^[0-9a-f]*[ ]*[*]*//' release-hashes/SHA256SUMS | sort)
+          diff <(LC_ALL=C find dist -mindepth 1 -printf '%P\n' | LC_ALL=C sort) <(sed -E 's/^[0-9a-f]{64} [ *]//' release-hashes/SHA256SUMS | LC_ALL=C sort)
 
       # No person compares the draft with the candidate before it becomes
       # public, so this step does.
