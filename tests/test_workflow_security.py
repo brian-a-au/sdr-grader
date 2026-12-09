@@ -232,7 +232,7 @@ def test_dependabot_config_follows_the_standard():
     config = yaml.safe_load((REPO_ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
     by_name = {u["package-ecosystem"]: u for u in config["updates"]}
     assert set(by_name) == {"uv", "github-actions", "docker", "pip"}
-    days = {"uv": "monday", "github-actions": "wednesday", "docker": "friday", "pip": "monday"}
+    days = {"uv": "monday", "github-actions": "wednesday", "docker": "friday", "pip": "friday"}
     cooldown = {"uv": 4, "github-actions": 7, "docker": 7, "pip": 4}
     prefix = {"uv": "build", "github-actions": "ci", "docker": "ci", "pip": "build"}
     for name, update in by_name.items():
