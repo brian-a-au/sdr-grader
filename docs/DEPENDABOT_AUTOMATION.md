@@ -17,7 +17,7 @@ The trusted tools are `ruff`, `pytest`, `pytest-cov`, `pytest-xdist` and
 | `uv` | Monday | 4 days | `build` |
 | `github-actions` | Wednesday | 7 days | `ci` |
 | `docker` (the actionlint image) | Friday | 7 days | `ci` |
-| `pip` (`/requirements`) | Monday | none | none |
+| `pip` (`/requirements`) | Monday | 4 days | `build` |
 
 The `pip` entry opens no pull request. See "Release-validation lock" below.
 

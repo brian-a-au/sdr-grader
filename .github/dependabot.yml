@@ -73,6 +73,10 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 4
+    commit-message:
+      prefix: build
     open-pull-requests-limit: 0
     ignore:
       - dependency-name: "*"

@@ -182,8 +182,8 @@ def test_dependabot_config_follows_the_standard():
     by_name = {u["package-ecosystem"]: u for u in config["updates"]}
     assert set(by_name) == {"uv", "github-actions", "docker", "pip"}
     days = {"uv": "monday", "github-actions": "wednesday", "docker": "friday", "pip": "monday"}
-    cooldown = {"uv": 4, "github-actions": 7, "docker": 7}
-    prefix = {"uv": "build", "github-actions": "ci", "docker": "ci"}
+    cooldown = {"uv": 4, "github-actions": 7, "docker": 7, "pip": 4}
+    prefix = {"uv": "build", "github-actions": "ci", "docker": "ci", "pip": "build"}
     for name, update in by_name.items():
         assert update["schedule"] == {"interval": "weekly", "day": days[name]}
         if name in cooldown:
