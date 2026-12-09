@@ -3,6 +3,23 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Not yet released
+
+### Release process
+
+- The release job that builds the wheel and the sdist now installs only its
+  build backend, `hatchling`, from `uv.lock`, in a new `build` dependency
+  group. It no longer holds any development package, and it runs nothing after
+  the build except the file hashes, the provenance attestation and the
+  uploads. The build runs `uv build --no-sources --no-build-isolation --clear
+  --no-create-gitignore`. The wheel and the sdist hold the same files as before.
+- A new `check-dist` job runs the checks that used to follow the build. It
+  checks the file hashes, installs the hash-locked validation tools, runs
+  `twine check --strict` and writes the artifact evidence. The GitHub draft
+  and the PyPI upload wait for it. The build job gives the SHA-256 of the file
+  that lists the hashes, and `check-dist`, the draft job and both publish jobs
+  compare the downloaded files with it before they use them.
+
 ## 1.9.0 — 2026-12-08
 
 Published December 8, 2026 as a scoped public preview. Announcement remains
@@ -174,21 +191,6 @@ These files are not part of the published package.
 - The release workflow tests now also fail when the draft check of the draft
   job or of the job that publishes the GitHub release loses its verifier, is
   skipped, or may fail and go on.
-
-### Release process, not yet released
-
-- The release job that builds the wheel and the sdist now installs only its
-  build backend, `hatchling`, from `uv.lock`, in a new `build` dependency
-  group. It no longer holds any development package, and it runs nothing after
-  the build except the file hashes, the provenance attestation and the
-  uploads. The build runs `uv build --no-sources --no-build-isolation --clear
-  --no-create-gitignore`. The wheel and the sdist hold the same files as before.
-- A new `check-dist` job runs the checks that used to follow the build. It
-  checks the file hashes, installs the hash-locked validation tools, runs
-  `twine check --strict` and writes the artifact evidence. The GitHub draft
-  and the PyPI upload wait for it. The build job gives the SHA-256 of the file
-  that lists the hashes, and `check-dist`, the draft job and both publish jobs
-  compare the downloaded files with it before they use them.
 
 ## 1.8.2 — 2026-12-01
 

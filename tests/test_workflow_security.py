@@ -296,12 +296,33 @@ def test_release_jobs_check_files_against_the_build_output_before_use():
         assert 'sha256sum release-hashes/SHA256SUMS' in run
         assert '= "${EXPECTED_SUMS_SHA256}"' in run
         assert run.index("EXPECTED_SUMS_SHA256") < run.index("sha256sum -c")
+        # A file that the list does not name fails the job.
+        assert "diff <(ls dist)" in run, name
         # Nothing publishes, uploads or reads the files before this check.
-        consumers = ("publish", "release-artifacts", "gh-release", "upload-artifact")
+        consumers = ("publish", "gh-release", "upload-artifact")
         for step in steps[:check]:
-            assert not any(word in str(step.get("uses", "")) for word in consumers[:1]), name
+            assert not any(word in str(step.get("uses", "")) for word in consumers), name
             assert "verify_release_artifacts" not in step.get("run", ""), name
             assert "twine" not in step.get("run", ""), name
+
+
+def test_release_jobs_that_run_packages_have_read_only_permissions():
+    jobs = yaml.safe_load(_workflow_text("release.yml"))["jobs"]
+    installs = ("uv pip install", "uv sync", "uv run", "npm install", "uvx")
+    checked = []
+    for name, job in jobs.items():
+        if name == "build":
+            # It holds the signing permissions and installs only the locked
+            # backend; another test covers it.
+            continue
+        text = " ".join(step.get("run", "") for step in job["steps"])
+        if any(command in text for command in installs):
+            checked.append(name)
+            permissions = job.get("permissions", {})
+            assert permissions, name
+            assert set(permissions.values()) == {"read"}, name
+            assert "id-token" not in permissions, name
+    assert {"candidate", "check-dist", "install-smoke", "plugin-smoke"} <= set(checked)
 
 
 def test_release_check_dist_runs_the_checks_after_the_build_and_gates_publication():

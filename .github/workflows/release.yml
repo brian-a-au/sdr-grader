@@ -214,7 +214,8 @@ jobs:
           set -euo pipefail
           test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
           (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
-          test "$(ls dist | wc -l)" -eq "$(wc -l < release-hashes/SHA256SUMS)"
+          # A file in dist that the list does not name fails here.
+          diff <(ls dist) <(sed 's/^[0-9a-f]*[ ]*[*]*//' release-hashes/SHA256SUMS | sort)
 
       - name: Install hash-locked release validation tools
         run: |
@@ -583,6 +584,9 @@ jobs:
           name: candidate-hashes-${{ github.sha }}
           path: release-hashes/
 
+      # This check is skipped only when the build job did not run in this
+      # attempt (a rerun). The fetch step has then checked every file with
+      # `gh attestation verify`.
       - name: Check the files against the build output
         if: ${{ needs.build.outputs.sums_sha256 != '' }}
         env:
@@ -591,7 +595,8 @@ jobs:
           set -euo pipefail
           test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
           (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
-          test "$(ls dist | wc -l)" -eq "$(wc -l < release-hashes/SHA256SUMS)"
+          # A file in dist that the list does not name fails here.
+          diff <(ls dist) <(sed 's/^[0-9a-f]*[ ]*[*]*//' release-hashes/SHA256SUMS | sort)
 
       - name: Inspect existing GitHub release
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -700,6 +705,9 @@ jobs:
           name: candidate-hashes-${{ github.sha }}
           path: release-hashes/
 
+      # This check is skipped only when the build job did not run in this
+      # attempt (a rerun). The fetch step has then checked every file with
+      # `gh attestation verify`.
       - name: Check the files against the build output
         if: ${{ needs.build.outputs.sums_sha256 != '' }}
         env:
@@ -708,7 +716,8 @@ jobs:
           set -euo pipefail
           test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
           (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
-          test "$(ls dist | wc -l)" -eq "$(wc -l < release-hashes/SHA256SUMS)"
+          # A file in dist that the list does not name fails here.
+          diff <(ls dist) <(sed 's/^[0-9a-f]*[ ]*[*]*//' release-hashes/SHA256SUMS | sort)
 
       - name: Verify recoverable PyPI state
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -815,6 +824,9 @@ jobs:
           name: candidate-hashes-${{ github.sha }}
           path: release-hashes/
 
+      # This check is skipped only when the build job did not run in this
+      # attempt (a rerun). The fetch step has then checked every file with
+      # `gh attestation verify`.
       - name: Check the files against the build output
         if: ${{ needs.build.outputs.sums_sha256 != '' }}
         env:
@@ -823,7 +835,8 @@ jobs:
           set -euo pipefail
           test "$(sha256sum release-hashes/SHA256SUMS | cut -d' ' -f1)" = "${EXPECTED_SUMS_SHA256}"
           (cd dist && sha256sum -c ../release-hashes/SHA256SUMS)
-          test "$(ls dist | wc -l)" -eq "$(wc -l < release-hashes/SHA256SUMS)"
+          # A file in dist that the list does not name fails here.
+          diff <(ls dist) <(sed 's/^[0-9a-f]*[ ]*[*]*//' release-hashes/SHA256SUMS | sort)
 
       # No person compares the draft with the candidate before it becomes
       # public, so this step does.
