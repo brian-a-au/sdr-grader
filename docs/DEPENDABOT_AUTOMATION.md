@@ -74,13 +74,26 @@ severity or higher.
 
 ## Existing PRs and maintenance
 
-To evaluate an existing PR without changes:
+To evaluate an existing PR without changes, pass the same arguments as `.github/workflows/dependabot-policy.yml`:
 
 ```bash
 uv run --no-project --python 3.14 python scripts/dependabot_review.py \
   --repo brian-a-au/sdr-grader --package sdr-grader --pr 95 \
   --trusted ruff --trusted pytest --trusted pytest-cov \
-  --trusted pytest-xdist --trusted hypothesis
+  --trusted pytest-xdist --trusted hypothesis \
+  --required-check "Lint" \
+  --required-check "Tests / Python 3.11" \
+  --required-check "Tests / Python 3.12" \
+  --required-check "Tests / Python 3.13" \
+  --required-check "Tests / Python 3.14" \
+  --required-check "Examples drift" \
+  --required-check "Version identity" \
+  --required-check "Dependency review" \
+  --required-check "CodeQL / Python" \
+  --required-check "Public README and installed wheel" \
+  --required-check "actionlint" \
+  --required-check "lockfile" \
+  --required-check "dependabot-policy"
 ```
 
 After installation, dispatch the workflow to review an existing PR under the

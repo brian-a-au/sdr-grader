@@ -61,6 +61,11 @@ updates:
       day: friday
     cooldown:
       default-days: 7
+    # One group for the ecosystem, as the standard asks.
+    groups:
+      docker-images:
+        patterns:
+          - "*"
     commit-message:
       prefix: ci
 
