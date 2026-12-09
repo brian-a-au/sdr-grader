@@ -127,9 +127,10 @@ def test_pr_workflows_have_read_only_defaults_and_stable_check_names():
         assert check_name in text
 
 
-def test_auto_merge_retries_subscribe_to_actual_pr_workflow_names():
+def test_auto_merge_retries_subscribe_to_the_workflows_of_the_required_checks():
     # GitHub matches workflow_run subscriptions against display names, including
-    # case. Every PR workflow can be the last required check to finish.
+    # case. The merge job must run again when any workflow that produces a
+    # required check finishes, and only then.
     workflows = [
         yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
         for path in WORKFLOWS.glob("*.yml")
@@ -140,7 +141,66 @@ def test_auto_merge_retries_subscribe_to_actual_pr_workflow_names():
     auto_merge = yaml.load(_workflow_text("dependabot-auto-merge.yml"), Loader=yaml.BaseLoader)
     subscriptions = auto_merge["on"]["workflow_run"]["workflows"]
     assert len(subscriptions) == len(set(subscriptions))
-    assert set(subscriptions) == pr_names
+    assert set(subscriptions) == {
+        "dependabot-policy",
+        "tests",
+        "lint",
+        "version-sync",
+        "Dependency review",
+        "CodeQL",
+    }
+    assert set(subscriptions) <= pr_names
+
+
+def _required_checks(text: str) -> list[str]:
+    return re.findall(r'^\s+--required-check "([^"]+)"$', text, re.MULTILINE)
+
+
+def test_dependabot_workflows_follow_the_standard():
+    policy = _workflow_text("dependabot-policy.yml")
+    merge = _workflow_text("dependabot-auto-merge.yml")
+    parsed = yaml.load(merge, Loader=yaml.BaseLoader)
+    job = parsed["jobs"]["review-and-merge"]
+    # Concurrency sits on the job, so a run for another workflow cannot cancel it.
+    assert "concurrency" not in parsed
+    assert job["concurrency"]["cancel-in-progress"] == "false"
+    assert parsed["on"]["workflow_run"]["branches"] == ["dependabot/uv/**"]
+    assert "startsWith(github.event.workflow_run.head_branch, 'dependabot/uv/')" in job["if"]
+    for text in (policy, merge):
+        assert "--approve" not in text and "gh pr review" not in text
+        assert "version: 0.13.6" in text
+        assert '--package "sdr-grader"' in text
+        for tool in ("ruff", "pytest", "pytest-cov", "pytest-xdist", "hypothesis"):
+            assert f'--trusted "{tool}"' in text
+    assert "--apply" in merge and "--apply" not in policy
+    assert _required_checks(policy) == _required_checks(merge)
+    assert "dependabot-policy" in _required_checks(merge)
+
+
+def test_dependabot_config_follows_the_standard():
+    config = yaml.safe_load((REPO_ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+    by_name = {u["package-ecosystem"]: u for u in config["updates"]}
+    assert set(by_name) == {"uv", "github-actions", "docker", "pip"}
+    days = {"uv": "monday", "github-actions": "wednesday", "docker": "friday", "pip": "monday"}
+    cooldown = {"uv": 4, "github-actions": 7, "docker": 7}
+    prefix = {"uv": "build", "github-actions": "ci", "docker": "ci"}
+    for name, update in by_name.items():
+        assert update["schedule"] == {"interval": "weekly", "day": days[name]}
+        if name in cooldown:
+            assert update["cooldown"] == {"default-days": cooldown[name]}
+            assert update["commit-message"]["prefix"] == prefix[name]
+    uv = by_name["uv"]
+    assert list(uv["groups"]) == ["dev-minor-and-patch", "runtime-minor-and-patch"]
+    assert uv["groups"]["dev-minor-and-patch"]["patterns"] == [
+        "ruff",
+        "pytest",
+        "pytest-cov",
+        "pytest-xdist",
+        "hypothesis",
+    ]
+    assert uv["groups"]["runtime-minor-and-patch"]["patterns"] == ["*"]
+    actions = by_name["github-actions"]["groups"]["actions-minor-and-patch"]
+    assert actions == {"patterns": ["*"], "update-types": ["minor", "patch"]}
 
 
 def test_release_workflow_is_tag_only_build_once_and_authority_isolated():
