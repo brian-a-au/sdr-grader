@@ -193,6 +193,9 @@ def test_verifier_rejects_other_payload_drift(tmp_path, monkeypatch):
     monkeypatch.setattr(
         module, "_load_exact_percentage_contract", lambda *_: {"public_deltas": []}
     )
+    monkeypatch.setattr(
+        module, "_load_report_readability_contract", lambda *_: {"public_deltas": []}
+    )
 
     for candidate in (wrong_item, wrong_count, score_drift):
         results = iter((candidate, baseline))
@@ -944,3 +947,130 @@ def test_exact_percentage_layer_does_not_mask_other_drift():
     assert expected == {"text": "1 of 3 (33.3%)", "score": 38}
     with pytest.raises(module.CompatibilityError, match="before value differs"):
         module._apply_policy_deltas({"text": "1 of 4 (25%)", "score": 38}, [delta])
+
+
+def _remediation(text, ref, weight):
+    return {"text": text, "refs": ref, "priority_weight": weight, "impact_pts": weight}
+
+
+SHARED_FIX = "Verify each scored unresolved ID in the source platform."
+MERGE_BEFORE = [
+    _remediation("Start a snapshot history.", ["GOV-001"], 5),
+    _remediation(SHARED_FIX, ["SCH-002"], 5),
+    _remediation(SHARED_FIX, ["CALC-002"], 3),
+]
+MERGE_AFTER = [
+    _remediation("Start a snapshot history.", ["GOV-001"], 5),
+    _remediation(SHARED_FIX, ["SCH-002", "CALC-002"], 5),
+    _remediation("Pick one canonical metric.", ["CALC-015"], 3),
+]
+GRADE_SCALE = (
+    "Letter grades map from percentages using the pack's grade scale: "
+    "A&nbsp;93+, A\u2212&nbsp;90+, F&nbsp;below&nbsp;90."
+)
+
+
+def _readability_contract(**overrides):
+    return _percentage_contract(**overrides)
+
+
+def _entry(path, before, after):
+    return {"path": path, "before": before, "after": after}
+
+
+def test_report_readability_layer_is_checked_in_with_its_identity():
+    module = _load_module()
+    fixtures = REPO_ROOT / "tests/fixtures"
+    contract = module._load_report_readability_contract(fixtures)
+    legacy = json.loads((fixtures / "correctness_1_3/expectations.json").read_text())
+
+    assert (contract["rubric_version"], contract["schema_version"]) == ("3.0", 1)
+    assert len(contract["public_deltas"]) == 5
+    assert contract["correctness_cases"].keys() == legacy["cases"].keys()
+
+
+def test_report_readability_layer_accepts_a_merge_and_the_grade_scale_sentence():
+    module = _load_module()
+    merge = _entry("/report/remediations", MERGE_BEFORE, MERGE_AFTER)
+    sentence = _entry(
+        "/report/methodology/paragraphs", ["First.", "Second."], ["First.", GRADE_SCALE, "Second."]
+    )
+    module._verify_report_readability_contract(
+        _readability_contract(public_deltas=[merge], correctness_cases={"case": [sentence]})
+    )
+
+
+def _changed(index, **fields):
+    after = json.loads(json.dumps(MERGE_AFTER))
+    after[index].update(fields)
+    return after
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        _changed(0, text="Start a snapshot history today."),
+        _changed(0, priority_weight=10, impact_pts=10),
+        _changed(1, refs=["CALC-002", "SCH-002"]),
+        _changed(1, refs=["SCH-002"]),
+        _changed(2, refs=["GOV-001"]),
+        _changed(2, impact_pts=4),
+        list(reversed(MERGE_AFTER)),
+        MERGE_AFTER + [_remediation("Another fix.", ["NEW-001"], 1)],
+    ],
+)
+def test_report_readability_layer_rejects_anything_but_a_merge(after):
+    module = _load_module()
+    entry = _entry("/report/remediations", MERGE_BEFORE, after)
+    with pytest.raises(module.CompatibilityError, match="report-readability"):
+        module._verify_report_readability_contract(_readability_contract(public_deltas=[entry]))
+
+
+def test_report_readability_layer_rejects_a_list_with_nothing_to_merge():
+    module = _load_module()
+    before = [MERGE_BEFORE[0], MERGE_BEFORE[1]]
+    after = [MERGE_BEFORE[1], MERGE_BEFORE[0]]
+    entry = _entry("/report/remediations", before, after)
+    with pytest.raises(module.CompatibilityError, match="report-readability"):
+        module._verify_report_readability_contract(_readability_contract(public_deltas=[entry]))
+
+
+@pytest.mark.parametrize(
+    ("path", "before", "after"),
+    [
+        ("/report/methodology/paragraphs", ["First."], ["First.", "Something else."]),
+        ("/report/methodology/paragraphs", ["First.", "Second."], [GRADE_SCALE, "First.", "Second."]),
+        ("/report/methodology/paragraphs", ["First.", "Second."], ["First.", GRADE_SCALE, "Changed."]),
+        ("/report/findings", [], [{"id": "X"}]),
+    ],
+)
+def test_report_readability_layer_rejects_other_text_or_paths(path, before, after):
+    module = _load_module()
+    with pytest.raises(module.CompatibilityError, match="report-readability"):
+        module._verify_report_readability_contract(
+            _readability_contract(public_deltas=[_entry(path, before, after)])
+        )
+
+
+def test_report_readability_layer_rejects_a_changed_identity():
+    module = _load_module()
+    with pytest.raises(module.CompatibilityError, match="report-readability"):
+        module._verify_report_readability_contract(_readability_contract(rubric_version="3.1"))
+
+
+def test_report_readability_layer_replaces_only_the_reviewed_list():
+    module = _load_module()
+    entry = _entry("/report/remediations", MERGE_BEFORE, MERGE_AFTER)
+    original = {"report": {"remediations": MERGE_BEFORE, "overall_pct": 47}}
+
+    expected = module._apply_report_readability_layer(original, [entry])
+
+    assert expected == {"report": {"remediations": MERGE_AFTER, "overall_pct": 47}}
+    assert original["report"]["remediations"] == MERGE_BEFORE
+    drifted = {"report": {"remediations": MERGE_BEFORE[:2], "overall_pct": 47}}
+    with pytest.raises(module.CompatibilityError, match="before value differs"):
+        module._apply_report_readability_layer(drifted, [entry])
+    with pytest.raises(module.CompatibilityError, match="path repeats"):
+        module._apply_report_readability_layer(original, [entry, entry])
+    with pytest.raises(module.CompatibilityError, match="does not identify"):
+        module._apply_report_readability_layer({}, [entry])

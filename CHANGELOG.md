@@ -23,6 +23,12 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 - Rules that give the same remediation text now share one entry in the top
   remediations list, in both the HTML and the JSON output. Before, SCH-002
   and CALC-002 could fill two of the five places with the same advice.
+- The release compatibility gate has a reviewed layer for these changes,
+  `tests/fixtures/report_readability/compatibility.json`. It records each
+  remediations list that changes and each methodology that gains the grade
+  scale sentence. The gate rejects an entry unless it only merges entries with
+  the same text, fills a freed place with a rule the old list had cut off, or
+  adds the grade scale sentence as the second paragraph.
 
 ### Release process
 
