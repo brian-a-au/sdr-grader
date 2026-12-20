@@ -76,12 +76,6 @@ h1 {
   font-weight: 500;
 }
 .meta-strip .value { font-size: 14px; color: var(--sdr-text-primary); font-weight: 500; }
-.meta-strip .grade-cell .value {
-  font-family: "Charter", Georgia, serif;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1;
-}
 
 /* ---------- On this page ---------- */
 nav.toc {
@@ -118,11 +112,50 @@ nav.toc a:hover { border-bottom-color: var(--sdr-text-primary); }
   font-weight: 500;
   margin-bottom: 12px;
 }
+.verdict {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 32px;
+  align-items: start;
+  margin-bottom: 56px;
+}
+@media (max-width: 600px) {
+  .verdict { grid-template-columns: 1fr; gap: 16px; }
+}
+.grade-mark {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 24px;
+  border-right: 1px solid var(--sdr-border-default);
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+}
+@media (max-width: 600px) {
+  .grade-mark { border-right: 0; padding-right: 0; }
+}
+.grade-mark .label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sdr-text-muted);
+  font-weight: 500;
+}
+.grade-mark .letter {
+  font-family: "Charter", "Iowan Old Style", Georgia, serif;
+  font-size: 72px;
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: var(--sdr-text-primary);
+}
+.grade-mark.warn .letter { color: var(--sdr-report-severity-high); }
+.grade-mark.crit .letter { color: var(--sdr-report-severity-critical); }
+.grade-mark .overall { font-size: 13px; color: var(--sdr-text-muted); font-weight: 500; }
 .tldr-body {
   font-size: 17px;
   line-height: 1.6;
   color: var(--sdr-report-text-secondary);
-  margin-bottom: 56px;
+  margin: 0;
   max-width: 640px;
 }
 .tldr-body strong { color: var(--sdr-text-primary); font-weight: 500; }
@@ -202,6 +235,12 @@ ol.remediations .text .ref {
   letter-spacing: 0.04em;
   margin-left: 6px;
 }
+ol.remediations .text .ref a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--sdr-border-default);
+}
+ol.remediations .text .ref a:hover { color: var(--sdr-text-primary); border-bottom-color: var(--sdr-text-primary); }
 ol.remediations .priority-weight {
   font-family: "Söhne", "Inter", system-ui, sans-serif;
   font-size: 12px;
@@ -219,6 +258,23 @@ ol.remediations .priority-weight {
   contain-intrinsic-size: auto 320px;
 }
 .finding:first-of-type { border-top: 1px solid var(--sdr-surface-emphasis); }
+.finding { scroll-margin-top: 24px; }
+.finding:target {
+  box-shadow: inset 2px 0 0 var(--sdr-text-primary);
+  padding-left: 18px;
+}
+.finding-tally {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--sdr-text-muted);
+  margin: -12px 0 20px 0;
+}
+.finding-tally .tally { font-weight: 600; }
+.finding-tally .tally.crit { color: var(--sdr-report-severity-critical); }
+.finding-tally .tally.high { color: var(--sdr-report-severity-high); }
+.finding-tally .tally.med { color: var(--sdr-report-severity-medium); }
+.finding-tally .tally.low { color: var(--sdr-report-severity-low); }
 .finding-head {
   display: flex;
   flex-wrap: wrap;
@@ -280,6 +336,18 @@ ol.remediations .priority-weight {
   white-space: pre;
   overflow-x: auto;
 }
+.components-more { margin: 0; }
+.components-more > summary {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--sdr-text-muted);
+  cursor: pointer;
+  padding: 6px 0 6px 18px;
+  border-left: 2px solid var(--sdr-report-border-code);
+  background: var(--sdr-report-surface-code);
+}
+.components-more > summary:hover { color: var(--sdr-text-primary); }
+.components-more[open] > summary { padding-bottom: 0; }
 pre.code {
   font-family: "JetBrains Mono", monospace;
   font-size: 12.5px;
@@ -375,6 +443,12 @@ pre.code {
   .sev { color: var(--sdr-print-foreground); }
   nav.toc { display: none; }
   .finding-actions { display: none; }
+  .grade-mark { border-color: var(--sdr-print-border); }
+  .grade-mark .letter,
+  .finding-tally .tally { color: var(--sdr-print-foreground); }
+  .finding:target { box-shadow: none; padding-left: 0; }
+  .components-more > summary { display: none; }
+  .components-more::details-content { content-visibility: visible; display: block; }
 }
 
 :root {
@@ -437,14 +511,6 @@ pre.code {
 
   
   <div class="meta-strip">
-    <div class="item grade-cell">
-      <span class="label">Grade</span>
-      <span class="value">B−</span>
-    </div>
-    <div class="item">
-      <span class="label">Overall</span>
-      <span class="value">71%</span>
-    </div>
     <div class="item">
       <span class="label">Components</span>
       <span class="value">487 evaluated</span>
@@ -477,7 +543,14 @@ pre.code {
   
   <section id="tldr">
     <div class="tldr">Summary</div>
-    <p class="tldr-body">This illustrative implementation graded <strong>B−</strong>. In the configured reference distribution, that score is near the median. <strong>Schema hygiene</strong> and <strong>naming consistency</strong> are strong; the largest gaps are in <strong>calculated metric maintainability</strong> (61%) and <strong>governance posture</strong> (54%), driven by a long tail of duplicate-near-equivalent metrics and the absence of any tracked snapshot history. The five highest-priority remediations are listed below in severity-derived priority order.</p>
+    <div class="verdict">
+      <div class="grade-mark">
+        <span class="label">Grade</span>
+        <span class="letter">B−</span>
+        <span class="overall">71% overall</span>
+      </div>
+      <p class="tldr-body">This illustrative implementation graded <strong>B−</strong>. In the configured reference distribution, that score is near the median. <strong>Schema hygiene</strong> and <strong>naming consistency</strong> are strong; the largest gaps are in <strong>calculated metric maintainability</strong> (61%) and <strong>governance posture</strong> (54%), driven by a long tail of duplicate-near-equivalent metrics and the absence of any tracked snapshot history. The five highest-priority remediations are listed below in severity-derived priority order.</p>
+    </div>
   </section>
 
   
@@ -566,7 +639,7 @@ pre.code {
       <li>
         <span class="text">
           Consolidate the seven near-duplicate revenue calculated metrics into a single canonical metric.
-          <span class="ref">CALC-014</span>
+          <span class="ref"><a href="#finding-calc-014">CALC-014</a></span>
         </span>
         <span class="priority-weight">Priority weight 6</span>
       </li>
@@ -574,7 +647,7 @@ pre.code {
       <li>
         <span class="text">
           Establish snapshot tracking for the data view via cja_auto_sdr and commit the baseline to version control.
-          <span class="ref">GOV-001</span>
+          <span class="ref"><a href="#finding-gov-001">GOV-001</a></span>
         </span>
         <span class="priority-weight">Priority weight 4</span>
       </li>
@@ -582,7 +655,7 @@ pre.code {
       <li>
         <span class="text">
           Add descriptions to the 120 dimensions currently lacking them. Required fields exist in the data view; populate them via the API.
-          <span class="ref">SCH-003</span>
+          <span class="ref"><a href="#finding-sch-003">SCH-003</a></span>
         </span>
         <span class="priority-weight">Priority weight 3</span>
       </li>
@@ -590,7 +663,7 @@ pre.code {
       <li>
         <span class="text">
           Refactor the three segments with nesting depth above 5 into composed sub-segments to make their intent reviewable.
-          <span class="ref">SEG-007</span>
+          <span class="ref"><a href="#finding-seg-007">SEG-007</a></span>
         </span>
         <span class="priority-weight">Priority weight 2</span>
       </li>
@@ -598,7 +671,7 @@ pre.code {
       <li>
         <span class="text">
           Document the attribution override used by 12 data view metrics, or remove overrides that are not intentional.
-          <span class="ref">ATTR-004</span>
+          <span class="ref"><a href="#finding-attr-004">ATTR-004</a></span>
         </span>
         <span class="priority-weight">Priority weight 2</span>
       </li>
@@ -610,6 +683,9 @@ pre.code {
   <section id="findings">
     <h2>All findings</h2>
     <div class="section-rule"></div>
+    
+    <p class="finding-tally"><span class="tally high">2 High</span><span class="sep"> · </span><span class="tally med">3 Medium</span><span class="sep"> · </span><span class="tally low">1 Low</span></p>
+    
 
     
     <article class="finding" id="finding-calc-014">
@@ -635,6 +711,7 @@ cm_revenue_visit_corrected        author: a.patel@    created: 2025-04-08
 cm_rpv_marketing                  author: l.gomez@    created: 2025-09-15
 cm_rev_per_visit_final            author: r.kim@      created: 2026-02-03
 </pre>
+            
           
         
           
@@ -740,6 +817,7 @@ sdr-grader snapshots/ --trend --output snapshots/trend.html</pre>
 seg_high_intent_returning         depth: 6     containers: session/event nested
 seg_b2b_account_engaged           depth: 6     containers: event/session mixed
 </pre>
+            
           
         
           
@@ -806,6 +884,7 @@ user_segment              (expected: c_user_segment)
 cart_value_band           (expected: c_cart_value_band)
 last_search_term          (expected: c_last_search_term)
 </pre>
+            
           
         
           

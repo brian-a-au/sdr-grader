@@ -219,3 +219,79 @@ def test_tldr_trusted_markup_escapes_dynamic_rubric_values():
     assert "&lt;img" in markup
     assert "&lt;script" in markup
     assert "<strong>A</strong>" in markup
+
+
+def _remediation_rule(rule_id: str, severity: str, text: str) -> RuleDefinition:
+    return RuleDefinition(
+        id=rule_id,
+        name=rule_id,
+        severity=severity,
+        platforms=["cja"],
+        check="unused-in-direct-test",
+        category="schema_hygiene",
+        remediation=text,
+    )
+
+
+def _fired(rule: RuleDefinition) -> Finding:
+    return Finding(
+        id=rule.id,
+        severity=rule.severity,  # type: ignore[arg-type]
+        category="schema hygiene",
+        title=rule.id,
+        body=[FindingBlock(kind="paragraph", html="Observed behavior")],
+    )
+
+
+def test_remediations_with_identical_text_merge_into_one_entry():
+    shared = "Restore the missing component."
+    rules = [
+        _remediation_rule("CALC-002", "medium", shared),
+        _remediation_rule("SCH-002", "high", shared),
+        _remediation_rule("GOV-001", "high", "Start a snapshot history."),
+    ]
+    remediations = _derive_remediations(
+        {rule.id: rule for rule in rules}, [_fired(rule) for rule in rules]
+    )
+
+    assert [(r.refs, r.priority_weight) for r in remediations] == [
+        (["GOV-001"], 5),
+        (["SCH-002", "CALC-002"], 5),
+    ]
+
+
+def test_remediation_merge_is_independent_of_finding_order():
+    shared = "Restore the missing component."
+    rules = [
+        _remediation_rule("A-001", "low", shared),
+        _remediation_rule("B-001", "low", shared),
+    ]
+    by_id = {rule.id: rule for rule in rules}
+    forward = _derive_remediations(by_id, [_fired(rule) for rule in rules])
+    backward = _derive_remediations(by_id, [_fired(rule) for rule in reversed(rules)])
+
+    assert forward == backward
+    assert forward[0].refs == ["A-001", "B-001"]
+
+
+def test_methodology_spells_out_the_grade_scale():
+    rubric = replace(
+        _rubric([]),
+        grade_scale=[
+            GradeBand(min_score=90, grade="A"),
+            GradeBand(min_score=82.5, grade="B"),
+            GradeBand(min_score=0, grade="F"),
+        ],
+    )
+    text = " ".join(map(str, grade(_impl("cja"), rubric).methodology.paragraphs))
+
+    assert (
+        "Letter grades map from percentages using the pack's grade scale: "
+        "A&nbsp;90+, B&nbsp;82.5+, F&nbsp;below&nbsp;82.5."
+    ) in text
+
+
+def test_grade_scale_sentence_handles_a_single_band():
+    text = " ".join(map(str, grade(_impl("cja"), _rubric([])).methodology.paragraphs))
+
+    assert "grade scale: F&nbsp;for every score." in text

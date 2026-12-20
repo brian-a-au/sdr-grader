@@ -70,7 +70,7 @@ or unrecognized. For schema-1 compatibility, fallback reports retain the legacy
 | `remediations` | `array` | yes | Severity-ordered remediation summaries |
 | `remediations[]` | `object` | yes | One remediation summary |
 | `remediations[].text` | `string` | yes | Recommended action |
-| `remediations[].refs` | `array` | yes | Related rule IDs |
+| `remediations[].refs` | `array` | yes | Rule IDs that share this action, highest severity first |
 | `remediations[].refs[]` | `string` | yes | One related rule ID |
 | `remediations[].priority_weight` | `integer` | yes | Severity-derived ordering weight |
 | `remediations[].impact_pts` | `integer` | yes | Deprecated alias of priority weight |
@@ -150,6 +150,11 @@ increase. `impact_pts` has the same integer value and is retained throughout the
 `1.2.x` release line as a deprecated compatibility alias. New consumers should
 read `priority_weight`; removal of the alias would require a later schema
 version. Producers must not write different values for the two names.
+
+When two or more fired rules give the same remediation text, the report holds
+one entry for them. Its `refs` list names every rule, with the highest
+severity rule first and ties in ID order. Its `priority_weight` is the highest
+weight among those rules.
 
 ## Privacy
 

@@ -185,6 +185,9 @@ _HERE = Path(__file__).parent
 _TEMPLATES = _HERE / "templates"
 _STATIC = _HERE / "static"
 _TOOL_URL = "https://github.com/brian-a-au/sdr-grader"
+# Component lists longer than this show the first rows and fold the rest
+# into a native <details> disclosure (no JavaScript; CSP-safe).
+COMPONENTS_VISIBLE = 12
 _FRAGMENT_RE = re.compile(r"^#(?:[A-Za-z][A-Za-z0-9_.:-]*)?$")
 _SVG_TAG_RE = re.compile(r"<[^<>]+>")
 _SVG_COLOR_ATTRIBUTE_RE = re.compile(
@@ -256,15 +259,18 @@ def render(report: Report, color_pack: str = "default") -> str:
 
     # Decorate findings with display metadata so the template stays declarative.
     findings_view = []
+    finding_anchors: dict[str, str] = {}
     for f in report.findings:
+        anchor = _anchor(f.id)
+        finding_anchors.setdefault(f.id, anchor)
         findings_view.append({
             "id": f.id,
-            "anchor": _anchor(f.id),
+            "anchor": anchor,
             "severity_class": _SEV_CLASS[f.severity],
             "severity_label": _SEV_LABEL[f.severity],
             "category": f.category,
             "title": f.title,
-            "body": [asdict(b) for b in f.body],
+            "body": [_block_view(b) for b in f.body],
             "actions": [
                 {"label": action.label, "href": action.href}
                 for action in f.actions
@@ -295,8 +301,16 @@ def render(report: Report, color_pack: str = "default") -> str:
             }
             for category in report.categories
         ],
-        "remediations": [asdict(r) for r in report.remediations],
+        "grade_tone": _score_tone(report.overall_pct),
+        "remediations": [
+            {
+                **asdict(r),
+                "ref_links": [{"id": ref, "anchor": finding_anchors.get(ref)} for ref in r.refs],
+            }
+            for r in report.remediations
+        ],
         "findings": findings_view,
+        "severity_counts": _severity_counts(report.findings),
         "methodology": {
             "paragraphs": report.methodology.paragraphs,
             "skipped": [asdict(s) for s in report.methodology.skipped],
@@ -364,6 +378,41 @@ def _recolor_distribution_svg(svg: str | Markup, pack: ColorPack) -> str | Marku
 
     recolored = _SVG_TAG_RE.sub(replace_tag, str(svg))
     return Markup(recolored) if isinstance(svg, Markup) else recolored
+
+
+def _block_view(block: FindingBlock) -> dict[str, object]:
+    """Split long component lists so the overflow can sit behind a disclosure."""
+    view = asdict(block)
+    items = block.items or []
+    if block.kind == "components" and len(items) > COMPONENTS_VISIBLE:
+        view["visible_items"] = items[:COMPONENTS_VISIBLE]
+        view["overflow_items"] = items[COMPONENTS_VISIBLE:]
+    else:
+        view["visible_items"] = items
+        view["overflow_items"] = []
+    return view
+
+
+def _severity_counts(findings: list[Finding]) -> list[dict[str, object]]:
+    """Count findings per severity, most severe first, omitting empty levels."""
+    counts = {severity: 0 for severity in _SEV_CLASS}
+    for finding in findings:
+        counts[finding.severity] += 1
+    return [
+        {"label": _SEV_LABEL[sev], "class": _SEV_CLASS[sev], "count": n}
+        for sev, n in counts.items()
+        if n
+    ]
+
+
+def _score_tone(value: object) -> str:
+    """Share the category bars' thresholds so the grade reads the same way."""
+    pct = _bounded_pct(value)
+    if pct < 60:
+        return "crit"
+    if pct < 70:
+        return "warn"
+    return ""
 
 
 def _bounded_pct(value: object) -> int:
