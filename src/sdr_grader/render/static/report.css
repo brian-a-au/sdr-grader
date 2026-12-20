@@ -68,12 +68,6 @@ h1 {
   font-weight: 500;
 }
 .meta-strip .value { font-size: 14px; color: var(--sdr-text-primary); font-weight: 500; }
-.meta-strip .grade-cell .value {
-  font-family: "Charter", Georgia, serif;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1;
-}
 
 /* ---------- On this page ---------- */
 nav.toc {
@@ -110,11 +104,50 @@ nav.toc a:hover { border-bottom-color: var(--sdr-text-primary); }
   font-weight: 500;
   margin-bottom: 12px;
 }
+.verdict {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 32px;
+  align-items: start;
+  margin-bottom: 56px;
+}
+@media (max-width: 600px) {
+  .verdict { grid-template-columns: 1fr; gap: 16px; }
+}
+.grade-mark {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 24px;
+  border-right: 1px solid var(--sdr-border-default);
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+}
+@media (max-width: 600px) {
+  .grade-mark { border-right: 0; padding-right: 0; }
+}
+.grade-mark .label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sdr-text-muted);
+  font-weight: 500;
+}
+.grade-mark .letter {
+  font-family: "Charter", "Iowan Old Style", Georgia, serif;
+  font-size: 72px;
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: var(--sdr-text-primary);
+}
+.grade-mark.warn .letter { color: var(--sdr-report-severity-high); }
+.grade-mark.crit .letter { color: var(--sdr-report-severity-critical); }
+.grade-mark .overall { font-size: 13px; color: var(--sdr-text-muted); font-weight: 500; }
 .tldr-body {
   font-size: 17px;
   line-height: 1.6;
   color: var(--sdr-report-text-secondary);
-  margin-bottom: 56px;
+  margin: 0;
   max-width: 640px;
 }
 .tldr-body strong { color: var(--sdr-text-primary); font-weight: 500; }
@@ -194,6 +227,12 @@ ol.remediations .text .ref {
   letter-spacing: 0.04em;
   margin-left: 6px;
 }
+ol.remediations .text .ref a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--sdr-border-default);
+}
+ol.remediations .text .ref a:hover { color: var(--sdr-text-primary); border-bottom-color: var(--sdr-text-primary); }
 ol.remediations .priority-weight {
   font-family: "Söhne", "Inter", system-ui, sans-serif;
   font-size: 12px;
@@ -211,6 +250,23 @@ ol.remediations .priority-weight {
   contain-intrinsic-size: auto 320px;
 }
 .finding:first-of-type { border-top: 1px solid var(--sdr-surface-emphasis); }
+.finding { scroll-margin-top: 24px; }
+.finding:target {
+  box-shadow: inset 2px 0 0 var(--sdr-text-primary);
+  padding-left: 18px;
+}
+.finding-tally {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--sdr-text-muted);
+  margin: -12px 0 20px 0;
+}
+.finding-tally .tally { font-weight: 600; }
+.finding-tally .tally.crit { color: var(--sdr-report-severity-critical); }
+.finding-tally .tally.high { color: var(--sdr-report-severity-high); }
+.finding-tally .tally.med { color: var(--sdr-report-severity-medium); }
+.finding-tally .tally.low { color: var(--sdr-report-severity-low); }
 .finding-head {
   display: flex;
   flex-wrap: wrap;
@@ -272,6 +328,18 @@ ol.remediations .priority-weight {
   white-space: pre;
   overflow-x: auto;
 }
+.components-more { margin: 0; }
+.components-more > summary {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--sdr-text-muted);
+  cursor: pointer;
+  padding: 6px 0 6px 18px;
+  border-left: 2px solid var(--sdr-report-border-code);
+  background: var(--sdr-report-surface-code);
+}
+.components-more > summary:hover { color: var(--sdr-text-primary); }
+.components-more[open] > summary { padding-bottom: 0; }
 pre.code {
   font-family: "JetBrains Mono", monospace;
   font-size: 12.5px;
@@ -367,4 +435,10 @@ pre.code {
   .sev { color: var(--sdr-print-foreground); }
   nav.toc { display: none; }
   .finding-actions { display: none; }
+  .grade-mark { border-color: var(--sdr-print-border); }
+  .grade-mark .letter,
+  .finding-tally .tally { color: var(--sdr-print-foreground); }
+  .finding:target { box-shadow: none; padding-left: 0; }
+  .components-more > summary { display: none; }
+  .components-more::details-content { content-visibility: visible; display: block; }
 }

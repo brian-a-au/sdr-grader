@@ -630,17 +630,23 @@ def verify_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") -> None:
         policy_expected = _apply_policy_deltas(
             _expected_candidate_from_baseline(baseline), policy["public_deltas"]
         )
-        expected_candidate = _apply_policy_deltas(
-            _apply_default_aa_admin_contract(
-                policy_expected, _load_default_aa_admin_contract(fixture_root)
+        expected_candidate = _apply_report_readability_layer(
+            _apply_policy_deltas(
+                _apply_default_aa_admin_contract(
+                    policy_expected, _load_default_aa_admin_contract(fixture_root)
+                ),
+                _load_exact_percentage_contract(fixture_root)["public_deltas"],
             ),
-            _load_exact_percentage_contract(fixture_root)["public_deltas"],
+            _load_report_readability_contract(fixture_root)["public_deltas"],
         )
-        if not _exact_json_equal(candidate, expected_candidate):
-            raise CompatibilityError(
-                "public matrix differs beyond exact reference-policy deltas, the "
-                "reviewed default-AA-admin layer or the exact-percentage layer"
-            )
+        _require_equal(
+            "public",
+            candidate,
+            expected_candidate,
+            "public matrix differs beyond exact reference-policy deltas, the "
+            "reviewed default-AA-admin layer, the exact-percentage layer or the "
+            "report-readability layer",
+        )
 
 
 # This gate is deliberately separate from the historical v1.2.2 transforms.
@@ -911,6 +917,142 @@ def _load_exact_percentage_contract(fixtures: Path) -> dict[str, Any]:
     return contract
 
 
+TOP_REMEDIATIONS = 5
+
+
+def _require_equal(name: str, candidate: Any, expected: Any, message: str) -> None:
+    """Fail unless the candidate is exactly the reviewed expectation."""
+    if not _exact_json_equal(candidate, expected):
+        raise CompatibilityError(message)
+
+
+def _remediation_weight_order(entry: dict[str, Any]) -> tuple[int, str]:
+    refs = entry.get("refs") or [""]
+    return (-entry["priority_weight"], refs[0])
+
+
+def _is_remediation_merge(before: Any, after: Any) -> bool:
+    """True when `after` is `before` with same-text entries merged.
+
+    The old list held one entry per rule, cut to the top five. The new list
+    merges entries that give the same text: one entry names every rule, highest
+    weight first, and carries the highest weight. The places this frees may be
+    filled only by entries for rules the old list had cut off. Nothing else may
+    change: no text, weight or ordering rule.
+    """
+    if not isinstance(before, list) or not isinstance(after, list):
+        return False
+    if not all(isinstance(e, dict) and set(e) == {"text", "refs", "priority_weight",
+               "impact_pts"} for e in [*before, *after]):
+        return False
+    if any(len(e["refs"]) != 1 or e["impact_pts"] != e["priority_weight"] for e in before):
+        return False
+    if any(e["impact_pts"] != e["priority_weight"] or not e["refs"] for e in after):
+        return False
+    texts = [e["text"] for e in before]
+    if len(set(texts)) == len(texts):
+        return False  # nothing to merge: the layer may not record other change
+    weight_by_ref = {e["refs"][0]: e["priority_weight"] for e in before}
+    merged: dict[str, dict[str, Any]] = {}
+    for entry in before:
+        group = merged.setdefault(entry["text"], {"text": entry["text"], "refs": [],
+                                                  "priority_weight": 0})
+        group["refs"].append(entry["refs"][0])
+        group["priority_weight"] = max(group["priority_weight"], entry["priority_weight"])
+    after_by_text = {e["text"]: e for e in after}
+    if len(after_by_text) != len(after) or len(after) > TOP_REMEDIATIONS:
+        return False
+    for text, group in merged.items():
+        entry = after_by_text.get(text)
+        if entry is None or entry["priority_weight"] != group["priority_weight"]:
+            return False
+        if not set(group["refs"]) <= set(entry["refs"]):
+            return False
+        known = [ref for ref in entry["refs"] if ref in weight_by_ref]
+        if known != sorted(known, key=lambda ref: (-weight_by_ref[ref], ref)):
+            return False
+    added = [e for e in after if e["text"] not in merged]
+    if any(ref in weight_by_ref for e in added for ref in e["refs"]):
+        return False
+    if len(added) > len(before) - len(merged):
+        return False
+    return after == sorted(after, key=_remediation_weight_order)
+
+
+_GRADE_SCALE_SENTENCE = re.compile(
+    r"Letter grades map from percentages using the pack's grade scale: "
+    r"[^&<>]+&nbsp;\d+(?:\.\d+)?\+(?:, [^&<>]+&nbsp;\d+(?:\.\d+)?\+)*"
+    r", [^&<>]+&nbsp;below&nbsp;\d+(?:\.\d+)?\."
+)
+
+
+def _is_grade_scale_insertion(before: Any, after: Any) -> bool:
+    """True when the only change is the grade-scale sentence as paragraph two."""
+    if not isinstance(before, list) or not isinstance(after, list) or not before:
+        return False
+    if len(after) != len(before) + 1 or not isinstance(after[1], str):
+        return False
+    return (
+        _GRADE_SCALE_SENTENCE.fullmatch(after[1]) is not None
+        and _exact_json_equal([after[0], *after[2:]], before)
+    )
+
+
+def _verify_report_readability_contract(contract: dict[str, Any]) -> None:
+    # No package version here: the layer is checked in before its release has one.
+    identity = (contract.get("rubric_version"), contract.get("schema_version"))
+    if identity != ("3.0", 1):
+        raise CompatibilityError("report-readability expectation identity differs")
+    groups = [contract["public_deltas"], *contract["correctness_cases"].values()]
+    for entries in groups:
+        for entry in entries:
+            path = entry.get("path")
+            before, after = entry.get("before"), entry.get("after")
+            if isinstance(path, str) and path.endswith("/remediations"):
+                accepted = _is_remediation_merge(before, after)
+            elif isinstance(path, str) and path.endswith("/methodology/paragraphs"):
+                accepted = _is_grade_scale_insertion(before, after)
+            else:
+                raise CompatibilityError(
+                    f"report-readability entry is not a reviewed list: {path}"
+                )
+            if not accepted:
+                raise CompatibilityError(
+                    f"report-readability entry changes more than reviewed: {path}"
+                )
+
+
+def _load_report_readability_contract(fixtures: Path) -> dict[str, Any]:
+    """Load the reviewed layer for merged remediations and the grade-scale sentence."""
+    contract = json.loads((fixtures / "report_readability/compatibility.json").read_text())
+    _verify_report_readability_contract(contract)
+    return contract
+
+
+def _apply_report_readability_layer(original: Any, entries: list[dict[str, Any]]) -> Any:
+    """Replace whole lists whose exact old value was reviewed."""
+    expected = copy.deepcopy(original)
+    seen: set[str] = set()
+    for entry in entries:
+        path = entry["path"]
+        if path in seen:
+            raise CompatibilityError(f"report-readability path repeats: {path}")
+        seen.add(path)
+        tokens = [token.replace("~1", "/").replace("~0", "~") for token in path[1:].split("/")]
+        parent = expected
+        try:
+            for token in tokens[:-1]:
+                parent = parent[int(token)] if isinstance(parent, list) else parent[token]
+            if not _exact_json_equal(parent[tokens[-1]], entry["before"]):
+                raise CompatibilityError(f"report-readability before value differs at {path}")
+            parent[tokens[-1]] = copy.deepcopy(entry["after"])
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            raise CompatibilityError(
+                f"report-readability pointer does not identify an existing value: {path}"
+            ) from exc
+    return expected
+
+
 def _apply_policy_deltas(original: Any, deltas: list[dict[str, Any]]) -> Any:
     """Apply exact reviewed pointer changes without normalizing candidate behavior."""
     expected = copy.deepcopy(original)
@@ -1021,6 +1163,7 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
     policy = _load_policy_contract(fixtures)
     default_aa_admin = _load_default_aa_admin_contract(fixtures)
     exact_percentage = _load_exact_percentage_contract(fixtures)
+    report_readability = _load_report_readability_contract(fixtures)
     if expected["baseline_commit"] != CORRECTNESS_BASELINE_COMMIT:
         raise CompatibilityError("correctness expectation baseline identity differs")
     with tempfile.TemporaryDirectory(prefix="sdr-grader-correctness-") as temporary:
@@ -1056,21 +1199,28 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
             raise CompatibilityError("reference-policy case matrix differs")
         if exact_percentage["correctness_cases"].keys() != baseline.keys():
             raise CompatibilityError("exact-percentage case matrix differs")
+        if report_readability["correctness_cases"].keys() != baseline.keys():
+            raise CompatibilityError("report-readability case matrix differs")
         for name in baseline:
             legacy = expected["cases"][name]
             _verify_correctness_case(name, baseline[name], legacy["candidate"], legacy)
             policy_expected = _apply_policy_deltas(
                 legacy["candidate"], policy["correctness_cases"][name]
             )
-            current_expected = _apply_policy_deltas(
-                _apply_default_aa_admin_contract(policy_expected, default_aa_admin),
-                exact_percentage["correctness_cases"][name],
+            current_expected = _apply_report_readability_layer(
+                _apply_policy_deltas(
+                    _apply_default_aa_admin_contract(policy_expected, default_aa_admin),
+                    exact_percentage["correctness_cases"][name],
+                ),
+                report_readability["correctness_cases"][name],
             )
-            if not _exact_json_equal(candidate[name], current_expected):
-                raise CompatibilityError(
-                    f"{name}: candidate differs beyond exact default-AA-admin "
-                    "or exact-percentage deltas"
-                )
+            _require_equal(
+                name,
+                candidate[name],
+                current_expected,
+                f"{name}: candidate differs beyond exact default-AA-admin, "
+                "exact-percentage or report-readability deltas",
+            )
     print(f"v1.2.9 correctness compatibility verified: {len(baseline)} exact outcomes; "
           "all five corrections, both platforms/packs, custom packs, typed errors, "
           "threshold exits and repeated report determinism")

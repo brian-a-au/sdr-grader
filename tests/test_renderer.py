@@ -493,3 +493,74 @@ def test_naive_and_aware_utc_generated_at_render_identically():
     )
     assert render(naive) == render(aware)
     assert report_to_dict(naive)["generated_at"] == "2026-04-25T09:14:00Z"
+
+
+def test_remediation_refs_link_to_their_findings():
+    report = build_demo_report()
+    report.remediations[0].refs = [report.findings[0].id, "NOT-A-FINDING"]
+    html = render(report)
+    anchor = f"finding-{report.findings[0].id.casefold()}"
+
+    assert f'<a href="#{anchor}">{report.findings[0].id}</a> · NOT-A-FINDING' in html
+    assert f'id="{anchor}"' in html
+    assert 'href="#finding-not-a-finding"' not in html
+
+
+def test_findings_header_counts_each_severity_most_severe_first():
+    report = build_demo_report()
+    counts = {}
+    for finding in report.findings:
+        counts[finding.severity] = counts.get(finding.severity, 0) + 1
+    html = render(report)
+    tally = re.search(r'<p class="finding-tally">(.*?)</p>', html).group(1)
+    labels = re.findall(r'<span class="tally (\w+)">(\d+) (\w+)</span>', tally)
+
+    order = ["critical", "high", "medium", "low"]
+    expected = [(sev, counts[sev]) for sev in order if sev in counts]
+    assert [(label.lower(), int(n)) for _cls, n, label in labels] == expected
+
+
+def test_findings_tally_is_omitted_when_there_are_no_findings():
+    report = build_demo_report()
+    report.findings = []
+    assert 'class="finding-tally"' not in render(report)
+
+
+@pytest.mark.parametrize(
+    ("pct", "css_class"),
+    [(47, "grade-mark crit"), (65, "grade-mark warn"), (71, "grade-mark")],
+)
+def test_grade_mark_takes_the_category_bar_tone(pct, css_class):
+    report = build_demo_report()
+    report.overall_pct = pct
+    html = render(report)
+
+    assert f'<div class="{css_class}">' in html
+    assert f'<span class="letter">{report.grade}</span>' in html
+
+
+def test_long_component_lists_fold_the_overflow_into_a_disclosure():
+    from sdr_grader.render.renderer import COMPONENTS_VISIBLE
+
+    report = build_demo_report()
+    items = [f"metrics/m_{i:03d}" for i in range(COMPONENTS_VISIBLE + 3)]
+    report.findings[0].body = [FindingBlock(kind="components", items=items)]
+    html = render(report)
+
+    assert f"Affected components ({len(items)})" in html
+    assert "<summary>Show 3 more</summary>" in html
+    folded = html.split('<details class="components-more">', 1)[1].split("</details>", 1)[0]
+    assert items[COMPONENTS_VISIBLE] in folded
+    assert items[COMPONENTS_VISIBLE - 1] not in folded
+
+
+def test_short_component_lists_render_without_a_disclosure():
+    from sdr_grader.render.renderer import COMPONENTS_VISIBLE
+
+    report = build_demo_report()
+    items = [f"metrics/m_{i:03d}" for i in range(COMPONENTS_VISIBLE)]
+    report.findings[0].body = [FindingBlock(kind="components", items=items)]
+    html = render(report)
+
+    assert '<details class="components-more">' not in html
+    assert items[-1] in html

@@ -5,6 +5,31 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Not yet released
 
+### HTML report
+
+- The grade now sits beside the summary as a large letter with its overall
+  percentage. It takes the color of the category bars: the critical color
+  below 60% and the warning color below 70%. The grade and overall cells
+  left the top strip.
+- Rule IDs in the top remediations list now link to their findings, and the
+  finding you land on gets a rule down its left edge.
+- The findings section now opens with a count per severity, such as
+  "4 High · 5 Medium · 2 Low".
+- A list of affected components longer than 12 rows shows the first 12 and
+  folds the rest under "Show N more". The fold uses the HTML `details`
+  element, so it needs no script. Printed reports show every row.
+- The methodology now states the pack's grade scale, so readers can tell
+  which percentages give which letter.
+- Rules that give the same remediation text now share one entry in the top
+  remediations list, in both the HTML and the JSON output. Before, SCH-002
+  and CALC-002 could fill two of the five places with the same advice.
+- The release compatibility gate has a reviewed layer for these changes,
+  `tests/fixtures/report_readability/compatibility.json`. It records each
+  remediations list that changes and each methodology that gains the grade
+  scale sentence. The gate rejects an entry unless it only merges entries with
+  the same text, fills a freed place with a rule the old list had cut off, or
+  adds the grade scale sentence as the second paragraph.
+
 ### Release process
 
 - Dependabot now follows version 1 of the shared Dependabot standard. The

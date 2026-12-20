@@ -43,7 +43,11 @@ def test_report_assessment_and_deduplicated_diagnostic(platform, pack, extra):
         "Unresolved in this snapshot; excluded from grading by CALC-002, SCH-002."
     ]
     assert len(report.findings) == (2 if extra == "missing-metric" else 0)
-    assert len(report.remediations) == (2 if extra == "missing-metric" else 0)
+    # CALC-002 and SCH-002 share remediation text, so they merge into one
+    # entry led by the higher-severity rule.
+    assert [r.refs for r in report.remediations] == (
+        [["SCH-002", "CALC-002"]] if extra == "missing-metric" else []
+    )
     assert len(report.methodology.skipped) == (2 if extra is None else 0)
     if extra is None:
         assert str(report.tldr_html).startswith("No scoring rules were assessed")

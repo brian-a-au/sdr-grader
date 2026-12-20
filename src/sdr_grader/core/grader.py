@@ -175,20 +175,33 @@ def _derive_remediations(
     for f in findings:
         by_rule.setdefault(f.id, []).append(f)
 
-    items: list[Remediation] = []
-    for rule_id, rule_findings in by_rule.items():
+    # Rules that share the same remediation text collapse into one entry that
+    # names every rule, so the top-N list never repeats the same advice.
+    by_text: dict[str, Remediation] = {}
+    for rule_id in sorted(by_rule):
         rule = rules_by_id.get(rule_id)
         if not rule or not rule.remediation:
             continue
-        severity = rule_findings[0].severity
-        items.append(
-            Remediation(
-                text=_compact_text(rule.remediation),
-                refs=[rule_id],
-                priority_weight=SEVERITY_TO_PRIORITY_WEIGHT.get(severity, 1),
+        severity = by_rule[rule_id][0].severity
+        text = _compact_text(rule.remediation)
+        weight = SEVERITY_TO_PRIORITY_WEIGHT.get(severity, 1)
+        existing = by_text.get(text)
+        if existing is None:
+            by_text[text] = Remediation(text=text, refs=[rule_id], priority_weight=weight)
+            continue
+        existing.refs.append(rule_id)
+        existing.priority_weight = max(existing.priority_weight, weight)
+
+    items = list(by_text.values())
+    for item in items:
+        # Highest-weight rule first, then by ID, so the lead ref is the one
+        # that earned the entry its priority.
+        item.refs.sort(
+            key=lambda rule_id: (
+                -SEVERITY_TO_PRIORITY_WEIGHT.get(by_rule[rule_id][0].severity, 1),
+                rule_id,
             )
         )
-
     items.sort(
         key=lambda r: (-r.priority_weight, r.refs[0] if r.refs else ""),
     )
@@ -293,6 +306,7 @@ def _build_methodology(
             sev_w["medium"],
             sev_w["low"],
         ),
+        _grade_scale_sentence(rubric),
         Markup(
             "The grader is rule-based and deterministic — the same input always "
             "produces the same grade. Findings carry stable rule IDs that can be "
@@ -397,6 +411,31 @@ def _component_count(impl: Implementation) -> int:
 
 def _human_category(slug: str) -> str:
     return slug.replace("_", " ").strip()
+
+
+def _grade_scale_sentence(rubric: Rubric) -> Markup:
+    """Spell out the pack's letter bands so readers can decode any grade."""
+    scale = rubric.grade_scale
+    bands = [
+        Markup("{}&nbsp;{}+").format(band.grade, _format_band_min(band.min_score))
+        for band in scale[:-1]
+    ]
+    floor = scale[-1]
+    if len(scale) > 1:
+        bands.append(
+            Markup("{}&nbsp;below&nbsp;{}").format(
+                floor.grade, _format_band_min(scale[-2].min_score)
+            )
+        )
+    else:
+        bands.append(Markup("{}&nbsp;for every score").format(floor.grade))
+    return Markup("Letter grades map from percentages using the pack's grade scale: {}.").format(
+        Markup(", ").join(bands)
+    )
+
+
+def _format_band_min(value: float) -> str:
+    return str(int(value)) if float(value).is_integer() else f"{value:g}"
 
 
 def _compact_text(text: str) -> str:
