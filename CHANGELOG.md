@@ -3,7 +3,17 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Not yet released
+## 1.10.0 — 2026-12-20
+
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.10.0-readiness.md).
+
+1.10.0 makes the HTML report easier to read and act on. No rule, pack
+version, threshold, severity, weight or score changes, so every grade and
+every `--fail-below` result stays the same. One change reaches the JSON
+output: rules that give the same remediation text now share one entry in
+`remediations[]`, and that entry's `refs` list names each of them. The JSON
+schema version stays 1. The release build now installs only its build backend.
 
 ### HTML report
 
