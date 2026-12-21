@@ -5,8 +5,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.10.0 — 2026-12-20
 
-A scoped public preview. Announcement remains on HOLD; see the
-[release record](docs/releases/1.10.0-readiness.md).
+Published December 20, 2026 as a scoped public preview. Announcement remains
+on HOLD; see the [release record](docs/releases/1.10.0-readiness.md).
 
 1.10.0 makes the HTML report easier to read and act on. No rule, pack
 version, threshold, severity, weight or score changes, so every grade and
