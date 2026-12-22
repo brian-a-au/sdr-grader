@@ -3,6 +3,54 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+These grading fixes can change the grade and the `--fail-below` result:
+NAME-002, NAME-004, SCH-002, SCH-004, SCH-005, SCH-007, SCH-009, CALC-002 and
+GOV-005. No threshold, severity, weight, rule set or pack version changes.
+
+### Grades
+
+- NAME-004 now reads only component names, as its description says. It no
+  longer finds synonyms in IDs or in Adobe's built-in Adobe Analytics
+  components.
+- SCH-002, CALC-002 and SCH-009 no longer report references to CJA components
+  that every data view has, such as `metrics/adobe_*` and
+  `variables/daterange*`. No export lists them.
+- SCH-004 and SCH-005 match words separated by an underscore, such as
+  `bounce_rate` and `region_old`.
+- SCH-007 uses the longer of expiration and lookback. It ignored the lookback
+  when both were set.
+- NAME-002 reports an ID that ends in a line break.
+- Derived fields in CJA snapshots keep their tags, owner, dates and data view
+  settings. GOV-005 no longer counts a tagged derived field as untagged, and
+  SCH-005 and SCH-007 check their tags and persistence setting.
+
+### Reports
+
+- Findings and top fixes from the `pragmatic` pack show the real fix text. They
+  showed "Same as strict."
+- GOV-001 and GOV-005 say "report suite" for Adobe Analytics.
+- CALC-014 lists each near-duplicate calculated metric once, in one group with
+  the metrics similar to it. It listed every pair, so 800 similar metrics gave
+  an 8 MB JSON report. Its grade effect is the same, but the group count in its
+  title and the items in the JSON output change.
+
+### Live mode
+
+- A second Ctrl-C, SIGTERM or SIGHUP during a `--dataview` or `--rsid` run no
+  longer interrupts the cleanup. Before, it could leave the exported snapshot
+  in the temp folder.
+
+### Input and output
+
+- On a disk that ignores case, such as the macOS default, two output paths that
+  differ only in letter case or Unicode form are now an error. One report
+  replaced the other.
+- An unknown `--fail-below` label is reported before the run starts.
+- A distribution data file may start with a byte order mark.
+- A timestamp with a very long run of spaces no longer slows the run down.
+
 ## 1.10.1 — 2026-12-21
 
 Published December 21, 2026 as a scoped public preview. Announcement remains
