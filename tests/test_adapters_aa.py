@@ -717,10 +717,10 @@ def test_non_finite_names_and_types_count_as_missing(missing):
     )
 
     component = _component_from_record(
-        {"id": "evar1", "name": missing, "type": missing}, "dimension", {}
+        {"id": "evar1", "name": missing, "type": missing, "owner_id": missing}, "dimension", {}
     )
-    calc = _calc_from_record({"id": "cm1", "name": missing})
-    segment = _segment_from_record({"id": "s1", "name": missing})
+    calc = _calc_from_record({"id": "cm1", "name": missing, "owner_id": missing})
+    segment = _segment_from_record({"id": "s1", "name": missing, "owner_id": missing})
     impl = adapt(
         _minimal_snapshot(report_suite={"rsid": "rs1", "name": missing}), source="nan.json"
     )
@@ -728,6 +728,7 @@ def test_non_finite_names_and_types_count_as_missing(missing):
     assert (component.name, component.data_type) == ("evar1", None)
     assert calc.name == "cm1"
     assert segment.name == "s1"
+    assert (component.owner, calc.owner, segment.owner) == (None, None, None)
     assert impl.instance_name == "rs1"
 
 

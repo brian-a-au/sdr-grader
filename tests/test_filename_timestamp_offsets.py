@@ -29,6 +29,11 @@ ROOT = Path(__file__).resolve().parents[1]
     ("2026-04-25-09-14", "2026-04-25T09:14:00Z"),
     ("2026-04-25T09:14", "2026-04-25T09:14:00Z"),
     ("2026-04-25", "2026-04-25T00:00:00Z"),
+    ("2026-04-25T091400", "2026-04-25T09:14:00Z"),
+    ("2026-04-25_0914", "2026-04-25T09:14:00Z"),
+    ("2026-04-25T091400Z", "2026-04-25T09:14:00Z"),
+    ("2026-04-25T091400.125+0900", "2026-04-25T00:14:00.125Z"),
+    ("2026_04_25_235959_export", "2026-04-25T23:59:59Z"),
 ])
 def test_complete_filename_timestamp(token, expected):
     assert _extract_timestamp(Path(f"snapshot_{token}.json")) == datetime.fromisoformat(expected)
@@ -43,6 +48,7 @@ def test_complete_filename_timestamp(token, expected):
     "2026-04-25T09:00:00.", "2026-04-25T", "2026-04-25T09:",
     "2026-04-25T09:00:00Z+09:00", "2026-04-25T09:00:00+oops",
     "2026-04-25T09:00:00Zgarbage", "2026-04-25T09:00:00UTC",
+    "2026-04-25T2400", "2026-04-25T096000", "2026-04-25T09140", "2026-04-25_20260425",
 ])
 def test_malformed_token_is_contextual_error(token, tmp_path):
     path = tmp_path / f"snapshot_{token}.json"
@@ -66,6 +72,13 @@ def test_offsets_and_fractions_drive_latest_and_cutoffs(tmp_path):
         assert load_snapshot(str(tmp_path), at=cutoff)[1] == str(late)
     with pytest.raises(InvalidSnapshotError, match="at or before"):
         load_snapshot(str(tmp_path), at="2026-04-24T23:59:59.999999Z")
+
+
+def test_times_without_separators_order_files_of_one_day(tmp_path):
+    for clock in ("091400", "173000", "120000"):
+        (tmp_path / f"snapshot_2026-04-25T{clock}.json").write_text("{}")
+    assert load_snapshot(str(tmp_path))[1].endswith("T173000.json")
+    assert load_snapshot(str(tmp_path), at="2026-04-25T13:00")[1].endswith("T120000.json")
 
 
 def test_equivalent_instants_retain_stable_path_ties(tmp_path):
