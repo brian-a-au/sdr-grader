@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+from dataclasses import replace
 from typing import Any
 
 from sdr_grader.core.exceptions import InvalidSnapshotError
@@ -76,7 +77,7 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
     # dedupe, the same component lands twice in all_components() and
     # SCH-001 (duplicate names) false-fires. The enriched record from
     # derived_fields wins (it carries complexity_score, functions_used,
-    # etc.); the inline echo is dropped.
+    # etc.); the inline echo is dropped once its own evidence is kept.
     derived_ids = {df.id for df in derived_fields}
 
     def _echoes_derived_field(record: Any) -> bool:
@@ -87,6 +88,19 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
             return False
         inline_id = record.get("id") or record.get("component_id") or record.get("metric_id")
         return inline_id is not None and str(inline_id) in derived_ids
+
+    echoes: dict[str, Component] = {}
+    for collection, component_type, records in (
+        ("metrics", "metric", metrics_raw),
+        ("dimensions", "dimension", dimensions_raw),
+    ):
+        for index, record in enumerate(records):
+            if _echoes_derived_field(record):
+                echo = _component_from_record(
+                    record, component_type, collection=collection, index=index
+                )
+                echoes.setdefault(echo.id, echo)
+    derived_fields = [_with_inline_evidence(df, echoes.get(df.id)) for df in derived_fields]
 
     metrics = [
         _component_from_record(
@@ -239,6 +253,29 @@ def _adapt_derived_fields(section: Any) -> list[Component]:
         return []
     fields = _section_records(section, "fields")
     return [_derived_field_from_record(record, index=index) for index, record in enumerate(fields)]
+
+
+def _with_inline_evidence(field: Component, echo: Component | None) -> Component:
+    """Fill what only the inline row of a derived field carries.
+
+    The derived_fields section of cja_auto_sdr has no tags, owner, dates or
+    data view settings. A value that the section does have wins.
+    """
+    if echo is None:
+        return field
+    settings = {
+        key: echo.platform_specific[key]
+        for key in ("persistenceSetting", "attributionSetting")
+        if key in echo.platform_specific
+    }
+    return replace(
+        field,
+        tags=field.tags or echo.tags,
+        owner=field.owner or echo.owner,
+        created_at=field.created_at or echo.created_at,
+        modified_at=field.modified_at or echo.modified_at,
+        platform_specific={**settings, **field.platform_specific},
+    )
 
 
 def _derived_field_from_record(record: dict[str, Any], *, index: int | None = None) -> Component:

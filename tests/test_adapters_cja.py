@@ -503,6 +503,46 @@ def test_numeric_inline_echo_of_derived_field_is_deduped():
     assert [df.id for df in impl.derived_fields] == ["123"]
 
 
+def _derived_field_snapshot(**inline):
+    return {
+        "metadata": {"Data View ID": "dv1"},
+        "metrics": [],
+        "dimensions": [{"id": "variables/df1", "name": "Inline name", **inline}],
+        "derived_fields": {
+            "fields": [{"component_id": "variables/df1", "component_name": "Field name"}]
+        },
+    }
+
+
+def test_derived_field_keeps_evidence_that_only_the_inline_row_carries():
+    setting = '{"enabled": true, "lookback": {"granularity": "day", "numPeriods": 120}}'
+    impl = adapt(
+        _derived_field_snapshot(
+            tags='["team"]',
+            owner="Ann",
+            created="2026-01-01T00:00:00Z",
+            modified="2026-02-01T00:00:00Z",
+            persistenceSetting=setting,
+            schemaPath="_x.y",
+        )
+    )
+    (field,) = impl.derived_fields
+    assert impl.dimensions == []
+    assert field.name == "Field name"
+    assert field.tags == ["team"]
+    assert field.owner == "Ann"
+    assert field.created_at == "2026-01-01T00:00:00Z"
+    assert field.modified_at == "2026-02-01T00:00:00Z"
+    assert field.platform_specific == {"persistenceSetting": setting}
+
+
+def test_derived_field_record_wins_over_the_inline_row():
+    snapshot = _derived_field_snapshot(tags='["inline"]', owner="Inline")
+    snapshot["derived_fields"]["fields"][0].update(tags=["own"], owner="Own")
+    (field,) = adapt(snapshot).derived_fields
+    assert (field.tags, field.owner) == (["own"], "Own")
+
+
 # ---------------------------------------------------------------------------
 # Q5 (1.0.0): generator-version compatibility warning helper. Warn-only,
 # never refuse. Mirrors the sdr-visualizer originals.
