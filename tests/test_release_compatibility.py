@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -196,12 +197,34 @@ def test_verifier_rejects_other_payload_drift(tmp_path, monkeypatch):
     monkeypatch.setattr(
         module, "_load_report_readability_contract", lambda *_: {"public_deltas": []}
     )
+    monkeypatch.setattr(
+        module, "_load_bundled_rule_text_contract", lambda *_: {"public_deltas": []}
+    )
 
     for candidate in (wrong_item, wrong_count, score_drift):
         results = iter((candidate, baseline))
         monkeypatch.setattr(module, "_run_grades", lambda **kwargs: next(results))
         with pytest.raises(module.CompatibilityError, match="beyond exact reference-policy deltas"):
             module.verify_compatibility(tmp_path)
+
+
+def test_sync_always_builds_the_checkout_it_is_given(tmp_path, monkeypatch):
+    # uv reuses a cached build of a local project while pyproject.toml is
+    # unchanged. The check would then grade older code and pass.
+    module = _load_module()
+    commands = []
+
+    def run(argv, **_kwargs):
+        commands.append(argv)
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    monkeypatch.setattr(module, "_run", run)
+    module._sync_environment(
+        "uv", source_root=tmp_path, environment_root=tmp_path / "env", base_environment={}
+    )
+    sync = commands[-1]
+    assert sync[1] == "sync"
+    assert sync[sync.index("--reinstall-package") + 1] == "sdr-grader"
 
 
 def test_readme_command_contract_replaces_only_argv_zero(tmp_path):
@@ -1074,3 +1097,78 @@ def test_report_readability_layer_replaces_only_the_reviewed_list():
         module._apply_report_readability_layer(original, [entry, entry])
     with pytest.raises(module.CompatibilityError, match="does not identify"):
         module._apply_report_readability_layer({}, [entry])
+
+
+PLACEHOLDER_LIST = [
+    _remediation("Verify the ID.", ["SCH-002"], 5),
+    _remediation("Same as strict.", ["GOV-001", "GOV-005", "CALC-011"], 5),
+]
+REAL_TEXT_LIST = [
+    _remediation("Start a snapshot history.", ["GOV-001"], 5),
+    _remediation("Verify the ID.", ["SCH-002"], 5),
+    _remediation("Adopt a tag taxonomy.", ["GOV-005"], 3),
+]
+
+
+def test_bundled_rule_text_layer_is_checked_in_with_its_identity():
+    module = _load_module()
+    fixtures = REPO_ROOT / "tests/fixtures"
+    contract = module._load_bundled_rule_text_contract(fixtures)
+    legacy = json.loads((fixtures / "correctness_1_3/expectations.json").read_text())
+
+    assert contract["public_deltas"]
+    assert contract["correctness_cases"].keys() == legacy["cases"].keys()
+
+
+@pytest.mark.parametrize(
+    ("path", "before", "after"),
+    [
+        ("/report/findings/0/body/1/body_html", "Same as strict.", "Start a snapshot history."),
+        ("/report/remediations/0/text", "Same as strict.", "Start a snapshot history."),
+        ("/report/findings/0/title", "None for this data view", "None for this report suite"),
+        ("/report/remediations", PLACEHOLDER_LIST, REAL_TEXT_LIST),
+    ],
+)
+def test_bundled_rule_text_layer_accepts_the_reviewed_text(path, before, after):
+    module = _load_module()
+    module._verify_bundled_rule_text_contract(
+        _readability_contract(public_deltas=[_entry(path, before, after)])
+    )
+
+
+@pytest.mark.parametrize(
+    ("path", "before", "after"),
+    [
+        ("/report/overall_pct", 38, 40),
+        ("/report/findings/0/severity", "Same as strict.", "low"),
+        ("/report/findings/0/body/1/body_html", "Adopt a taxonomy.", "Something else."),
+        ("/report/findings/0/body/1/body_html", "Same as strict.", ""),
+        ("/report/findings/0/title", "4 of 9 in this data view", "5 of 9 in this report suite"),
+        ("/report/remediations", REAL_TEXT_LIST, REAL_TEXT_LIST[:2]),
+        ("/report/remediations", PLACEHOLDER_LIST, [*REAL_TEXT_LIST, PLACEHOLDER_LIST[1]]),
+        ("/report/remediations", PLACEHOLDER_LIST, REAL_TEXT_LIST[:1]),
+        ("/report/remediations", PLACEHOLDER_LIST, list(reversed(REAL_TEXT_LIST))),
+        (
+            "/report/remediations",
+            PLACEHOLDER_LIST,
+            [*REAL_TEXT_LIST, _remediation("Unknown rule.", ["NEW-001"], 1)],
+        ),
+        (
+            "/report/remediations",
+            PLACEHOLDER_LIST,
+            [_remediation("Start a snapshot history.", ["GOV-001"], 9), *REAL_TEXT_LIST[1:]],
+        ),
+    ],
+)
+def test_bundled_rule_text_layer_rejects_any_other_change(path, before, after):
+    module = _load_module()
+    with pytest.raises(module.CompatibilityError, match="bundled-rule-text"):
+        module._verify_bundled_rule_text_contract(
+            _readability_contract(public_deltas=[_entry(path, before, after)])
+        )
+
+
+def test_bundled_rule_text_layer_rejects_a_changed_identity():
+    module = _load_module()
+    with pytest.raises(module.CompatibilityError, match="bundled-rule-text"):
+        module._verify_bundled_rule_text_contract(_readability_contract(rubric_version="3.1"))

@@ -113,7 +113,8 @@ def check_regex_match_id(
     for target in targets:
         items = getattr(impl, target, None) or []
         for item in items:
-            if not pattern.match(item.id):
+            # `$` also matches before a final newline, so name that case.
+            if item.id.endswith("\n") or not pattern.match(item.id):
                 violators.append((item.id, target))
 
     if not violators:
@@ -216,7 +217,7 @@ _DEFAULT_SYNONYM_GROUPS: list[list[str]] = [
 def check_semantic_consistency(
     impl: Implementation, ctx: RuleContext
 ) -> list[Finding]:
-    """Fire when synonyms from the same group appear across the implementation."""
+    """Fire when names the customer chose mix synonyms from the same group."""
     raw_groups = ctx.params.get("synonym_groups") or _DEFAULT_SYNONYM_GROUPS
     groups: list[list[str]] = [[w.lower() for w in grp] for grp in raw_groups]
 
@@ -324,10 +325,16 @@ def _classify_casing(name: str) -> str | None:
 
 
 def _names_haystack(impl: Implementation) -> str:
+    """Join the names that the customer chose.
+
+    An ID is not a name: CJA keeps ``metrics/visits`` for the metric it calls
+    Sessions. The AA adapter marks built-in components, which a customer cannot
+    rename. A component without the mark is not a built-in one.
+    """
     parts: list[str] = []
     for c in all_components(impl):
-        parts.append(c.name)
-        parts.append(c.id)
+        if c.platform_specific.get("aa_builtin") is not True:
+            parts.append(c.name)
     for s in impl.segments:
         parts.append(s.name)
     for cm in impl.calculated_metrics:

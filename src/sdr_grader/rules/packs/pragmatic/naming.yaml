@@ -10,8 +10,13 @@ rules:
     params:
       target: dimensions
       min_consistency: 0.50      # looser than strict 0.65
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Inconsistent prefixes signal that multiple implementers worked without
+      a shared convention. They make schema browsing harder and complicate
+      downstream tooling that expects naming patterns.
+    remediation: |
+      Pick a convention, document it in the SDR, and rename outliers via the
+      platform UI or API.
 
   - id: NAME-002
     name: No whitespace or special characters in component IDs
@@ -21,8 +26,12 @@ rules:
     params:
       pattern: '^[A-Za-z0-9_/.\- ]+$'   # spaces tolerated in pragmatic
       targets: [metrics, dimensions, derived_fields, calculated_metrics, segments]
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Whitespace or unusual characters in IDs break tooling that splits on
+      whitespace, embeds IDs in URLs, or stores them as filename fragments.
+    remediation: |
+      Rename the component via the platform API. Use only ASCII letters,
+      digits, underscore, hyphen, period, and forward slash.
 
   - id: NAME-003
     name: Component name casing consistency
@@ -32,8 +41,13 @@ rules:
     params:
       target: dimensions
       min_consistency: 0.50
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Mixed casing styles (camelCase + snake_case + Title Case in the same
+      schema) produce friction in copy-paste workflows and signal a lack of
+      shared convention across implementers.
+    remediation: |
+      Adopt a single casing convention and rename outliers. Add a CI check
+      that flags new components introduced in a different style.
 
   - id: NAME-004
     name: Semantic synonym mixing
@@ -49,5 +63,11 @@ rules:
         # sanity-check pack's purpose.
         - [revenue, sales]
         - [cart, basket]
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Inconsistent vocabulary forces analysts to learn each team's idiolect
+      and causes downstream tooling and segmentation to drift apart over
+      time.
+    remediation: |
+      Pick one term per concept, document it, and rename existing components
+      to align. The losing synonyms should be deprecated, not silently kept
+      around.

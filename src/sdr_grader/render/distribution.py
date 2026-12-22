@@ -45,7 +45,7 @@ def load_distribution_data(path: str | Path | None = None) -> dict[str, Any]:
     except OSError as exc:
         raise InvalidSnapshotError(f"could not read {p}: {exc}") from exc
     try:
-        text = raw.decode("utf-8")
+        text = raw.decode("utf-8-sig")
     except UnicodeError as exc:
         raise InvalidSnapshotError(f"{p}: distribution data is not valid UTF-8") from exc
     try:

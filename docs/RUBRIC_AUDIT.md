@@ -40,7 +40,7 @@ Dispositions mean:
 | SCH-003 | Solid | Measures the maximum missing-description ratio across normalized metrics and dimensions; pack parameters set the threshold. |
 | SCH-004 | Solid | Detects rate/percent-shaped names paired with integer-shaped normalized data types. Adobe's AA 2.0 API collapses counter/numeric detail, so this is a shape check, not an admin-event-type audit. |
 | SCH-005 | Solid | Uses tags and bounded name markers to find deprecated normalized components that still have consumers. |
-| SCH-007 | Solid, CJA-only | Reads the documented `persistenceSetting` extension in `Component.platform_specific` and enforces the 90-day CJA lookback cap. Persistence is graded; it is not a missing pack-2.0 capability. |
+| SCH-007 | Solid, CJA-only | Reads the documented `persistenceSetting` extension in `Component.platform_specific` and enforces the 90-day CJA lookback cap for dimensions and derived fields. Persistence is graded; it is not a missing pack-2.0 capability. |
 | SCH-008 | Solid, CJA-only | Detects cycles among normalized derived-field component references. |
 | SCH-009 | Solid, CJA-only | Resolves derived-field component references after CJA namespace normalization and built-in filtering. |
 | AA-002 | Limited, AA-only evidence | Compares observed success-event counter/numeric/currency configuration with declared expectations; the reporting metric type is not evidence. |
@@ -53,7 +53,7 @@ Dispositions mean:
 | NAME-001 | Solid | Measures the dominant prefix ratio across normalized dimensions; bundled packs do not restrict it to a `custom` tag. |
 | NAME-002 | Solid | Validates IDs across metrics, dimensions, derived fields, calculated metrics, and segments using the pack regex. |
 | NAME-003 | Solid | Measures dominant casing across normalized dimension names; bundled packs do not restrict it to a `custom` tag. |
-| NAME-004 | Solid | Detects mixed synonym vocabularies, including the shipped Adobe-domain groups for revenue/sales, cart/basket, order/transaction, and purchase/checkout. |
+| NAME-004 | Solid | Detects mixed synonym vocabularies in component names, including the shipped Adobe-domain groups for revenue/sales, cart/basket, order/transaction, and purchase/checkout. It does not read component IDs, and on AA it leaves out the names of Adobe built-in components, which a customer cannot rename. |
 
 ## Segment complexity (5 bundled rules)
 
@@ -72,7 +72,7 @@ Dispositions mean:
 | CALC-001 | Solid | Measures the missing-description ratio across normalized `CalculatedMetric` records. |
 | CALC-002 | Solid | Applies the same policy partition as SCH-002 to calculated-metric references; excluded-only cases are not assessed. |
 | CALC-003 | Solid | Enforces the pack threshold against normalized `CalculatedMetric.complexity_score`. |
-| CALC-014 | Solid | Uses Jaccard similarity over normalized `CalculatedMetric.references` to find near-duplicates. |
+| CALC-014 | Solid | Uses Jaccard similarity over normalized `CalculatedMetric.references` to find near-duplicates. Similar metrics form one group, and each metric is listed once. Each metric is similar to at least one other metric in its group, but not always to all of them. |
 | CALC-015 | Solid | Finds distinct calculated metrics with identical normalized `formula_text`. |
 
 ## Attribution (4 bundled rules)
@@ -80,7 +80,7 @@ Dispositions mean:
 | Rule | Disposition | Runtime-aligned note |
 |---|---|---|
 | ATTR-003 | Solid but rare | Flags inconsistent non-empty `CalculatedMetric.attribution_model` values among metrics with the same normalized references. The premise is structural even when explicit models are uncommon. |
-| ATTR-004 | Solid, CJA-only | Reads the documented `attributionSetting` extension in metric `Component.platform_specific` and requires a description to explain a non-default Data View override. Data View attribution is graded; it is not a missing pack-2.0 capability. |
+| ATTR-004 | Solid, CJA-only | Reads the documented `attributionSetting` extension in metric `Component.platform_specific` and requires a description to explain a non-default Data View override. Derived fields are not assessed yet. Data View attribution is graded; it is not a missing pack-2.0 capability. |
 | AA-001 | Limited, AA-only evidence | Compares normalized eVar allocation and expiration against declared expectations, including days when required. |
 | AA-004 | Limited, AA-only evidence | Compares merchandising syntax, allocation, and applicable binding IDs; does not verify runtime product binding. |
 

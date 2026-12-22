@@ -17,7 +17,11 @@ from markupsafe import Markup
 
 from sdr_grader.core.booleans import parse_boolean
 from sdr_grader.core.exceptions import InvalidSnapshotError
-from sdr_grader.core.reference_policy import POLICY_PARAM, assess_references
+from sdr_grader.core.reference_policy import (
+    POLICY_PARAM,
+    assess_references,
+    is_platform_built_in,
+)
 from sdr_grader.render import Finding, FindingBlock
 from sdr_grader.rules.checks._helpers import (
     all_component_ids,
@@ -200,7 +204,12 @@ def check_broken_references(
 # ---------------------------------------------------------------------------
 
 
-_RATE_NAME_RE = re.compile(r"\b(rate|pct|percent|ratio|share)\b", re.IGNORECASE)
+_RATE_NAME_RE = re.compile(
+    # An underscore separates words here, as in `bounce_rate`. `\b` does not
+    # split on it.
+    r"(?<![^\W_])(rate|pct|percent|ratio|share)(?![^\W_])",
+    re.IGNORECASE,
+)
 # AA event type `counter` stores integers (no decimal); CJA/AEP schemas use
 # `integer`/`int`/`long`. A metric whose name implies a rate/percent/ratio
 # bound to any of these whole-number types silently truncates to 0%/100%.
@@ -272,7 +281,9 @@ _DEPRECATED_RE = re.compile(
     # actually match `\bold\b` — and the narrowed regex lost 3 genuine
     # `(old)` deprecation flags across 108 fixtures (`Account Name (old)`,
     # `Old Order Status`, `Old Page Type`). `\bold\b` is back.
-    r"\b(deprecated|legacy|old|deleteme|do[_\s]?not[_\s]?use)\b",
+    # An underscore separates words too, as in `region_old`; `\b` does not
+    # split on it. A letter or a digit still blocks a match, as in `gold`.
+    r"(?<![^\W_])(deprecated|legacy|old|deleteme|do[_\s]?not[_\s]?use)(?![^\W_])",
     re.IGNORECASE,
 )
 _DEPRECATED_TAGS = {"deprecated", "legacy", "deleteme", "do_not_use"}
@@ -367,15 +378,20 @@ def check_persistence_lookback_cap(
     impl: Implementation, ctx: RuleContext
 ) -> list[Finding]:
     """CJA-only. Fire when a dimension's persistenceSetting encodes a lookback
-    longer than Adobe's documented 90-day cap.
+    longer than Adobe's documented 90-day cap. A derived field can be a
+    dimension with its own setting.
     """
     if impl.platform != "cja":
         return []
     cap_days = int(ctx.params.get("cap_days", 90))
     violations: list[tuple[str, str, int]] = []
-    for index, d in enumerate(impl.dimensions):
+    located = [
+        *((f"dimensions[{index}]", d) for index, d in enumerate(impl.dimensions)),
+        *((f"derived_fields[{index}]", d) for index, d in enumerate(impl.derived_fields)),
+    ]
+    for location, d in located:
         ps = parse_platform_setting(d.platform_specific.get("persistenceSetting"))
-        path = f"dimensions[{index}].persistenceSetting"
+        path = f"{location}.persistenceSetting"
         if not ps or not parse_boolean(ps.get("enabled"), path=f"{path}.enabled"):
             continue
         am = ps.get("allocationModel")
@@ -383,11 +399,12 @@ def check_persistence_lookback_cap(
             am = {}
         if not isinstance(am, dict):
             raise InvalidSnapshotError(f"{path}.allocationModel: expected object or null")
-        days = (
-            _lookback_days(am.get("expiration"))
-            or _lookback_days(ps.get("lookback"))
+        # Either block can break the cap, so report the longer one.
+        days = max(
+            _lookback_days(am.get("expiration")) or 0,
+            _lookback_days(ps.get("lookback")) or 0,
         )
-        if days is not None and days > cap_days:
+        if days > cap_days:
             violations.append((d.id, d.name, days))
 
     if not violations:
@@ -525,7 +542,11 @@ def check_derived_field_broken_refs(
     broken: list[tuple[str, str]] = []  # (referrer_id, missing_ref)
     for df in impl.derived_fields:
         for ref in _derived_field_refs(df):
-            if ref in impl.available_reference_ids or _CJA_PLATFORM_BUILTIN_RE.match(ref):
+            if (
+                ref in impl.available_reference_ids
+                or is_platform_built_in(impl.platform, ref)
+                or _CJA_PLATFORM_BUILTIN_RE.match(ref)
+            ):
                 continue
             if impl.reference_aliases.get(ref, ref) in known:
                 continue
