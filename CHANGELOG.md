@@ -3,11 +3,16 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.11.0 — 2026-12-21
 
-These grading fixes can change the grade and the `--fail-below` result:
-NAME-002, NAME-004, SCH-002, SCH-004, SCH-005, SCH-007, SCH-009, CALC-002 and
-GOV-005. No threshold, severity, weight, rule set or pack version changes.
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.11.0-readiness.md).
+
+1.11.0 fixes wrong findings, live mode, and input and output handling. These
+grading fixes change some grades of snapshots that graded before, and the
+`--fail-below` result can change: NAME-002, NAME-004, SCH-002, SCH-004, SCH-005,
+SCH-007, SCH-009, CALC-002 and GOV-005. No threshold, severity, weight, rule set
+or pack version changes.
 
 ### Grades
 
