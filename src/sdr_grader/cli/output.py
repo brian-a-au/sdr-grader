@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import tempfile
 import unicodedata
 from collections.abc import Iterable, Mapping
 from pathlib import Path
@@ -107,11 +108,10 @@ def _same_location(left: Path, right: Path) -> bool:
     """Return whether two resolved paths name one directory entry.
 
     Many disks, such as the macOS default, ignore case and Unicode form in
-    names, so two spellings can be one file. When both names exist, the disk
-    answers. When only one exists, they are two files. When neither exists yet,
-    the two spellings count as one file, because the disk cannot say. Two hard
-    links with different names are two entries: publication replaces one name
-    and leaves the other as it was.
+    names, so two spellings can be one file. The disk decides. When only one of
+    the names exists, they are two files. Two hard links with different names
+    are two entries: publication replaces one name and leaves the other as it
+    was.
     """
     if left == right:
         return True
@@ -122,7 +122,18 @@ def _same_location(left: Path, right: Path) -> bool:
         return False
     if left_exists:
         return left.samefile(right)
+    if left.name != right.name:
+        existing = next(parent for parent in left.parents if parent.exists())
+        if not _disk_keeps_one_entry(existing, left.name, right.name):
+            return False
     return _same_location(left.parent, right.parent)
+
+
+def _disk_keeps_one_entry(directory: Path, left: str, right: str) -> bool:
+    """Ask the disk of ``directory`` whether two new names would be one entry."""
+    with tempfile.TemporaryDirectory(prefix=".sdr-grader-", dir=directory) as probe:
+        (Path(probe) / left).touch()
+        return (Path(probe) / right).exists()
 
 
 def _folded(name: str) -> str:

@@ -103,15 +103,56 @@ def _names_ignore_case(directory: Path) -> bool:
         probe.unlink()
 
 
-def test_validate_output_paths_rejects_two_new_names_that_differ_only_in_case(tmp_path):
-    # Many disks, such as the macOS default, keep one file for both names.
-    with pytest.raises(OutputPathError, match="same file"):
-        validate_output_paths([tmp_path / "Out" / "Report.x", tmp_path / "out" / "report.x"])
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [("Report.x", "report.x"), ("Out/r.x", "out/r.x"), ("Out/Report.x", "out/report.x")],
+)
+def test_two_new_names_that_differ_in_case_are_judged_by_the_disk(tmp_path, left, right):
+    paths = [tmp_path / left, tmp_path / right]
+    if _names_ignore_case(tmp_path):
+        with pytest.raises(OutputPathError, match="same file"):
+            validate_output_paths(paths)
+    else:
+        assert validate_output_paths(paths) == tuple(paths)
+    # The question to the disk leaves nothing behind.
+    assert list(tmp_path.iterdir()) == []
 
 
-def test_validate_output_paths_rejects_two_new_names_that_differ_only_in_unicode_form(tmp_path):
-    with pytest.raises(OutputPathError, match="same file"):
-        validate_output_paths([tmp_path / "caf\u00e9.x", tmp_path / "cafe\u0301.x"])
+@pytest.mark.parametrize("one_entry", [True, False])
+def test_two_new_unicode_forms_are_judged_by_the_disk(tmp_path, monkeypatch, one_entry):
+    paths = [tmp_path / "caf\u00e9.x", tmp_path / "cafe\u0301.x"]
+    asked = []
+
+    def answer(directory, left, right):
+        asked.append((directory, left, right))
+        return one_entry
+
+    monkeypatch.setattr(output_module, "_disk_keeps_one_entry", answer)
+    if one_entry:
+        with pytest.raises(OutputPathError, match="same file"):
+            validate_output_paths(paths)
+    else:
+        assert validate_output_paths(paths) == tuple(paths)
+    assert asked == [(tmp_path.resolve(), paths[0].name, paths[1].name)] or asked == [
+        (tmp_path.resolve(), paths[1].name, paths[0].name)
+    ]
+
+
+def test_the_disk_is_not_asked_about_clearly_different_names(tmp_path, monkeypatch):
+    def fail(*_args):
+        raise AssertionError("no probe is needed")
+
+    monkeypatch.setattr(output_module, "_disk_keeps_one_entry", fail)
+    validate_output_paths([tmp_path / "grade.html", tmp_path / "grade.json"])
+
+
+def test_a_disk_that_cannot_be_asked_is_an_output_error(tmp_path, monkeypatch):
+    def fail(*_args, **_kwargs):
+        raise PermissionError("read only")
+
+    monkeypatch.setattr(output_module.tempfile, "TemporaryDirectory", fail)
+    with pytest.raises(OutputPathError, match="could not inspect an output target"):
+        validate_output_paths([tmp_path / "Report.x", tmp_path / "report.x"])
 
 
 def test_validate_output_paths_compares_an_input_by_file_and_not_by_spelling(tmp_path):
