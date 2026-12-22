@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, BinaryIO
 
 from sdr_grader.core.exceptions import InvalidSnapshotError
+from sdr_grader.core.interrupts import hold_interrupts
 from sdr_grader.input.json_io import DuplicateJSONKeyError, unique_object
 
 # Upstream tools make live Adobe API calls; a stalled connection should
@@ -247,14 +248,24 @@ def _shell_out(
     # credential there. Do not pass env= or cwd= to Popen.
     popen_options = _popen_options(os.name)
 
+    process = None
     try:
-        process = subprocess.Popen(cmd, **popen_options)
+        with hold_interrupts():
+            process = subprocess.Popen(cmd, **popen_options)
+        stdout, stderr = _communicate_bounded(process, tool=tool)
+    except KeyboardInterrupt:
+        # The child has its own session, so a Ctrl-C or a termination signal
+        # sent to sdr-grader does not reach it.
+        if process is not None:
+            _terminate_process_tree(process)
+            process.wait()
+        raise
     except OSError:
+        if process is not None:
+            raise
         raise InvalidSnapshotError(
             f"shell error [invoke-failed]: {tool} could not be started"
         ) from None
-
-    stdout, stderr = _communicate_bounded(process, tool=tool)
     _pass_child_notices(tool, stderr)
     if process.returncode:
         raise InvalidSnapshotError(

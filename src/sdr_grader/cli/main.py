@@ -8,6 +8,7 @@ codes mirror cja_auto_sdr.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
 from pathlib import Path
 
@@ -31,6 +32,7 @@ from sdr_grader.core.exceptions import (
     UnknownPlatformError,
 )
 from sdr_grader.core.grader import grade
+from sdr_grader.core.interrupts import interrupt_on_termination
 from sdr_grader.core.structure_limits import validate_snapshot_structure
 from sdr_grader.input.adapt import adapt_snapshot as _adapt_snapshot
 from sdr_grader.input.adapt import input_warnings
@@ -121,10 +123,17 @@ def main(argv: list[str] | None = None) -> int:
             suppression_path,
         )
 
+    live = bool(args.dataview or args.rsid)
     try:
-        snapshot, source = _load_snapshot_for_args(args)
+        with interrupt_on_termination() if live else contextlib.nullcontext():
+            snapshot, source = _load_snapshot_for_args(args)
     except InvalidSnapshotError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return RUNTIME_ERROR
+    except KeyboardInterrupt:
+        if not live:
+            raise
+        print("error: live export interrupted; no report written", file=sys.stderr)
         return RUNTIME_ERROR
 
     try:

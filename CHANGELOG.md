@@ -3,6 +3,15 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+### Live mode
+
+- Stopping a `--dataview` or `--rsid` run with Ctrl-C, SIGTERM or SIGHUP now
+  also stops the exporter that it started and removes the temporary snapshot.
+  Before, the exporter kept running in the background and could keep calling
+  Adobe. The run prints one line, writes no report and exits with code 1.
+
 ## 1.10.0 — 2026-12-20
 
 Published December 20, 2026 as a scoped public preview. Announcement remains
