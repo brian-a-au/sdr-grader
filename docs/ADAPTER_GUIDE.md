@@ -146,7 +146,8 @@ slot and names after it: `entrypropN`, `exitpropN`, `entrylistvariableN`,
 component, including other numbered IDs such as `pageeventvarN`, which Adobe
 ships and a customer cannot rename. The `hierN` shape was not seen in a real
 capture. The `duplicate_component_names` check reads it when
-`ignore_builtin_only` is set. CJA components do not carry the key, and a
+`ignore_builtin_only` is set, and the `semantic_consistency` check leaves out the
+names of components marked `true`. CJA components do not carry the key, and a
 component without it is not treated as built-in.
 
 ## Platform integration checklist
