@@ -158,6 +158,9 @@ def check_attribution_setting_undocumented(
     """CJA-only. Fire when a metric carries a non-default attributionSetting
     that the description does not acknowledge. Explicit time-decay prose
     acknowledges the override without requiring the word attribution.
+
+    Derived fields are not assessed. They can carry the setting too, but it is
+    not decided whether an explicit last-touch model on them is an override.
     """
     if impl.platform != "cja":
         return []

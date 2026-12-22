@@ -378,15 +378,20 @@ def check_persistence_lookback_cap(
     impl: Implementation, ctx: RuleContext
 ) -> list[Finding]:
     """CJA-only. Fire when a dimension's persistenceSetting encodes a lookback
-    longer than Adobe's documented 90-day cap.
+    longer than Adobe's documented 90-day cap. A derived field can be a
+    dimension with its own setting.
     """
     if impl.platform != "cja":
         return []
     cap_days = int(ctx.params.get("cap_days", 90))
     violations: list[tuple[str, str, int]] = []
-    for index, d in enumerate(impl.dimensions):
+    located = [
+        *((f"dimensions[{index}]", d) for index, d in enumerate(impl.dimensions)),
+        *((f"derived_fields[{index}]", d) for index, d in enumerate(impl.derived_fields)),
+    ]
+    for location, d in located:
         ps = parse_platform_setting(d.platform_specific.get("persistenceSetting"))
-        path = f"dimensions[{index}].persistenceSetting"
+        path = f"{location}.persistenceSetting"
         if not ps or not parse_boolean(ps.get("enabled"), path=f"{path}.enabled"):
             continue
         am = ps.get("allocationModel")

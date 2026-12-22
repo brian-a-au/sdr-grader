@@ -62,7 +62,10 @@ The adapter must:
    - events (AA) / metrics (CJA) -> `metrics`
    - segments -> `segments`
    - calculated metrics -> `calculated_metrics`
-   - derived fields (CJA-only) -> `derived_fields`
+   - derived fields (CJA-only) -> `derived_fields`. The CJA export also lists
+     each one under metrics or dimensions. That row is dropped, but its tags,
+     owner, dates, `persistenceSetting` and `attributionSetting` are kept when
+     the derived-field record has none.
 3. **Compute derived fields.** Segment nesting depth, distinct
    container contexts, calc metric reference lists, complexity scores.
    Some of these come from the upstream snapshot directly; others

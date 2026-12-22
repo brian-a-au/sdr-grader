@@ -313,6 +313,16 @@ def _dim_with_persistence(idx: int, persistence: Any, *, name: str | None = None
     return dim
 
 
+def test_persistence_lookback_covers_derived_fields():
+    field = _derived("variables/df_a", refs=[])
+    field.platform_specific["persistenceSetting"] = (
+        '{"enabled":true,"lookback":{"granularity":"day","numPeriods":120}}'
+    )
+    findings = check_persistence_lookback_cap(_impl(derived=[field]), _ctx("SCH-007"))
+    assert len(findings) == 1
+    assert "variables/df_a" in str(findings[0].body)
+
+
 def test_persistence_cap_no_op_on_aa():
     """SCH-007 is CJA-only — must skip AA snapshots even if data is present."""
     aa_impl = Implementation(

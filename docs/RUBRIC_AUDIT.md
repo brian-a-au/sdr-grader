@@ -40,7 +40,7 @@ Dispositions mean:
 | SCH-003 | Solid | Measures the maximum missing-description ratio across normalized metrics and dimensions; pack parameters set the threshold. |
 | SCH-004 | Solid | Detects rate/percent-shaped names paired with integer-shaped normalized data types. Adobe's AA 2.0 API collapses counter/numeric detail, so this is a shape check, not an admin-event-type audit. |
 | SCH-005 | Solid | Uses tags and bounded name markers to find deprecated normalized components that still have consumers. |
-| SCH-007 | Solid, CJA-only | Reads the documented `persistenceSetting` extension in `Component.platform_specific` and enforces the 90-day CJA lookback cap. Persistence is graded; it is not a missing pack-2.0 capability. |
+| SCH-007 | Solid, CJA-only | Reads the documented `persistenceSetting` extension in `Component.platform_specific` and enforces the 90-day CJA lookback cap for dimensions and derived fields. Persistence is graded; it is not a missing pack-2.0 capability. |
 | SCH-008 | Solid, CJA-only | Detects cycles among normalized derived-field component references. |
 | SCH-009 | Solid, CJA-only | Resolves derived-field component references after CJA namespace normalization and built-in filtering. |
 | AA-002 | Limited, AA-only evidence | Compares observed success-event counter/numeric/currency configuration with declared expectations; the reporting metric type is not evidence. |
@@ -80,7 +80,7 @@ Dispositions mean:
 | Rule | Disposition | Runtime-aligned note |
 |---|---|---|
 | ATTR-003 | Solid but rare | Flags inconsistent non-empty `CalculatedMetric.attribution_model` values among metrics with the same normalized references. The premise is structural even when explicit models are uncommon. |
-| ATTR-004 | Solid, CJA-only | Reads the documented `attributionSetting` extension in metric `Component.platform_specific` and requires a description to explain a non-default Data View override. Data View attribution is graded; it is not a missing pack-2.0 capability. |
+| ATTR-004 | Solid, CJA-only | Reads the documented `attributionSetting` extension in metric `Component.platform_specific` and requires a description to explain a non-default Data View override. Derived fields are not assessed yet. Data View attribution is graded; it is not a missing pack-2.0 capability. |
 | AA-001 | Limited, AA-only evidence | Compares normalized eVar allocation and expiration against declared expectations, including days when required. |
 | AA-004 | Limited, AA-only evidence | Compares merchandising syntax, allocation, and applicable binding IDs; does not verify runtime product binding. |
 
