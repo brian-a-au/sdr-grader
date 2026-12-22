@@ -1055,6 +1055,51 @@ def test_cli_unknown_fail_below_grade_is_runtime_error(tmp_path, capsys):
     assert "'platinum' not found in rubric grade scale" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("trend", [False, True])
+def test_cli_unknown_fail_below_grade_writes_no_report(tmp_path, capsys, trend):
+    directory, _latest, _original = _snapshot_directory(tmp_path)
+    output = tmp_path / "out.html"
+
+    rc = main(
+        [
+            str(directory),
+            *(["--trend"] if trend else []),
+            "--output",
+            str(output),
+            "--fail-below",
+            "platinum",
+        ]
+    )
+
+    assert rc == RUNTIME_ERROR
+    assert "'platinum' not found in rubric grade scale" in capsys.readouterr().err
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("label", ["A-", "A\u2212", " A- "])
+@pytest.mark.parametrize("pack_minus", ["-", "\u2212"])
+def test_cli_fail_below_treats_both_minus_signs_as_one(tmp_path, label, pack_minus):
+    pack = tmp_path / "pack"
+    shutil.copytree(BUNDLED_PACKS_DIR / "strict", pack)
+    meta = pack / "_meta.yaml"
+    text = meta.read_text(encoding="utf-8")
+    meta.write_text(text.replace("\u2212", pack_minus), encoding="utf-8")
+
+    rc = main(
+        [
+            str(FIXTURES / "cja_snapshot_clean.json"),
+            "--rubric",
+            str(pack),
+            "--output",
+            str(tmp_path / "out.html"),
+            "--fail-below",
+            label,
+        ]
+    )
+
+    assert rc == SUCCESS
+
+
 def test_adapter_dispatch_rejects_unrecognized_detected_platform(monkeypatch):
     from sdr_grader.cli.main import _adapt_snapshot
 

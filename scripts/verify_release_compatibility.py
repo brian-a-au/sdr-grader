@@ -214,6 +214,9 @@ def _sync_environment(
             "--locked",
             "--no-dev",
             "--no-editable",
+            # Without this, uv can install a cached build of older code.
+            "--reinstall-package",
+            "sdr-grader",
             "--active",
             "--project",
             str(source_root),

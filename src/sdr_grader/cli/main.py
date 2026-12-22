@@ -98,6 +98,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"rubric error: {exc}", file=sys.stderr)
         return RUBRIC_VALIDATION_FAILURE
 
+    # Check the label before any work, so a wrong one leaves no report behind.
+    min_pct = None
+    if args.fail_below:
+        min_pct = _grade_to_min_pct(args.fail_below, rubric)
+        if min_pct is None:
+            print(
+                f"error: --fail-below value {args.fail_below!r} not found in rubric grade scale.",
+                file=sys.stderr,
+            )
+            return RUNTIME_ERROR
+
     if args.trend:
         ignored = [
             flag
@@ -121,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
             suppression,
             rubric_dir,
             suppression_path,
+            min_pct,
         )
 
     live = bool(args.dataview or args.rsid)
@@ -215,8 +227,8 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
 
-    if args.fail_below:
-        return _check_threshold(report, args.fail_below, rubric)
+    if min_pct is not None:
+        return _check_threshold(report, min_pct)
     return SUCCESS
 
 
@@ -423,7 +435,7 @@ def _maybe_attach_distribution(report, args):
 # ---------------------------------------------------------------------------
 
 
-def _run_trend(args, rubric, suppression, rubric_dir, suppression_path) -> int:
+def _run_trend(args, rubric, suppression, rubric_dir, suppression_path, min_pct) -> int:
     """Drive the trend pipeline. Requires snapshot to be a directory path."""
     from sdr_grader.core.exceptions import InvalidSnapshotError as _ISE
     from sdr_grader.trend import build_trend_report, render_trend
@@ -492,8 +504,8 @@ def _run_trend(args, rubric, suppression, rubric_dir, suppression_path) -> int:
             f"{trend.instance_id}",
             file=sys.stderr,
         )
-    if args.fail_below:
-        return _check_threshold(trend.latest.report, args.fail_below, rubric)
+    if min_pct is not None:
+        return _check_threshold(trend.latest.report, min_pct)
     return SUCCESS
 
 
@@ -627,24 +639,20 @@ def _read_paths_for_args(args, rubric_dir: Path, suppression_path: Path) -> list
     return paths
 
 
-def _check_threshold(report, threshold_grade: str, rubric) -> int:
-    threshold_pct = _grade_to_min_pct(threshold_grade, rubric)
-    if threshold_pct is None:
-        print(
-            f"error: --fail-below value {threshold_grade!r} not found in rubric grade scale.",
-            file=sys.stderr,
-        )
-        return RUNTIME_ERROR
-    if report.overall_pct < threshold_pct:
+def _check_threshold(report, min_pct: float) -> int:
+    if report.overall_pct < min_pct:
         return GRADE_BELOW_THRESHOLD
     return SUCCESS
 
 
 def _grade_to_min_pct(grade_label: str, rubric) -> float | None:
-    """Look up the minimum score required to earn the given letter grade."""
-    normalized = grade_label.strip().replace("-", "−")
+    """Look up the minimum score required to earn the given letter grade.
+
+    ``-`` and ``−`` are the same character here, in the option and in the pack.
+    """
+    wanted = grade_label.strip().replace("-", "−")
     for band in rubric.grade_scale:
-        if band.grade == normalized or band.grade == grade_label:
+        if band.grade.strip().replace("-", "−") == wanted:
             return band.min_score
     return None
 

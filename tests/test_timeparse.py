@@ -119,3 +119,17 @@ def test_grader_resolves_offset_timestamp_to_real_date():
 
     resolved = _resolve_generated_at("2026-05-20T14:00:00+00:00")
     assert (resolved.year, resolved.month, resolved.day) == (2026, 5, 20)
+
+
+def test_a_long_run_of_spaces_is_read_in_linear_time():
+    # The old pattern tried every split of the run, so the time grew with its square.
+    started = time.process_time()
+    assert parse_timestamp("1" + " " * 20_000 + "1") is None
+    assert time.process_time() - started < 1
+
+
+@pytest.mark.parametrize("gap", [" ", "   ", "\t"])
+def test_an_abbreviation_can_follow_any_run_of_whitespace(gap):
+    assert parse_timestamp(f"2026-05-20 10:56:29{gap}PDT") == datetime(
+        2026, 5, 20, 17, 56, 29, tzinfo=UTC
+    )
