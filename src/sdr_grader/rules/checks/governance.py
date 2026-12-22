@@ -15,6 +15,7 @@ from sdr_grader.core.exceptions import RubricValidationError
 from sdr_grader.core.timeparse import parse_timestamp
 from sdr_grader.render import Finding, FindingBlock
 from sdr_grader.rules.checks._helpers import (
+    PLATFORM_NOUN,
     all_components,
     make_finding,
     percent_of,
@@ -57,7 +58,7 @@ def check_snapshot_history_absent(
     return [
         make_finding(
             ctx,
-            title="No snapshot history detected for this data view",
+            title=f"No snapshot history detected for this {PLATFORM_NOUN[impl.platform]}",
             paragraph=paragraph,
         )
     ]
@@ -196,7 +197,7 @@ def check_missing_tags(
     paragraph = (
         f"{missing} of {total} components ({percent_of(missing, total)}) have no "
         "tags. Tags are the cheapest way to keep schema browsing tractable "
-        "as the data view grows; without them, finding components by "
+        f"as the {PLATFORM_NOUN[impl.platform]} grows; without them, finding components by "
         "purpose requires reading every name."
     )
     return [

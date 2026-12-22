@@ -8,8 +8,13 @@ rules:
     platforms: [cja, aa]
     check: snapshot_history_absent
     params: {}
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Without snapshot history, configuration changes cannot be diffed,
+      drift cannot be detected, and audit trails are unavailable for
+      compliance review.
+    remediation: |
+      Establish a snapshot directory in version control and schedule
+      regular runs of cja_auto_sdr / aa_auto_sdr to populate it.
 
   - id: GOV-003
     name: No SDR documentation detected
@@ -18,8 +23,14 @@ rules:
     check: sdr_doc_absent
     params:
       sdr_doc_present: true      # default to assuming SDR exists in pragmatic
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Without an SDR, definitions live only in the platform UI, which makes
+      peer review and onboarding harder and obscures the &ldquo;why&rdquo;
+      behind component choices.
+    remediation: |
+      Generate the SDR via cja_auto_sdr / aa_auto_sdr and commit it
+      alongside this snapshot. Suppress this rule via .sdr-grader.yaml if
+      the SDR lives somewhere the grader cannot see.
 
   # GOV-004 unwired: see strict pack note.
 
@@ -31,5 +42,10 @@ rules:
     params:
       # Maintainer-selected near the historical compatibility-cohort p90.
       threshold: 0.30
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Tags are the cheapest way to keep schema browsing tractable as the
+      data view grows; without them, finding components by purpose
+      requires reading every name.
+    remediation: |
+      Adopt a small, documented tag taxonomy and apply it via the
+      platform API.
