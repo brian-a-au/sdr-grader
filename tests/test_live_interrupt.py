@@ -8,8 +8,12 @@ import signal
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+
+from sdr_grader.core.interrupts import hold_interrupts, interrupt_on_termination
+from sdr_grader.input import shell_out
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX signals")
 
@@ -80,3 +84,50 @@ def test_signal_during_a_live_run_stops_the_exporter(tool, option, number, tmp_p
     assert "Traceback" not in err
     assert list(temporary.iterdir()) == []
     assert not output.exists()
+
+
+@pytest.mark.parametrize("number", [signal.SIGTERM, signal.SIGHUP, signal.SIGINT])
+def test_signal_while_the_exporter_starts_still_stops_it(number, monkeypatch):
+    """The signal lands before Popen returns, when no caller knows the child yet."""
+    real_popen = subprocess.Popen
+    started = []
+
+    def popen(*args, **kwargs):
+        started.append(real_popen(*args, **kwargs))
+        os.kill(os.getpid(), number)
+        time.sleep(0)
+        return started[0]
+
+    before = signal.getsignal(number)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    monkeypatch.setattr(shell_out.shutil, "which", lambda _tool: sys.executable)
+    try:
+        with pytest.raises(KeyboardInterrupt), interrupt_on_termination():
+            shell_out._shell_out(  # noqa: SLF001 - exercise the process boundary
+                "fake", ["-c", "import time; time.sleep(60)"], flag="--fake"
+            )
+        assert started[0].wait(timeout=5) != 0
+    finally:
+        for process in started:
+            process.kill()
+            process.wait()
+    assert signal.getsignal(number) is before
+
+
+def test_signal_routing_does_nothing_outside_the_main_thread():
+    def run():
+        with interrupt_on_termination(), hold_interrupts():
+            return signal.getsignal(signal.SIGTERM)
+
+    before = signal.getsignal(signal.SIGTERM)
+    with ThreadPoolExecutor(1) as pool:
+        assert pool.submit(run).result() is before
+
+
+def test_an_ignored_signal_stays_ignored():
+    previous = signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    try:
+        with interrupt_on_termination(), hold_interrupts():
+            assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGHUP, previous)
