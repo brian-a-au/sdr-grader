@@ -546,6 +546,17 @@ def test_derived_field_broken_refs_filters_platform_builtins():
     assert findings == []
 
 
+def test_derived_field_broken_refs_accepts_built_ins_in_both_dimension_namespaces():
+    derived = [_derived("variables/df_a", refs=["variables/daterangeday", "variables/adobe_x"])]
+    assert check_derived_field_broken_refs(_impl(derived=derived), _ctx("SCH-009")) == []
+
+
+def test_derived_field_broken_refs_keeps_customer_names_that_look_like_built_ins():
+    # Customer dimensions live under variables/, so only clear Adobe names count there.
+    derived = [_derived("variables/df_a", refs=["variables/mobile_app_name"])]
+    assert len(check_derived_field_broken_refs(_impl(derived=derived), _ctx("SCH-009"))) == 1
+
+
 def test_derived_field_broken_refs_normalizes_namespace_prefix():
     """`dimensions/X` references must resolve against `variables/X` definitions —
     CJA SDR stores dimensions under `variables/` but refs use `dimensions/`."""
@@ -600,6 +611,48 @@ def test_derived_field_refs_ignore_non_list_platform_values():
         )
         == []
     )
+
+
+def test_persistence_lookback_is_read_when_an_expiration_is_also_set():
+    setting = (
+        '{"enabled":true,"allocationModel":{"expiration":{"granularity":"day","numPeriods":30}},'
+        '"lookback":{"granularity":"day","numPeriods":120}}'
+    )
+    findings = check_persistence_lookback_cap(
+        _impl(dimensions=[_dim_with_persistence(1, setting)]), _ctx("SCH-007")
+    )
+    assert len(findings) == 1
+    assert "lookback=120 days" in str(findings[0].body)
+
+
+@pytest.mark.parametrize("name", ["bounce_rate", "Bounce Rate", "pct_new", "share-of-voice"])
+def test_type_mismatch_reads_words_between_underscores(name):
+    metric = _component(1, cid="metrics/m1", name=name, comp_type="metric", data_type="int")
+    assert len(check_type_name_mismatch(_impl(metrics=[metric]), _ctx("SCH-004"))) == 1
+
+
+@pytest.mark.parametrize("name", ["Generated Leads", "corporate_id", "Shared Items", "rate2"])
+def test_type_mismatch_ignores_parts_of_words(name):
+    metric = _component(1, cid="metrics/m1", name=name, comp_type="metric", data_type="int")
+    assert check_type_name_mismatch(_impl(metrics=[metric]), _ctx("SCH-004")) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "fires"),
+    [
+        ("region_old", True),
+        ("deprecated_region", True),
+        ("do_not_use_region", True),
+        ("Region (old)", True),
+        ("gold_tier", False),
+        ("threshold", False),
+        ("Holdovers", False),
+    ],
+)
+def test_deprecated_names_are_read_between_underscores(name, fires):
+    dimension = _component(1, cid="variables/d1", name=name)
+    impl = _impl(dimensions=[dimension], segments=[_segment("s1", ["variables/d1"])])
+    assert bool(check_deprecated_components(impl, _ctx("SCH-005"))) is fires
 
 
 def test_lookback_days_tolerates_nan_and_infinity():

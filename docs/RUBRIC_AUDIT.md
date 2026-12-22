@@ -53,7 +53,7 @@ Dispositions mean:
 | NAME-001 | Solid | Measures the dominant prefix ratio across normalized dimensions; bundled packs do not restrict it to a `custom` tag. |
 | NAME-002 | Solid | Validates IDs across metrics, dimensions, derived fields, calculated metrics, and segments using the pack regex. |
 | NAME-003 | Solid | Measures dominant casing across normalized dimension names; bundled packs do not restrict it to a `custom` tag. |
-| NAME-004 | Solid | Detects mixed synonym vocabularies, including the shipped Adobe-domain groups for revenue/sales, cart/basket, order/transaction, and purchase/checkout. |
+| NAME-004 | Solid | Detects mixed synonym vocabularies in component names, including the shipped Adobe-domain groups for revenue/sales, cart/basket, order/transaction, and purchase/checkout. It does not read component IDs, and on AA it leaves out the names of Adobe built-in components, which a customer cannot rename. |
 
 ## Segment complexity (5 bundled rules)
 

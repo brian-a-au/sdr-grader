@@ -190,3 +190,16 @@ def test_assessment_denominators_and_full_mixed_penalties(
     assert failure_weight == (original_weight if expected_failures else 0)
     for category in result.categories:
         assert category.pct == (0 if expected_failures and category.rules_total else 100)
+
+
+@pytest.mark.parametrize("platform", ["cja", "aa"])
+def test_cja_built_ins_resolve_without_an_inventory_row(platform):
+    refs = ["dimensions/daterangeday", "variables/timeparthourofday", "metrics/adobe_sessionstarts"]
+    value = replace(impl(segments=[segment("s", references=refs)]), platform=platform)
+    findings = check_broken_references(value, ctx("SCH-002"))
+    assert bool(findings) is (platform == "aa")
+
+
+def test_a_missing_customer_dimension_stays_unresolved():
+    value = impl(segments=[segment("s", references=["variables/mobile_app_name"])])
+    assert len(check_broken_references(value, ctx("SCH-002"))) == 1

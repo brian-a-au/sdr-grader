@@ -173,7 +173,12 @@ def shell_cja(
     _require_positional_id(dataview_id, flag="--dataview")
     extra = [*(extra_args or []), *_profile_args(profile)]
     try:
-        with tempfile.TemporaryDirectory(prefix="sdr-grader-cja-") as output_dir:
+        # Hold a signal until the folder has an owner that removes it.
+        with (
+            hold_interrupts() as held,
+            tempfile.TemporaryDirectory(prefix="sdr-grader-cja-") as output_dir,
+        ):
+            held.release()
             return _shell_out(
                 "cja_auto_sdr",
                 [

@@ -6,6 +6,7 @@ canonical references, which remain available to every other check.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -15,6 +16,11 @@ from sdr_grader.core.models import Implementation
 
 POLICY_PARAM = "exclude_unresolved_calculated_metric_segments"
 REFERENCE_CHECKS = frozenset({"broken_references", "calc_formula_broken_refs"})
+# CJA components that every data view has and no export lists. Customer
+# dimensions also live under variables/, so only clear Adobe names are here.
+_CJA_BUILT_IN = re.compile(
+    r"(?:metrics/adobe_|(?:dimensions|variables)/(?:adobe_|daterange|timepart))", re.IGNORECASE
+)
 
 
 class ReferenceCandidate(NamedTuple):
@@ -33,6 +39,11 @@ class ReferenceAssessment:
     def not_assessed(self) -> bool:
         """Only an excluded-only population changes existing applicability."""
         return bool(self.excluded) and not (self.resolved or self.unresolved_scoring)
+
+
+def is_platform_built_in(platform: str, ref: str) -> bool:
+    """Return whether ``ref`` names an Adobe component that an export leaves out."""
+    return platform == "cja" and _CJA_BUILT_IN.match(ref) is not None
 
 
 def assess_references(
@@ -67,11 +78,12 @@ def assess_references(
         for segment in impl.segments:
             for ref in segment.references:
                 candidate = ReferenceCandidate("segment", segment.id, ref)
-                (resolved if ref in known else scoring).append(candidate)
+                found = ref in known or is_platform_built_in(impl.platform, ref)
+                (resolved if found else scoring).append(candidate)
     for cm in impl.calculated_metrics:
         for ref in cm.references:
             candidate = ReferenceCandidate("calc_metric", cm.id, ref)
-            if ref in known:
+            if ref in known or is_platform_built_in(impl.platform, ref):
                 resolved.append(candidate)
                 continue
             classification = cm.reference_classifications.get(ref)

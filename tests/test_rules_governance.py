@@ -326,3 +326,16 @@ def test_doc_drift_tolerates_non_mapping_supplementary_path():
         )
         == []
     )
+
+
+def test_governance_text_names_the_platform_of_the_snapshot():
+    for platform, noun, other in (
+        ("cja", "data view", "report suite"),
+        ("aa", "report suite", "data view"),
+    ):
+        value = impl(metrics=[component(1)])
+        value.platform = platform
+        history = check_snapshot_history_absent(value, ctx("GOV-001"))[0]
+        tags = check_missing_tags(value, ctx("GOV-005", threshold=0.0))[0]
+        for text in (history.title, str(tags.body)):
+            assert noun in text and other not in text
