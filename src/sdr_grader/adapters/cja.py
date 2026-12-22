@@ -52,9 +52,9 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
         )
 
     instance_name = (
-        metadata.get("Data View Name")
-        or metadata.get("data_view_name")
-        or metadata.get("dataViewName")
+        _present(metadata.get("Data View Name"))
+        or _present(metadata.get("data_view_name"))
+        or _present(metadata.get("dataViewName"))
         or instance_id
     )
     snapshot_taken_at = select_snapshot_timestamp(
@@ -276,7 +276,9 @@ def _derived_field_from_record(record: dict[str, Any], *, index: int | None = No
         name=str(name),
         description=description,
         component_type="derived_field",
-        data_type=_optional_str(record.get("output_type") or record.get("inferred_output_type")),
+        data_type=_optional_str(
+            _present(record.get("output_type")) or _present(record.get("inferred_output_type"))
+        ),
         polarity=None,
         created_at=_optional_timestamp(record.get("created") or record.get("created_at")),
         modified_at=_optional_timestamp(record.get("modified") or record.get("modified_at")),

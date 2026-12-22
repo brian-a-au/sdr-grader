@@ -3,6 +3,19 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+### Input
+
+- Directory mode, `--at` and `--trend` now read filename times without
+  separators, such as `T091400`. Before, one such file stopped the run with a
+  "malformed filename timestamp" error.
+- An empty owner cell in an Adobe Analytics snapshot no longer counts as an owner
+  named "nan". GOV-004 can now report components that it missed before, so a
+  grade can change for a snapshot with empty owner cells.
+- Empty data type cells of CJA derived fields and an empty data view name no
+  longer show as "nan".
+
 ## 1.10.0 — 2026-12-20
 
 Published December 20, 2026 as a scoped public preview. Announcement remains

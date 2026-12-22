@@ -29,7 +29,9 @@ STDIN_TOKEN = "-"
 # Range checks here prevent fromisoformat from normalizing invalid offset minutes.
 _TIMESTAMP_RE = re.compile(
     r"(?P<date>\d{4}[-_]\d{2}[-_]\d{2})"
-    r"(?:[T_-](?P<clock>\d{2}[-_:]\d{2}(?:[-_:]\d{2})?)"
+    r"(?:[T_-](?:(?P<clock>\d{2}[-_:]\d{2}(?:[-_:]\d{2})?)"
+    # A time without separators, such as T091400.
+    r"|(?P<compact>(?:[01]\d|2[0-3])[0-5]\d(?:[0-5]\d)?)(?!\d))"
     r"(?P<fraction>\.\d+)?"
     r"(?P<zone>Z|[+-](?:[01]\d|2[0-3])(?:[-_:]?[0-5]\d)?)?)?"
 )
@@ -161,7 +163,8 @@ def _extract_timestamp(path: Path) -> datetime | None:
     """Read a complete filename instant; reject malformed timestamp evidence.
 
     Date-only and naive timestamps mean UTC. Colon, hyphen, and underscore
-    clock separators are supported, as are fractional seconds and UTC offsets.
+    clock separators are supported, and so is a clock without separators, as are
+    fractional seconds and UTC offsets.
     No token returns None (directory mtime fallback; trend skips that file).
     """
     match = _TIMESTAMP_RE.search(path.stem)
@@ -169,8 +172,12 @@ def _extract_timestamp(path: Path) -> datetime | None:
         return None
     parts = match.groupdict()
     token = parts["date"].replace("_", "-")
-    if parts["clock"] is not None:
-        clock = parts["clock"].replace("-", ":").replace("_", ":")
+    compact = parts["compact"]
+    clock = parts["clock"]
+    if compact is not None:
+        clock = ":".join(compact[i : i + 2] for i in range(0, len(compact), 2))
+    if clock is not None:
+        clock = clock.replace("-", ":").replace("_", ":")
         zone = parts["zone"] or ""
         # Preserve the offset sign while normalizing filename-safe separators.
         zone = zone[:1] + zone[1:].replace("-", ":").replace("_", ":")

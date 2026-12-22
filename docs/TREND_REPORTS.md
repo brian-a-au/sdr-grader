@@ -38,11 +38,13 @@ the filename, e.g.:
 - `snapshot_2026-04-25.json`
 - `snapshot_2026-04-25T09-14-00Z.json`
 - `snapshot_2026-04-25T09-14-00.125+09-00.json`
+- `snapshot_2026-04-25T091400Z.json`
 - `prod_us_2026-04-25.json`
 
 Anything the loader can extract as an unambiguous timestamp works; the
 prefix and extension don't matter. Date-only and naive timestamps mean UTC;
-colon, hyphen, and underscore clock separators remain supported. Fractions
+colon, hyphen, and underscore clock separators remain supported, and a clock
+may have no separators, such as `T091400` or `T0914`. Fractions
 and positive/negative UTC offsets are preserved, including filename-safe
 offset separators. Equivalent instants retain stable path ordering.
 

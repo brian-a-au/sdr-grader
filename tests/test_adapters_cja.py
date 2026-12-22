@@ -966,13 +966,28 @@ def test_non_finite_names_and_types_count_as_missing(missing):
         {"id": "metrics/m1", "name": missing, "title": "Title", "type": missing}, "metric"
     )
     derived = cja._derived_field_from_record(
-        {"component_id": "variables/df1", "component_name": missing}
+        {
+            "component_id": "variables/df1",
+            "component_name": missing,
+            "output_type": missing,
+            "inferred_output_type": "string",
+        }
     )
+    untyped = cja._derived_field_from_record({"component_id": "df2", "output_type": missing})
     calc = cja._calc_metric_from_record({"metric_id": "cm1", "metric_name": missing})
     segment = cja._segment_from_record({"segment_id": "s1", "segment_name": missing})
 
     assert (component.name, component.data_type) == ("Title", None)
-    assert derived.name == "variables/df1"
+    assert (derived.name, derived.data_type) == ("variables/df1", "string")
+    assert untyped.data_type is None
+    impl = cja.adapt(
+        {
+            "metadata": {"Data View ID": "dv1", "Data View Name": missing},
+            "metrics": [],
+            "dimensions": [],
+        }
+    )
+    assert impl.instance_name == "dv1"
     assert calc.name == "cm1"
     assert segment.name == "s1"
 
