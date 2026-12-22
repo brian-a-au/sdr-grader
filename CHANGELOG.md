@@ -44,8 +44,9 @@ GOV-005. No threshold, severity, weight, rule set or pack version changes.
 
 ### Input and output
 
-- Two output paths that differ only in letter case or Unicode form are now an
-  error, because on many disks one report would replace the other.
+- On a disk that ignores case, such as the macOS default, two output paths that
+  differ only in letter case or Unicode form are now an error. One report
+  replaced the other.
 - An unknown `--fail-below` label is reported before the run starts.
 - A distribution data file may start with a byte order mark.
 - A timestamp with a very long run of spaces no longer slows the run down.
