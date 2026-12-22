@@ -22,6 +22,10 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   grade can change for a snapshot with empty owner cells.
 - Empty data type cells of CJA derived fields and an empty data view name no
   longer show as "nan".
+- `cja_auto_sdr` 3.15.1 and `aa_auto_sdr` 1.27.1 are now the newest tested
+  versions. An `--rsid` run with 1.27.1 no longer prints a "newer than tested"
+  warning. Snapshots from these versions grade the same as from the versions
+  before them.
 
 ## 1.10.0 — 2026-12-20
 
