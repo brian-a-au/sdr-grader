@@ -30,6 +30,7 @@ def _component(
     name: str | None = None,
     cid: str | None = None,
     tags: list[str] | None = None,
+    platform_specific: dict[str, Any] | None = None,
 ) -> Component:
     return Component(
         id=cid or f"variables/evar{idx}",
@@ -42,6 +43,7 @@ def _component(
         modified_at=None,
         owner=None,
         tags=tags or [],
+        platform_specific=platform_specific or {},
     )
 
 
@@ -246,6 +248,36 @@ def test_semantic_consistency_fires_when_synonyms_overlap():
     assert finding.id == "NAME-004"
     assert "user, visitor" in str(finding.body[1].items)
     assert "page, screen" in str(finding.body[1].items)
+
+
+def test_semantic_consistency_reads_names_and_not_ids():
+    # CJA keeps the ID "metrics/visits" for the metric it names "Sessions".
+    metrics = [_component(1, name="Sessions", cid="metrics/visits")]
+    assert check_semantic_consistency(_impl(metrics=metrics), _ctx("NAME-004")) == []
+
+
+def test_semantic_consistency_ignores_names_of_aa_built_in_components():
+    # Adobe names these, so the customer cannot rename them.
+    built_in = [
+        _component(1, name="Page", cid="variables/page", platform_specific={"aa_builtin": True}),
+        _component(
+            2, name="Screen Size", cid="variables/screen", platform_specific={"aa_builtin": True}
+        ),
+    ]
+    custom = _component(
+        3, name="Screen Type", cid="variables/evar1", platform_specific={"aa_builtin": False}
+    )
+    assert check_semantic_consistency(_impl(dimensions=built_in), _ctx("NAME-004")) == []
+    assert check_semantic_consistency(_impl(dimensions=[*built_in, custom]), _ctx("NAME-004")) == []
+
+
+def test_semantic_consistency_still_reports_names_the_customer_chose():
+    dims = [
+        _component(1, name="Page Type", cid="variables/evar1"),
+        _component(2, name="Screen Type", cid="variables/evar2"),
+    ]
+    findings = check_semantic_consistency(_impl(dimensions=dims), _ctx("NAME-004"))
+    assert findings[0].body[1].items == ["[page, screen] -> page: 1, screen: 1"]
 
 
 def test_semantic_consistency_accepts_custom_synonym_groups():
