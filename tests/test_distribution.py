@@ -73,6 +73,13 @@ def test_load_distribution_rejects_missing_file(tmp_path):
         load_distribution_data(tmp_path / "nope.json")
 
 
+def test_load_distribution_accepts_a_byte_order_mark(tmp_path):
+    path = tmp_path / "distribution.json"
+    path.write_bytes(b"\xef\xbb\xbf" + BUNDLED_PATH.read_bytes())
+
+    assert load_distribution_data(path) == load_distribution_data(BUNDLED_PATH)
+
+
 def test_load_distribution_rejects_invalid_json(tmp_path):
     bad = tmp_path / "bad.json"
     bad.write_text("not json")
