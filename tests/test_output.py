@@ -94,6 +94,52 @@ def test_validate_output_paths_rejects_duplicate_destinations(tmp_path):
         )
 
 
+def _names_ignore_case(directory: Path) -> bool:
+    probe = directory / "CaseProbe"
+    probe.touch()
+    try:
+        return (directory / "caseprobe").exists()
+    finally:
+        probe.unlink()
+
+
+def test_validate_output_paths_rejects_two_new_names_that_differ_only_in_case(tmp_path):
+    # Many disks, such as the macOS default, keep one file for both names.
+    with pytest.raises(OutputPathError, match="same file"):
+        validate_output_paths([tmp_path / "Out" / "Report.x", tmp_path / "out" / "report.x"])
+
+
+def test_validate_output_paths_rejects_two_new_names_that_differ_only_in_unicode_form(tmp_path):
+    with pytest.raises(OutputPathError, match="same file"):
+        validate_output_paths([tmp_path / "caf\u00e9.x", tmp_path / "cafe\u0301.x"])
+
+
+def test_validate_output_paths_compares_an_input_by_file_and_not_by_spelling(tmp_path):
+    snapshot = tmp_path / "Snap.json"
+    snapshot.write_text("{}", encoding="utf-8")
+    other_case = tmp_path / "snap.json"
+
+    if _names_ignore_case(tmp_path):
+        with pytest.raises(OutputPathError, match="collides with an input"):
+            validate_output_paths([other_case], read_paths=[snapshot])
+    else:
+        # Here the two names are two files, so the output is safe.
+        assert validate_output_paths([other_case], read_paths=[snapshot]) == (other_case,)
+
+
+def test_validate_output_paths_accepts_a_hard_link_to_an_input(tmp_path):
+    # Publication replaces the name, so the input keeps its content.
+    snapshot = tmp_path / "snapshot.json"
+    snapshot.write_text("{}", encoding="utf-8")
+    link = tmp_path / "report.html"
+    os.link(snapshot, link)
+
+    publish_text_artifacts({link: "report"}, read_paths=[snapshot])
+
+    assert snapshot.read_text(encoding="utf-8") == "{}"
+    assert link.read_text(encoding="utf-8") == "report"
+
+
 def test_validate_output_paths_rejects_symlink_and_nonregular_targets(tmp_path):
     target = tmp_path / "target.html"
     target.write_text("old", encoding="utf-8")

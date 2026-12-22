@@ -77,7 +77,7 @@ def validate_output_paths(
 ) -> tuple[Path, ...]:
     """Validate output targets and reject resolved-identity collisions."""
     planned = tuple(Path(path) for path in destinations)
-    identities: dict[Path, Path] = {}
+    identities: list[Path] = []
     for path in planned:
         try:
             if path.is_symlink():
@@ -85,21 +85,48 @@ def validate_output_paths(
             if path.exists() and not path.is_file():
                 raise OutputPathError("output target must be a regular file")
             identity = path.resolve(strict=False)
+            repeated = any(_same_location(identity, other) for other in identities)
         except (OSError, RuntimeError) as exc:
             raise OutputPathError("could not inspect an output target") from exc
-        previous = identities.get(identity)
-        if previous is not None:
+        if repeated:
             raise OutputPathError("output destinations resolve to the same file")
-        identities[identity] = path
+        identities.append(identity)
 
     for read_path in (Path(path) for path in read_paths):
         try:
             read_identity = read_path.resolve(strict=False)
+            collides = any(_same_location(read_identity, other) for other in identities)
         except (OSError, RuntimeError) as exc:
             raise OutputPathError("could not inspect an input path") from exc
-        if read_identity in identities:
+        if collides:
             raise OutputPathError("output destination collides with an input path")
     return planned
+
+
+def _same_location(left: Path, right: Path) -> bool:
+    """Return whether two resolved paths name one directory entry.
+
+    Many disks, such as the macOS default, ignore case and Unicode form in
+    names, so two spellings can be one file. When both names exist, the disk
+    answers. When only one exists, they are two files. When neither exists yet,
+    the two spellings count as one file, because the disk cannot say. Two hard
+    links with different names are two entries: publication replaces one name
+    and leaves the other as it was.
+    """
+    if left == right:
+        return True
+    if _folded(left.name) != _folded(right.name) or left == left.parent or right == right.parent:
+        return False
+    left_exists = left.exists()
+    if left_exists != right.exists():
+        return False
+    if left_exists:
+        return left.samefile(right)
+    return _same_location(left.parent, right.parent)
+
+
+def _folded(name: str) -> str:
+    return unicodedata.normalize("NFC", name).casefold()
 
 
 def publish_text_artifacts(
