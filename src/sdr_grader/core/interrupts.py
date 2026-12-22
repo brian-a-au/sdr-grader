@@ -5,21 +5,38 @@ from __future__ import annotations
 import contextlib
 import signal
 import threading
+import time
 
-
-def interrupt(signum, frame):
-    raise KeyboardInterrupt
+# After an interruption, the child is killed and its folder is removed. That
+# takes far less than this. People press Ctrl-C twice, and a terminal or a CI
+# job can send more than one signal, so repeats in this time are ignored.
+CLEANUP_SECONDS = 5.0
 
 
 @contextlib.contextmanager
 def interrupt_on_termination():
-    """Route SIGTERM/SIGHUP to KeyboardInterrupt so child and file cleanup always runs."""
+    """Route SIGINT/SIGTERM/SIGHUP to KeyboardInterrupt so child and file cleanup always runs.
+
+    A repeated signal does not interrupt the cleanup. It counts again after
+    ``CLEANUP_SECONDS``, so a run can still be stopped if Python lost the first
+    interruption, e.g., in a destructor.
+    """
     if threading.current_thread() is not threading.main_thread():
         yield
         return
+    interrupted_at = None
+
+    def interrupt(signum, frame):
+        nonlocal interrupted_at
+        now = time.monotonic()
+        if interrupted_at is not None and now - interrupted_at < CLEANUP_SECONDS:
+            return
+        interrupted_at = now
+        raise KeyboardInterrupt
+
     previous = {}
     try:
-        for name in ("SIGTERM", "SIGHUP"):
+        for name in ("SIGINT", "SIGTERM", "SIGHUP"):
             number = getattr(signal, name, None)
             if number is None:
                 continue

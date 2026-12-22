@@ -12,9 +12,7 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime, timedelta, timezone
 
-_ABBREVIATION_SUFFIX = re.compile(
-    r"^(?P<local>.+?)\s+(?P<abbreviation>[A-Za-z]{2,5})$"
-)
+_ABBREVIATION = re.compile(r"[A-Za-z]{2,5}")
 _ABBREVIATION_OFFSETS = {
     "GMT": 0,
     "PDT": -7,
@@ -70,14 +68,15 @@ def _parse_timestamp(value: str | None, offsets: dict[str, int]) -> datetime | N
     candidate = value.strip()
     if not candidate:
         return None
-    abbreviation_match = _ABBREVIATION_SUFFIX.fullmatch(candidate)
-    if abbreviation_match is not None:
-        abbreviation = abbreviation_match.group("abbreviation").upper()
-        offset_hours = offsets.get(abbreviation)
+    # Split at the last whitespace. A pattern for the whole text took quadratic
+    # time on a long run of spaces.
+    local_text, *suffix = candidate.rsplit(maxsplit=1)
+    if suffix and _ABBREVIATION.fullmatch(suffix[0]):
+        offset_hours = offsets.get(suffix[0].upper())
         if offset_hours is None:
             return None
         try:
-            local = datetime.fromisoformat(abbreviation_match.group("local"))
+            local = datetime.fromisoformat(local_text)
             if local.tzinfo is not None:
                 return None
             return local.replace(

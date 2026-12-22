@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -205,6 +206,25 @@ def test_verifier_rejects_other_payload_drift(tmp_path, monkeypatch):
         monkeypatch.setattr(module, "_run_grades", lambda **kwargs: next(results))
         with pytest.raises(module.CompatibilityError, match="beyond exact reference-policy deltas"):
             module.verify_compatibility(tmp_path)
+
+
+def test_sync_always_builds_the_checkout_it_is_given(tmp_path, monkeypatch):
+    # uv reuses a cached build of a local project while pyproject.toml is
+    # unchanged. The check would then grade older code and pass.
+    module = _load_module()
+    commands = []
+
+    def run(argv, **_kwargs):
+        commands.append(argv)
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    monkeypatch.setattr(module, "_run", run)
+    module._sync_environment(
+        "uv", source_root=tmp_path, environment_root=tmp_path / "env", base_environment={}
+    )
+    sync = commands[-1]
+    assert sync[1] == "sync"
+    assert sync[sync.index("--reinstall-package") + 1] == "sdr-grader"
 
 
 def test_readme_command_contract_replaces_only_argv_zero(tmp_path):

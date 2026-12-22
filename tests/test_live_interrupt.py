@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
+from sdr_grader.core import interrupts
 from sdr_grader.core.interrupts import hold_interrupts, interrupt_on_termination
 from sdr_grader.input import shell_out
 
@@ -131,3 +132,72 @@ def test_an_ignored_signal_stays_ignored():
             assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
     finally:
         signal.signal(signal.SIGHUP, previous)
+
+
+def _sleeping_exporter(folder):
+    exporter = folder / "cja_auto_sdr"
+    exporter.write_text(EXPORTER, encoding="utf-8")
+    exporter.chmod(0o755)
+    return str(exporter)
+
+
+@pytest.mark.parametrize("second", [signal.SIGTERM, signal.SIGHUP, signal.SIGINT])
+def test_a_second_signal_during_cleanup_does_not_stop_the_cleanup(second, tmp_path, monkeypatch):
+    real_popen = subprocess.Popen
+    real_terminate = shell_out._terminate_process_tree  # noqa: SLF001
+    started = []
+
+    def popen(*args, **kwargs):
+        started.append(real_popen(*args, **kwargs))
+        os.kill(os.getpid(), signal.SIGTERM)
+        return started[0]
+
+    def terminate(process):
+        os.kill(os.getpid(), second)
+        time.sleep(0)
+        real_terminate(process)
+
+    exporter = _sleeping_exporter(tmp_path)
+    temporary = tmp_path / "tmp"
+    temporary.mkdir()
+    monkeypatch.setattr(shell_out.tempfile, "tempdir", str(temporary))
+    monkeypatch.setattr(shell_out.shutil, "which", lambda _tool: exporter)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    monkeypatch.setattr(shell_out, "_terminate_process_tree", terminate)
+    try:
+        with pytest.raises(KeyboardInterrupt), interrupt_on_termination():
+            shell_out.shell_cja("example_id")
+        assert started[0].poll() is not None
+        assert list(temporary.iterdir()) == []
+    finally:
+        for process in started:
+            process.kill()
+            process.wait()
+
+
+def test_a_signal_while_the_temporary_folder_is_created_leaves_no_folder(tmp_path, monkeypatch):
+    real_mkdtemp = shell_out.tempfile.mkdtemp
+
+    def mkdtemp(*args, **kwargs):
+        folder = real_mkdtemp(*args, **kwargs)
+        os.kill(os.getpid(), signal.SIGTERM)
+        time.sleep(0)
+        return folder
+
+    temporary = tmp_path / "tmp"
+    temporary.mkdir()
+    monkeypatch.setattr(shell_out.tempfile, "tempdir", str(temporary))
+    monkeypatch.setattr(shell_out.tempfile, "mkdtemp", mkdtemp)
+    with pytest.raises(KeyboardInterrupt), interrupt_on_termination():
+        shell_out.shell_cja("example_id")
+    assert list(temporary.iterdir()) == []
+
+
+def test_a_signal_after_the_cleanup_time_interrupts_again(monkeypatch):
+    # An interruption can get lost, e.g., in a destructor. The next one must work.
+    monkeypatch.setattr(interrupts, "CLEANUP_SECONDS", 0)
+    with interrupt_on_termination():
+        for _ in range(2):
+            with pytest.raises(KeyboardInterrupt):
+                os.kill(os.getpid(), signal.SIGTERM)
+                time.sleep(1)
