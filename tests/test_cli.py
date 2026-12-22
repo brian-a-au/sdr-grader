@@ -949,12 +949,14 @@ def test_cli_warns_once_for_newer_generator_without_snapshot_data(
 @pytest.mark.parametrize(
     ("platform", "version"),
     [
+        ("cja", "3.15.1"),
         ("cja", "3.15.0"),
         ("cja", "3.13.6"),
         ("cja", "3.13.2"),
         ("cja", "3.11.7"),
         ("cja", "3.5.17"),
         ("cja", "unparseable"),
+        ("aa", "1.27.1"),
         ("aa", "1.27.0"),
         ("aa", "1.24.5"),
         ("aa", "1.24.1"),
