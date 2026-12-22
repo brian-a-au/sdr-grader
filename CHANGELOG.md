@@ -3,7 +3,16 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.10.1 — 2026-12-21
+
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.10.1-readiness.md).
+
+1.10.1 fixes live mode and input reading. One grading fix can change the grade
+and the `--fail-below` result of an Adobe Analytics snapshot with empty owner
+cells: GOV-004 now counts those components as having no owner, as its
+description says. No threshold, severity, weight, rule set or pack version
+changes.
 
 ### Live mode
 
@@ -18,8 +27,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   separators, such as `T091400`. Before, one such file stopped the run with a
   "malformed filename timestamp" error.
 - An empty owner cell in an Adobe Analytics snapshot no longer counts as an owner
-  named "nan". GOV-004 can now report components that it missed before, so a
-  grade can change for a snapshot with empty owner cells.
+  named "nan". GOV-004 can now report components that it missed before, so the
+  grade and the `--fail-below` result can change for such a snapshot.
 - Empty data type cells of CJA derived fields and an empty data view name no
   longer show as "nan".
 - `cja_auto_sdr` 3.15.1 and `aa_auto_sdr` 1.27.1 are now the newest tested
