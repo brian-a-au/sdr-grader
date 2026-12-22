@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import random
-from collections import defaultdict
 
 import pytest
 from hypothesis import given, settings
@@ -155,6 +154,32 @@ def test_near_duplicates_quiet_when_reference_sets_do_not_overlap_enough():
     assert findings == []
 
 
+def test_near_duplicates_lists_each_metric_once_per_group():
+    shared = [f"metrics/s{i}" for i in range(12)]
+    similar = [calc(f"c{i}", references=[*shared, f"metrics/own{i}"]) for i in range(40)]
+    other = [calc(f"x{i}", references=["metrics/a", "metrics/b"]) for i in range(2)]
+    findings = check_calc_near_duplicates(
+        impl(calc=[*similar, *other]), ctx("CALC-014", min_similarity=0.85)
+    )
+    # Every pair of the 40 is similar. They are one group, and not 780 pairs.
+    assert findings[0].title == "2 near-duplicate calculated metric groups"
+    assert findings[0].body[1].items == [
+        ", ".join(sorted(cm.id for cm in similar)),
+        "x0, x1",
+    ]
+
+
+def test_near_duplicates_joins_a_chain_of_similar_metrics():
+    # a and b are similar, and so are b and c. a and c alone are not.
+    cms = [
+        calc("a", references=["m1", "m2", "m3"]),
+        calc("b", references=["m2", "m3", "m4"]),
+        calc("c", references=["m3", "m4", "m5"]),
+    ]
+    findings = check_calc_near_duplicates(impl(calc=cms), ctx("CALC-014", min_similarity=0.5))
+    assert findings[0].body[1].items == ["a, b, c"]
+
+
 def test_near_duplicates_deduplicates_repeated_component_ids():
     cms = [
         calc("duplicate", references=["metrics/a", "metrics/b"]),
@@ -170,25 +195,24 @@ def test_near_duplicates_deduplicates_repeated_component_ids():
 
 
 def _near_duplicate_oracle(cms, threshold: float) -> list[str]:
-    clusters: dict[frozenset[str], list[str]] = defaultdict(list)
-    for metric in cms:
-        if metric.references:
-            clusters[frozenset(metric.references)].append(metric.id)
-    suspects = [ids for ids in clusters.values() if len(ids) >= 2]
-    references = list(clusters)
-    for index, left in enumerate(references):
-        for right in references[index + 1 :]:
-            similarity = len(left & right) / len(left | right)
-            if similarity >= threshold:
-                suspects.append([*clusters[left], *clusters[right]])
-
+    """Join similar metrics by comparing every pair, and list groups in input order."""
+    metrics = [(metric.id, frozenset(metric.references)) for metric in cms if metric.references]
+    waiting = list(range(len(metrics)))
     items: list[str] = []
-    seen: set[tuple[str, ...]] = set()
-    for ids in suspects:
-        key = tuple(sorted(set(ids)))
-        if key not in seen:
-            seen.add(key)
-            items.append(", ".join(key))
+    while waiting:
+        group = [waiting.pop(0)]
+        for member in group:
+            left = metrics[member][1]
+            similar = [
+                other
+                for other in waiting
+                if left == metrics[other][1]
+                or len(left & metrics[other][1]) / len(left | metrics[other][1]) >= threshold
+            ]
+            group.extend(similar)
+            waiting = [other for other in waiting if other not in similar]
+        if len(group) > 1:
+            items.append(", ".join(sorted({metrics[member][0] for member in group})))
     return items
 
 

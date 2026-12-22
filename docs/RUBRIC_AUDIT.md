@@ -72,7 +72,7 @@ Dispositions mean:
 | CALC-001 | Solid | Measures the missing-description ratio across normalized `CalculatedMetric` records. |
 | CALC-002 | Solid | Applies the same policy partition as SCH-002 to calculated-metric references; excluded-only cases are not assessed. |
 | CALC-003 | Solid | Enforces the pack threshold against normalized `CalculatedMetric.complexity_score`. |
-| CALC-014 | Solid | Uses Jaccard similarity over normalized `CalculatedMetric.references` to find near-duplicates. |
+| CALC-014 | Solid | Uses Jaccard similarity over normalized `CalculatedMetric.references` to find near-duplicates. Similar metrics form one group, and each metric is listed once. Each metric is similar to at least one other metric in its group, but not always to all of them. |
 | CALC-015 | Solid | Finds distinct calculated metrics with identical normalized `formula_text`. |
 
 ## Attribution (4 bundled rules)

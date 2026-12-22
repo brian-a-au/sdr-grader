@@ -153,7 +153,10 @@ def check_orphan_calc_metrics(impl: Implementation, ctx: RuleContext) -> list[Fi
 
 @register_check("calc_near_duplicates", params={"min_similarity": RATIO})
 def check_calc_near_duplicates(impl: Implementation, ctx: RuleContext) -> list[Finding]:
-    """Find identical and near-identical reference sets.
+    """Find groups of calculated metrics with identical or near-identical reference sets.
+
+    Similar metrics join one group, so each metric is listed once. A list of
+    pairs grows with the square of the number of similar metrics.
 
     Candidate pairs use prefix and size filtering: for positive thresholds,
     sets that cannot reach the Jaccard threshold are never compared, so the
@@ -165,24 +168,27 @@ def check_calc_near_duplicates(impl: Implementation, ctx: RuleContext) -> list[F
     for cm in metrics:
         clusters[frozenset(cm.references)].append(cm.id)
 
-    suspects = [(refs, ids) for refs, ids in clusters.items() if len(ids) >= 2]
     refs_seen = list(clusters.keys())
-    for left, right in _near_duplicate_candidates(refs_seen, threshold):
-        refs_a = refs_seen[left]
-        refs_b = refs_seen[right]
-        if _jaccard(refs_a, refs_b) >= threshold:
-            suspects.append((refs_a | refs_b, [*clusters[refs_a], *clusters[refs_b]]))
+    # parent[i] leads to the first reference set of the group of set i.
+    parent = list(range(len(refs_seen)))
 
-    if not suspects:
+    def first_of(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    for left, right in _near_duplicate_candidates(refs_seen, threshold):
+        first, second = sorted((first_of(left), first_of(right)))
+        if first != second and _jaccard(refs_seen[left], refs_seen[right]) >= threshold:
+            parent[second] = first
+
+    groups: dict[int, list[str]] = defaultdict(list)
+    for index, refs in enumerate(refs_seen):
+        groups[first_of(index)].extend(clusters[refs])
+    items = [", ".join(sorted(set(ids))) for _first, ids in sorted(groups.items()) if len(ids) >= 2]
+    if not items:
         return []
-    items = []
-    seen_groups: set[tuple[str, ...]] = set()
-    for _refs, ids in suspects:
-        key = tuple(sorted(set(ids)))
-        if key in seen_groups:
-            continue
-        seen_groups.add(key)
-        items.append(f"{', '.join(key)}")
     paragraph = (
         f"{len(items)} group{'s' if len(items) != 1 else ''} of calculated "
         "metrics have references overlapping at or above the Jaccard "
