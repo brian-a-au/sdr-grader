@@ -5,6 +5,13 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+### Live mode
+
+- Stopping a `--dataview` or `--rsid` run with Ctrl-C, SIGTERM or SIGHUP now
+  also stops the exporter that it started and removes the temporary snapshot.
+  Before, the exporter kept running in the background and could keep calling
+  Adobe. The run prints one line, writes no report and exits with code 1.
+
 ### Input
 
 - Directory mode, `--at` and `--trend` now read filename times without
