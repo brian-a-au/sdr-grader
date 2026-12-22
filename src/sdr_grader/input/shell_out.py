@@ -254,7 +254,14 @@ def _shell_out(
             f"shell error [invoke-failed]: {tool} could not be started"
         ) from None
 
-    stdout, stderr = _communicate_bounded(process, tool=tool)
+    try:
+        stdout, stderr = _communicate_bounded(process, tool=tool)
+    except KeyboardInterrupt:
+        # The child has its own session, so a Ctrl-C or a termination signal
+        # sent to sdr-grader does not reach it.
+        _terminate_process_tree(process)
+        process.wait()
+        raise
     _pass_child_notices(tool, stderr)
     if process.returncode:
         raise InvalidSnapshotError(
