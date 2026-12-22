@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from _process_helpers import assert_process_gone, popen_after
 from sdr_grader.core.exceptions import InvalidSnapshotError
 from sdr_grader.input import shell_out
 
@@ -194,22 +195,26 @@ def test_shell_out_timeout_terminates_descendant_process_group(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    marker = tmp_path / "descendant-survived"
-    child_code = (
-        f"import pathlib,time;time.sleep(.35);pathlib.Path({str(marker)!r}).write_text('survived')"
-    )
+    pid_file = tmp_path / "descendant.pid"
     parent_code = (
-        "import subprocess,sys,time;"
-        f"subprocess.Popen([sys.executable,'-c',{child_code!r}]);"
-        "time.sleep(5)"
+        "import subprocess,sys,time;from pathlib import Path;"
+        "p=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],"
+        "stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);"
+        f"Path({str(pid_file)!r}).write_text(str(p.pid));time.sleep(60)"
     )
+    # The deadline starts when the descendant runs, however slow the machine is.
+    monkeypatch.setattr(shell_out.subprocess, "Popen", popen_after(pid_file))
     monkeypatch.setattr(shell_out, "SHELL_OUT_TIMEOUT_SECONDS", 0.05)
 
     with pytest.raises(InvalidSnapshotError, match=r"shell error \[timeout\]"):
         _run_python(monkeypatch, parent_code)
 
-    time.sleep(0.45)
-    assert not marker.exists()
+    pid = int(pid_file.read_text())
+    try:
+        assert_process_gone(pid)
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
 
 
 def test_shell_out_invalid_utf8_is_value_free(
@@ -281,6 +286,9 @@ def test_deadline_covers_descendant_pipes_after_leader_exit(tmp_path):
     output.write_text("previous report")
     probe = (
         "import sys; from sdr_grader.input import shell_out; "
+        f"sys.path.insert(0, {str(Path(__file__).parent)!r}); "
+        "from _process_helpers import popen_after; "
+        f"shell_out.subprocess.Popen=popen_after({str(pid_file)!r}); "
         "shell_out.SHELL_OUT_TIMEOUT_SECONDS=.2; "
         "shell_out.shutil.which=lambda _:sys.executable; "
         "from sdr_grader.cli import main as cli; "
@@ -298,14 +306,14 @@ def test_deadline_covers_descendant_pipes_after_leader_exit(tmp_path):
             [sys.executable, "-c", probe, child, str(output)],
             capture_output=True,
             text=True,
-            timeout=6,
+            timeout=60,
         )
         pid = int(pid_file.read_text())
         assert result.returncode == 1
         assert "shell error [timeout]" in result.stderr
         assert "Traceback" not in result.stderr
         assert output.read_text() == "previous report"
-        _assert_gone(pid)
+        assert_process_gone(pid)
     finally:
         if pid is None and pid_file.exists():
             pid = int(pid_file.read_text())
@@ -328,36 +336,19 @@ def _kill_pid_file(pid_file: Path) -> int | None:
     return pid
 
 
-def _assert_gone(pid: int) -> None:
-    deadline = time.monotonic() + 2
-    while time.monotonic() < deadline:
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return
-        status = subprocess.run(
-            ["ps", "-o", "stat=", "-p", str(pid)],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=1,
-        ).stdout.strip()
-        if status.startswith("Z"):
-            return
-        time.sleep(0.05)
-    pytest.fail("descendant survived cleanup")
-
-
 @pytest.mark.skipif(os.name != "posix", reason="POSIX session semantics")
 def test_timeout_reported_before_pipe_failure(monkeypatch, tmp_path):
     pid_file = tmp_path / "grandchild.pid"
-    monkeypatch.setattr(shell_out, "SHELL_OUT_TIMEOUT_SECONDS", 1.0)
+    # The deadline starts when the grandchild holds the pipes, however slow the
+    # machine is.
+    monkeypatch.setattr(shell_out.subprocess, "Popen", popen_after(pid_file))
+    monkeypatch.setattr(shell_out, "SHELL_OUT_TIMEOUT_SECONDS", 0.2)
+    monkeypatch.setattr(shell_out, "_READER_JOIN_SECONDS", 0.1)
     code = (
         "import subprocess,sys,time; from pathlib import Path; "
         "p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(20)'],"
         "start_new_session=True); "
-        f"f=Path({str(pid_file)!r}); f.write_text(str(p.pid)); "
-        "exec('while not f.exists() or not f.read_text(): time.sleep(0.01)'); time.sleep(5)"
+        f"Path({str(pid_file)!r}).write_text(str(p.pid)); time.sleep(20)"
     )
     try:
         with pytest.raises(InvalidSnapshotError) as raised:
@@ -388,7 +379,7 @@ def test_background_helper_after_exit_fails_fast(monkeypatch, tmp_path):
         assert "[io-failed]" in str(raised.value)
         assert "kept output pipes open after exit" in str(raised.value)
         assert elapsed < 5
-        _assert_gone(pid)
+        assert_process_gone(pid)
     finally:
         _kill_pid_file(pid_file)
 
