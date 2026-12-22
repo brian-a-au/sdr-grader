@@ -3,7 +3,7 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## Unreleased changes
 
 These grading fixes can change the grade and the `--fail-below` result:
 NAME-002, NAME-004, SCH-002, SCH-004, SCH-005, SCH-007, SCH-009, CALC-002 and
