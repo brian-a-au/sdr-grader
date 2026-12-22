@@ -11,8 +11,8 @@ A scoped public preview. Announcement remains on HOLD; see the
 1.11.0 fixes wrong findings, live mode, and input and output handling. These
 grading fixes change some grades of snapshots that graded before, and the
 `--fail-below` result can change: NAME-002, NAME-004, SCH-002, SCH-004, SCH-005,
-SCH-007, SCH-009, CALC-002 and GOV-005. No threshold, severity, weight, rule set
-or pack version changes.
+SCH-007, SCH-009, CALC-002, ATTR-003 and GOV-005. No threshold, severity, weight,
+rule set or pack version changes.
 
 ### Grades
 
@@ -30,6 +30,11 @@ or pack version changes.
 - Derived fields in CJA snapshots keep their tags, owner, dates and data view
   settings. GOV-005 no longer counts a tagged derived field as untagged, and
   SCH-005 and SCH-007 check their tags and persistence setting.
+- The attribution model of a CJA calculated metric is read from each metric in its
+  formula, where `cja_auto_sdr` exports hold it. Before, every CJA calculated
+  metric counted as having no model. ATTR-003 can now report metrics that share
+  their references but use different models. ATTR-001 and ATTR-002, which no
+  bundled pack uses, no longer count these metrics as having no model.
 
 ### Reports
 

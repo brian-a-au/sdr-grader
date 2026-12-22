@@ -320,6 +320,10 @@ shared helpers must be mirrored to the sibling repository in the same cycle:
   normalizes them in the adapter. The grader keeps them raw, and
   `schema_hygiene._derived_field_refs` uses only non-blank strings, so SCH-008
   and SCH-009 never treat null, objects, numbers, or booleans as reference IDs.
+- `_extract_attribution` (CJA) and `core/attribution.py` read the
+  `allocation-model` on each metric of a formula. The model name drops its
+  `allocation-` prefix, `allocation` holds the container and the lookback window,
+  and distinct values are joined with `; `. ATTR-001 to ATTR-003 use the result.
 - `_extract_attribution`, the calculated-metric formula summary, and segment
   container contexts (CJA) keep only non-empty strings. A list, object, number,
   or boolean is treated as missing instead of being stringified into a Python
