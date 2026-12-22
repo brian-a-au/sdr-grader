@@ -8,8 +8,9 @@ rules:
     platforms: [cja, aa]
     check: calc_metrics_missing_descriptions
     params:
-      threshold: 1.00           # pragmatic: fire only when every calc
-                                # metric lacks a description
+      threshold: 0.9999         # pragmatic: fire only when every calc
+                                # metric lacks a description. The share must
+                                # be above the threshold, so 1.00 never fired.
     rationale: Same as strict.
     remediation: Same as strict.
 
