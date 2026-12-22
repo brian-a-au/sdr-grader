@@ -5,8 +5,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.11.0 — 2026-12-21
 
-A scoped public preview. Announcement remains on HOLD; see the
-[release record](docs/releases/1.11.0-readiness.md).
+Published December 21, 2026 as a scoped public preview. Announcement remains
+on HOLD; see the [release record](docs/releases/1.11.0-readiness.md).
 
 1.11.0 fixes wrong findings, live mode, and input and output handling. These
 grading fixes change some grades of snapshots that graded before, and the
