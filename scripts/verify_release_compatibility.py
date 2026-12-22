@@ -642,13 +642,16 @@ def verify_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") -> None:
             ),
             _load_report_readability_contract(fixture_root)["public_deltas"],
         )
+        expected_candidate = _apply_policy_deltas(
+            expected_candidate, _load_bundled_rule_text_contract(fixture_root)["public_deltas"]
+        )
         _require_equal(
             "public",
             candidate,
             expected_candidate,
             "public matrix differs beyond exact reference-policy deltas, the "
-            "reviewed default-AA-admin layer, the exact-percentage layer or the "
-            "report-readability layer",
+            "reviewed default-AA-admin layer, the exact-percentage layer, the "
+            "report-readability layer or the bundled-rule-text layer",
         )
 
 
@@ -1056,6 +1059,77 @@ def _apply_report_readability_layer(original: Any, entries: list[dict[str, Any]]
     return expected
 
 
+_PLACEHOLDER_FIX = "Same as strict."
+
+
+def _is_placeholder_list_replacement(before: Any, after: Any) -> bool:
+    """True when `after` is `before` with the placeholder entry split into real fixes.
+
+    Every other entry stays as it was. The new entries may name only rules of
+    the placeholder entry, may not weigh more than it did, and keep the order.
+    """
+    if not isinstance(before, list) or not isinstance(after, list):
+        return False
+    if not all(isinstance(e, dict) and set(e) == {"text", "refs", "priority_weight",
+               "impact_pts"} for e in [*before, *after]):
+        return False
+    hidden = [e for e in before if e["text"] == _PLACEHOLDER_FIX]
+    kept = [e for e in before if e["text"] != _PLACEHOLDER_FIX]
+    if len(hidden) != 1 or len(after) > TOP_REMEDIATIONS:
+        return False
+    if any(entry not in after for entry in kept):
+        return False
+    added = [e for e in after if e not in kept]
+    if not added or len({e["text"] for e in after}) != len(after):
+        return False
+    for entry in added:
+        if not entry["text"] or entry["text"] == _PLACEHOLDER_FIX or not entry["refs"]:
+            return False
+        if not set(entry["refs"]) <= set(hidden[0]["refs"]):
+            return False
+        if entry["impact_pts"] != entry["priority_weight"]:
+            return False
+    if max(e["priority_weight"] for e in added) != hidden[0]["priority_weight"]:
+        return False
+    return after == sorted(after, key=_remediation_weight_order)
+
+
+def _is_bundled_rule_text_change(path: Any, before: Any, after: Any) -> bool:
+    """True for a real fix in place of the placeholder, or for the AA platform noun."""
+    if not isinstance(path, str):
+        return False
+    if path.endswith("/remediations"):
+        return _is_placeholder_list_replacement(before, after)
+    if not isinstance(before, str) or not isinstance(after, str) or not after:
+        return False
+    if re.search(r"/findings/\d+/body/\d+/body_html$|/remediations/\d+/text$", path):
+        return before == _PLACEHOLDER_FIX != after
+    if re.search(r"/findings/\d+/(?:title|body/\d+/html)$", path):
+        return before != after == before.replace("data view", "report suite")
+    return False
+
+
+def _verify_bundled_rule_text_contract(contract: dict[str, Any]) -> None:
+    identity = (contract.get("rubric_version"), contract.get("schema_version"))
+    if identity != ("3.0", 1):
+        raise CompatibilityError("bundled-rule-text expectation identity differs")
+    for deltas in [contract["public_deltas"], *contract["correctness_cases"].values()]:
+        for delta in deltas:
+            if not _is_bundled_rule_text_change(
+                delta.get("path"), delta.get("before"), delta.get("after")
+            ):
+                raise CompatibilityError(
+                    f"bundled-rule-text delta changes more than reviewed: {delta.get('path')}"
+                )
+
+
+def _load_bundled_rule_text_contract(fixtures: Path) -> dict[str, Any]:
+    """Load the reviewed layer for real `pragmatic` fixes and the AA platform noun."""
+    contract = json.loads((fixtures / "bundled_rule_text/compatibility.json").read_text())
+    _verify_bundled_rule_text_contract(contract)
+    return contract
+
+
 def _apply_policy_deltas(original: Any, deltas: list[dict[str, Any]]) -> Any:
     """Apply exact reviewed pointer changes without normalizing candidate behavior."""
     expected = copy.deepcopy(original)
@@ -1167,6 +1241,7 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
     default_aa_admin = _load_default_aa_admin_contract(fixtures)
     exact_percentage = _load_exact_percentage_contract(fixtures)
     report_readability = _load_report_readability_contract(fixtures)
+    rule_text = _load_bundled_rule_text_contract(fixtures)
     if expected["baseline_commit"] != CORRECTNESS_BASELINE_COMMIT:
         raise CompatibilityError("correctness expectation baseline identity differs")
     with tempfile.TemporaryDirectory(prefix="sdr-grader-correctness-") as temporary:
@@ -1204,6 +1279,8 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
             raise CompatibilityError("exact-percentage case matrix differs")
         if report_readability["correctness_cases"].keys() != baseline.keys():
             raise CompatibilityError("report-readability case matrix differs")
+        if rule_text["correctness_cases"].keys() != baseline.keys():
+            raise CompatibilityError("bundled-rule-text case matrix differs")
         for name in baseline:
             legacy = expected["cases"][name]
             _verify_correctness_case(name, baseline[name], legacy["candidate"], legacy)
@@ -1217,12 +1294,15 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
                 ),
                 report_readability["correctness_cases"][name],
             )
+            current_expected = _apply_policy_deltas(
+                current_expected, rule_text["correctness_cases"][name]
+            )
             _require_equal(
                 name,
                 candidate[name],
                 current_expected,
                 f"{name}: candidate differs beyond exact default-AA-admin, "
-                "exact-percentage or report-readability deltas",
+                "exact-percentage, report-readability or bundled-rule-text deltas",
             )
     print(f"v1.2.9 correctness compatibility verified: {len(baseline)} exact outcomes; "
           "all five corrections, both platforms/packs, custom packs, typed errors, "

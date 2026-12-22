@@ -8,8 +8,13 @@ rules:
     platforms: [cja, aa]
     check: container_mixing
     params: {}
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Mixed containers (event / session / person) obscure intent and
+      produce surprising population differences from segments that look
+      superficially similar.
+    remediation: |
+      Decompose the segment into composed sub-segments, one per container
+      level, and combine them at the surface segment.
 
   # SEG-003 unwired: see strict pack note.
 
@@ -19,8 +24,12 @@ rules:
     platforms: [cja, aa]
     check: circular_segments
     params: {}
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Circular references break linear evaluation and produce inconsistent
+      populations between platform UI and exports.
+    remediation: |
+      Refactor the involved segments to share a common building-block
+      sub-segment instead of mutually referencing each other.
 
   - id: SEG-005
     name: Segments lacking descriptions
@@ -32,8 +41,16 @@ rules:
                                 # lacks a description (the historical
                                 # compatibility-cohort p95 had no signal for
                                 # anything tighter)
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Segment intent is exactly the kind of audience-defining decision
+      that must be documented; future analysts inherit the segment without
+      the conversation that produced it. Real-world adoption of segment
+      descriptions was low in the historical compatibility cohort. The
+      maintainer-selected threshold flags only tenants where literally every
+      segment is undocumented.
+    remediation: |
+      Add concise descriptions explaining who the segment captures and
+      why.
 
   - id: SEG-006
     name: Duplicate segment definitions
@@ -41,8 +58,12 @@ rules:
     platforms: [cja, aa]
     check: duplicate_segments
     params: {}
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Duplicate segments fragment the audience library and make
+      consolidation harder.
+    remediation: |
+      Designate one canonical segment per audience, redirect consumers,
+      and archive the others.
 
   - id: SEG-007
     name: Nesting depth exceeds threshold
@@ -52,5 +73,9 @@ rules:
     params:
       # Maintainer-selected near the historical compatibility-cohort p90.
       max_depth: 7
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Deep nesting makes intent illegible — small definitional changes
+      have unpredictable population effects.
+    remediation: |
+      Decompose the segment into composed sub-segments named for what
+      each layer captures.
