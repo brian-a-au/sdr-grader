@@ -224,6 +224,11 @@ def test_casing_helpers_cover_supported_styles_and_display_fallbacks():
     assert _target_display("custom_targets", None) == "custom targets"
 
 
+def test_regex_match_id_reports_an_id_that_ends_with_a_newline():
+    dims = [_component(1, cid="variables/evar1\n")]
+    assert len(check_regex_match_id(_impl(dimensions=dims), _ctx("NAME-002"))) == 1
+
+
 # ---------------------------------------------------------------------------
 # NAME-004 semantic_consistency
 # ---------------------------------------------------------------------------
