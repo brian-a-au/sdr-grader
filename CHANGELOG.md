@@ -5,8 +5,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.10.1 — 2026-12-21
 
-A scoped public preview. Announcement remains on HOLD; see the
-[release record](docs/releases/1.10.1-readiness.md).
+Published December 21, 2026 as a scoped public preview. Announcement remains
+on HOLD; see the [release record](docs/releases/1.10.1-readiness.md).
 
 1.10.1 fixes live mode and input reading. One grading fix can change the grade
 and the `--fail-below` result of an Adobe Analytics snapshot with empty owner
