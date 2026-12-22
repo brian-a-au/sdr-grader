@@ -17,6 +17,7 @@ from markupsafe import Markup
 
 from sdr_grader.render.color_packs import ColorPack, resolve_color_pack
 from sdr_grader.render.dates import human_date, to_utc
+from sdr_grader.render.distribution import CATEGORY_DISPLAY
 from sdr_grader.render.renderer import (
     _renderer_color_value,
     _serialize_renderer_color_css,
@@ -44,16 +45,6 @@ def _template():
 @lru_cache(maxsize=1)
 def _css() -> str:
     return (_STATIC / "report.css").read_text(encoding="utf-8") + "\n" + _trend_css()
-
-
-CATEGORY_DISPLAY = {
-    "schema_hygiene": "Schema hygiene",
-    "naming_consistency": "Naming",
-    "segment_complexity": "Seg. complexity",
-    "calc_metric_maint": "Calc. metric maint.",
-    "attribution_coverage": "Attribution",
-    "governance_posture": "Governance",
-}
 
 
 @dataclass(frozen=True)

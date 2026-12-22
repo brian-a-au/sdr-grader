@@ -220,7 +220,11 @@ system permissions. Avoid network shares while diagnosing a write failure.
 Do not choose an input file as an output destination. This includes a snapshot
 inside a snapshot directory or trend directory and a YAML file inside a
 `--rubric` directory. The grader rejects these with "collides with an input
-path" and exit code 1.
+path" and exit code 1. On a disk that ignores case, such as the macOS default,
+`Snap.json` and `snap.json` are the same file, so that pair is rejected too.
+
+Do not save a `--json` report inside the snapshot directory. The next directory
+run reads every `.json` file there as a snapshot and can pick the report.
 
 ## Privacy and safe diagnostics
 

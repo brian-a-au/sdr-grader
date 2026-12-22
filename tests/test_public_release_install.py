@@ -1,11 +1,14 @@
+import contextlib
 import importlib.util
 import os
+import signal
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import pytest
+
+from _process_helpers import assert_process_gone, popen_after
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/install_public_release.py'
 spec = importlib.util.spec_from_file_location('public_install_under_test', SCRIPT)
@@ -132,12 +135,23 @@ def test_invalid_version_prevents_validation_and_processes(tmp_path):
     ) == 1
 
 
-def test_timeout_also_kills_build_descendants(tmp_path):
-    marker = tmp_path / 'child-survived'
-    child = f'import time; from pathlib import Path; time.sleep(0.3); Path({str(marker)!r}).touch()'
-    parent = f'import subprocess, sys, time; subprocess.Popen([sys.executable, "-c", {child!r}]); time.sleep(30)'
+def test_timeout_also_kills_build_descendants(tmp_path, monkeypatch):
+    # The deadline starts when the descendant runs, however slow the machine is.
+    pid_file = tmp_path / 'descendant.pid'
+    monkeypatch.setattr(installer.subprocess, 'Popen', popen_after(pid_file))
+    child = 'import time; time.sleep(60)'
+    parent = (
+        'import subprocess, sys, time; from pathlib import Path; '
+        f'p = subprocess.Popen([sys.executable, "-c", {child!r}], '
+        'stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); '
+        f'Path({str(pid_file)!r}).write_text(str(p.pid)); time.sleep(60)'
+    )
     with pytest.raises(subprocess.TimeoutExpired):
         installer.run_process([sys.executable, '-c', parent], capture_output=True,
                               text=True, timeout=0.1, env=dict(os.environ))
-    time.sleep(0.4)
-    assert not marker.exists()
+    pid = int(pid_file.read_text())
+    try:
+        assert_process_gone(pid)
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)

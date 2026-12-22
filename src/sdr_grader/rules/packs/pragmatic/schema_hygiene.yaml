@@ -30,8 +30,14 @@ rules:
       # customer cannot rename a built-in. A name shared only by built-ins is
       # not reported. A built-in name reused by a custom variable still is.
       ignore_builtin_only: true
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      When two components share a name, downstream tooling and humans pick
+      different ones in different reports, surfacing as &ldquo;the dashboards
+      disagree&rdquo; complaints from executives.
+    remediation: |
+      Rename one of the duplicates with a more specific qualifier and update
+      any segments, calculated metrics, or projects that reference the old
+      name.
 
   - id: SCH-002
     name: Scored references unresolved in the exported inventory
@@ -62,8 +68,14 @@ rules:
       # admitted calibration cohort.
       threshold: 0.81
       targets: [metrics, dimensions]
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Descriptions are the primary way new analysts and AI agents understand
+      what a component measures; missing descriptions force readers to infer
+      intent from names alone, which is frequently wrong.
+    remediation: |
+      Generate the list of components missing descriptions via the data view
+      API and populate them. Establish a CI check that fails new components
+      added without descriptions.
 
   - id: SCH-004
     name: Type-name mismatches
@@ -71,8 +83,12 @@ rules:
     platforms: [cja, aa]
     check: type_name_mismatch
     params: {}
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      A metric named with a rate / percent / ratio token but stored as an
+      integer rounds to whole numbers and reports 0% or 100% in most cells.
+    remediation: |
+      Either rename the metric to clarify it is a count, or change the
+      underlying data type to a decimal/float and recompute.
 
   - id: SCH-005
     name: Deprecated components still in use
@@ -80,8 +96,14 @@ rules:
     platforms: [cja, aa]
     check: deprecated_components
     params: {}
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Components marked as deprecated by tag or naming convention should
+      have no live consumers; otherwise the deprecation is announced but
+      not actually completed.
+    remediation: |
+      Migrate consumers to the supported replacement, then archive the
+      deprecated component or remove the deprecated marker if it was
+      misapplied.
 
   - id: SCH-007
     name: Persistence lookback exceeds 90-day platform cap
@@ -90,8 +112,16 @@ rules:
     check: persistence_lookback_exceeds_cap
     params:
       cap_days: 90
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Adobe documents 90 days as the maximum lookback for CJA dimension
+      persistence component settings. Values beyond that are silently
+      clamped at query time, so the configured behaviour disagrees with
+      what the platform actually executes — and analysts have no signal
+      that an override is in effect.
+    remediation: |
+      Reduce the lookback to ≤ 90 days, or use a session/person scope if
+      the analytical question really requires a longer attribution window
+      than the platform supports.
 
   - id: SCH-008
     name: Derived field circular references
@@ -99,8 +129,18 @@ rules:
     platforms: [cja]
     check: derived_field_cycles
     params: {}
-    rationale: Same as strict.
-    remediation: Same as strict.
+    rationale: |
+      Derived fields in CJA can chain — a derived field's formula can read
+      from another derived field. A cycle (A → B → A) causes either a
+      silent compute failure or unbounded recursion at query time,
+      depending on which entry point the resolver follows. Customers
+      typically see this as a metric returning NULL or failing to render
+      in Workspace.
+    remediation: |
+      Break the cycle by introducing a base field that both derived
+      fields can read from, or by inlining one side of the dependency.
+      Document the dependency direction in each derived field's
+      description so the next editor doesn't reintroduce the cycle.
 
   - id: SCH-009
     name: Derived field references unresolved in the exported inventory

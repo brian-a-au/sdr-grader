@@ -62,7 +62,10 @@ The adapter must:
    - events (AA) / metrics (CJA) -> `metrics`
    - segments -> `segments`
    - calculated metrics -> `calculated_metrics`
-   - derived fields (CJA-only) -> `derived_fields`
+   - derived fields (CJA-only) -> `derived_fields`. The CJA export also lists
+     each one under metrics or dimensions. That row is dropped, but its tags,
+     owner, dates, `persistenceSetting` and `attributionSetting` are kept when
+     the derived-field record has none.
 3. **Compute derived fields.** Segment nesting depth, distinct
    container contexts, calc metric reference lists, complexity scores.
    Some of these come from the upstream snapshot directly; others
@@ -96,6 +99,11 @@ exported canonical ID for graph traversal. Neither adds components to counts.
 CJA maps only the `dimensions/` and `variables/` namespace equivalence; exact
 exported IDs take precedence. Matching bare suffixes across metric and dimension
 namespaces are not evidence of identity.
+
+No export lists the CJA components that every data view has. References to IDs
+that start with `metrics/adobe_`, or with `adobe_`, `daterange` or `timepart`
+under `dimensions/` or `variables/`, resolve without an inventory row
+(`is_platform_built_in` in `src/sdr_grader/core/reference_policy.py`).
 
 CJA calculated-metric and segment inventories accept native/JSON-encoded
 reference lists and exporter tabular comma-separated references (`-` is empty).
@@ -146,7 +154,8 @@ slot and names after it: `entrypropN`, `exitpropN`, `entrylistvariableN`,
 component, including other numbered IDs such as `pageeventvarN`, which Adobe
 ships and a customer cannot rename. The `hierN` shape was not seen in a real
 capture. The `duplicate_component_names` check reads it when
-`ignore_builtin_only` is set. CJA components do not carry the key, and a
+`ignore_builtin_only` is set, and the `semantic_consistency` check leaves out the
+names of components marked `true`. CJA components do not carry the key, and a
 component without it is not treated as built-in.
 
 ## Platform integration checklist

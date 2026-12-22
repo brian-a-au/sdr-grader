@@ -22,6 +22,11 @@ diagnostic. This policy does not introduce type-aware resolution, suffix matchin
 new aliases, or inventory entries. Canonical reference lists, order, formulas,
 inventories, aliases, and relationships remain unchanged for other checks.
 
+A CJA reference to a component that every data view has, and that no export
+lists, is also resolved: `metrics/adobe_*`, and `adobe_*`, `daterange*` and
+`timepart*` under `dimensions/` or `variables/`. Case does not matter. This adds
+no alias or inventory entry.
+
 Adapters retain definition-derived kinds and uncertainty beside each calculated
 metric. Only an unresolved canonical ID with exactly segment typing and no
 blocker qualifies. Duplicate calculated-metric consumer IDs prevent exemption;
