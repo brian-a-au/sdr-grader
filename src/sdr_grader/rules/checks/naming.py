@@ -113,7 +113,8 @@ def check_regex_match_id(
     for target in targets:
         items = getattr(impl, target, None) or []
         for item in items:
-            if not pattern.match(item.id):
+            # `$` also matches before a final newline, so name that case.
+            if item.id.endswith("\n") or not pattern.match(item.id):
                 violators.append((item.id, target))
 
     if not violators:

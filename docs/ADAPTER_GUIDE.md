@@ -97,6 +97,11 @@ CJA maps only the `dimensions/` and `variables/` namespace equivalence; exact
 exported IDs take precedence. Matching bare suffixes across metric and dimension
 namespaces are not evidence of identity.
 
+No export lists the CJA components that every data view has. References to IDs
+that start with `metrics/adobe_`, or with `adobe_`, `daterange` or `timepart`
+under `dimensions/` or `variables/`, resolve without an inventory row
+(`is_platform_built_in` in `src/sdr_grader/core/reference_policy.py`).
+
 CJA calculated-metric and segment inventories accept native/JSON-encoded
 reference lists and exporter tabular comma-separated references (`-` is empty).
 Segments accept both `other_segment_references` and the tabular
