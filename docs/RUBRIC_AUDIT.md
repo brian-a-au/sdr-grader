@@ -91,6 +91,10 @@ revenue-named calculated metric in its small eligible subset, and the latter
 sat at 1.00 across its measured percentiles. Keeping them opt-in avoids counting
 the common baseline as a default quality defect.
 
+Those observations predate a fix to the CJA adapter, which did not read the
+attribution model of a real export and so gave every calculated metric an empty
+one. The two rules need a new measurement before a decision to bundle them.
+
 ## Governance (3 bundled rules)
 
 | Rule | Disposition | Runtime-aligned note |

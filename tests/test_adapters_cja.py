@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from sdr_grader.adapters import cja as cja_adapter
 from sdr_grader.adapters.cja import _segment_from_record, adapt
 from sdr_grader.core.exceptions import InvalidSnapshotError
 from sdr_grader.core.models import CalculatedMetric, Component, Implementation, Segment
@@ -1130,3 +1131,69 @@ def test_cja_schema_path_reaches_platform_specific() -> None:
     record = {"id": "variables/a", "name": "A", "schemaPath": "web.webPageDetails.name"}
     impl = adapt({"metadata": {"data_view_id": "dv"}, "dimensions": [record], "metrics": []})
     assert impl.dimensions[0].platform_specific["schemaPath"] == "web.webPageDetails.name"
+
+
+def _with_model(name, model):
+    return {"func": "metric", "name": name, "allocation-model": model}
+
+
+_LAST_TOUCH = {
+    "func": "allocation-lastTouch",
+    "expiration": {"func": "allocation-container", "context": "visitors"},
+    "lookbackExpiration": {
+        "func": "allocation-lookbackPeriod",
+        "granularity": "day",
+        "numPeriods": 30,
+    },
+}
+
+
+@pytest.mark.parametrize(
+    ("models", "expected"),
+    [
+        ([_LAST_TOUCH], ("lastTouch", "visitors, 30 day lookback")),
+        ([{"func": "allocation-instance"}], ("instance", None)),
+        (
+            [{"func": "allocation-participation", "context": "sessions"}],
+            ("participation", "sessions"),
+        ),
+        (
+            [_LAST_TOUCH, {"func": "allocation-instance"}, _LAST_TOUCH],
+            ("lastTouch; instance", "visitors, 30 day lookback"),
+        ),
+        ([{"func": ["x"]}, "lastTouch", None, {}], (None, None)),
+        (
+            [{"func": "linear", "expiration": 7, "lookbackExpiration": {"numPeriods": True}}],
+            ("linear", None),
+        ),
+    ],
+)
+def test_attribution_is_read_from_each_metric_of_the_formula(models, expected):
+    metrics = [_with_model(f"metrics/m{i}", model) for i, model in enumerate(models)]
+    formula = {"func": "calc-metric", "formula": {"func": "row-sum", "cols": metrics}}
+    assert cja_adapter._extract_attribution(formula) == expected
+
+
+def test_attribution_keys_of_the_formula_come_first():
+    formula = {"attribution": "linear", "col1": _with_model("metrics/a", _LAST_TOUCH)}
+    assert cja_adapter._extract_attribution(formula) == ("linear", None)
+
+
+def test_attribution_rules_read_the_model_of_a_real_export():
+    """ATTR-001 and ATTR-002 saw every CJA metric as one without a model."""
+    from sdr_grader.rules.checks.attribution import _looks_silent_last_touch
+
+    def metric(model):
+        record = {
+            "metric_id": "cm_revenue",
+            "definition_json": {
+                "func": "calc-metric",
+                "formula": _with_model("metrics/revenue", model),
+            },
+        }
+        return cja_adapter._calc_metric_from_record(record)
+
+    participation = metric({"func": "allocation-participation", "context": "sessions"})
+    assert participation.attribution_model == "participation"
+    assert not _looks_silent_last_touch(participation)
+    assert _looks_silent_last_touch(metric(_LAST_TOUCH))
