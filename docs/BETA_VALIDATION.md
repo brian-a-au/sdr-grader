@@ -2,6 +2,8 @@
 
 **Status: unverified — no candidate-specific beta exit decision is recorded.**
 
+Current preparation: 1.11.2, not yet published. Its release record is
+[1.11.2](releases/1.11.2-readiness.md), with the publication receipts pending.
 The latest published release is [1.11.1](releases/1.11.1-readiness.md).
 1.8.1 was tagged and never published.
 Candidate-specific beta evidence for it is pending. Earlier release records are

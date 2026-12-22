@@ -3,6 +3,19 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## 1.11.2 — 2026-12-22
+
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.11.2-readiness.md).
+
+1.11.2 raises the tested CJA exporter version. No grade changes. No threshold,
+severity, weight, rule set or pack version changes.
+
+- `cja_auto_sdr` 3.17.0 is now the newest tested version. A CJA snapshot now
+  states the version of the exporter that made it, so 1.11.1 prints a "newer than
+  tested" warning for a snapshot from 3.17.0. This version does not. Snapshots
+  from 3.17.0 grade the same as from 3.16.0.
+
 ## 1.11.1 — 2026-12-22
 
 Published December 22, 2026 as a scoped public preview. Announcement remains
