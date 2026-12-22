@@ -906,7 +906,7 @@ def test_trend_unknown_platform_is_controlled_runtime_error(
     ("platform", "version"),
     [
         ("cja", "99.0.0"),
-        ("cja", "3.16.1"),
+        ("cja", "3.17.1"),
         ("aa", "99.0.0"),
         ("aa", "1.28.1"),
     ],
@@ -949,6 +949,7 @@ def test_cli_warns_once_for_newer_generator_without_snapshot_data(
 @pytest.mark.parametrize(
     ("platform", "version"),
     [
+        ("cja", "3.17.0"),
         ("cja", "3.16.0"),
         ("cja", "3.15.1"),
         ("cja", "3.15.0"),
