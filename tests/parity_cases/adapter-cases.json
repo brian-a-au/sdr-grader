@@ -1,0 +1,678 @@
+{
+  "about": [
+    "Made-up snapshots that sdr-visualizer and sdr-grader must both read in the same way.",
+    "The original is tests/parity_cases/ in sdr-visualizer. sdr-grader has a copy with the same hash.",
+    "snapshot: the top-level keys that replace those of the base. remove: top-level keys to leave out.",
+    "expect: links from each segment and calculated metric to components of the snapshot, all of them; fields, only those named; accepted, true unless said.",
+    "differs: the answer of one tool where it is different, with the reason. A known gap is not on purpose, and its reason says so.",
+    "The answers follow the source of aa_auto_sdr 1.28.0 and cja_auto_sdr 3.17.0. Do not copy them from what a tool prints.",
+    "docs/ADAPTER_GUIDE.md in sdr-visualizer says how to change a case."
+  ],
+  "bases": {
+    "aa": {
+      "report_suite": {"rsid": "examplersid", "name": "Example"},
+      "tool_version": "1.28.0",
+      "captured_at": "2026-12-01T10:00:00+00:00",
+      "metrics": [{"id": "metrics/revenue", "name": "Revenue"}, {"id": "metrics/orders", "name": "Orders"}],
+      "dimensions": [{"id": "variables/page", "name": "Page"}, {"id": "variables/evar1", "name": "Campaign"}],
+      "segments": [{"id": "s1", "name": "Mobile"}, {"id": "s2", "name": "Buyers"}],
+      "calculated_metrics": []
+    },
+    "cja": {
+      "metadata": {
+        "Data View ID": "dv_example",
+        "Data View Name": "Example",
+        "Tool Version": "3.17.0",
+        "Generated Date & timestamp and timezone": "2026-12-01 10:00:00 UTC"
+      },
+      "metrics": [{"id": "metrics/revenue", "name": "Revenue"}, {"id": "metrics/orders", "name": "Orders"}],
+      "dimensions": [{"id": "variables/page", "name": "Page"}, {"id": "variables/channel", "name": "Channel"}],
+      "segments": {"summary": {}, "segments": [{"segment_id": "s1", "segment_name": "Mobile"}, {"segment_id": "s2", "segment_name": "Buyers"}]},
+      "calculated_metrics": {"summary": {}, "metrics": []}
+    }
+  },
+  "cases": [
+    {
+      "name": "aa-segment-names-dimensions-and-metrics",
+      "platform": "aa",
+      "snapshot": {
+        "segments": [{"id": "s1", "definition": {"func": "segment", "version": [1, 0, 0], "container": {"func": "container", "context": "hits", "pred": {"func": "and", "preds": [
+          {"func": "streq", "str": "home", "val": {"func": "attr", "name": "variables/page"}},
+          {"func": "event-exists", "evt": {"func": "event", "name": "metrics/orders"}}
+        ]}}}}]
+      },
+      "expect": {"links": {"s1": ["metrics/orders", "variables/page"]}, "fields": {"segments": {"s1": {"nesting_depth": 1, "container_types": ["hits"]}}}}
+    },
+    {
+      "name": "aa-compared-text-is-not-a-reference",
+      "platform": "aa",
+      "snapshot": {
+        "segments": [{"id": "s1", "definition": {"func": "container", "context": "hits", "pred": {"func": "streq", "str": "metrics/orders", "val": {"func": "attr", "name": "variables/page"}}}}]
+      },
+      "expect": {"links": {"s1": ["variables/page"]}}
+    },
+    {
+      "name": "aa-segment-node-segment-id",
+      "platform": "aa",
+      "snapshot": {
+        "segments": [{"id": "s1"}, {"id": "s2", "definition": {"func": "container", "context": "visits", "pred": {"func": "segment", "segment_id": "s1"}}}],
+        "calculated_metrics": [{"id": "c1", "definition": {"func": "calc-metric", "formula": {"func": "segment", "segment_id": "s1", "metric": {"func": "metric", "name": "metrics/orders"}}}}]
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "s1"], "s2": ["s1"]}}
+    },
+    {
+      "name": "aa-segment-node-id-when-segment-id-is-missing",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "segment", "id": "s1", "metric": {"func": "metric", "name": "metrics/orders"}}}}]
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "s1"]}}
+    },
+    {
+      "name": "aa-segment-node-segment-id-before-id-and-name",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "segment", "name": "s2", "id": "s2", "segment_id": "s1"}}}]
+      },
+      "expect": {"links": {"c1": ["s1"]}}
+    },
+    {
+      "name": "aa-segment-node-name-only",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "segment", "name": "s1", "metric": {"func": "metric", "name": "metrics/orders"}}}}]
+      },
+      "expect": {"links": {"c1": ["metrics/orders"]}},
+      "differs": {"sdr-visualizer": {"links": {"c1": ["metrics/orders", "s1"]}, "reason": "The visualizer also tries the name. The grader does not, because it would score a label as a broken reference."}}
+    },
+    {
+      "name": "aa-segment-node-with-a-blank-segment-id",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "segment", "segment_id": " ", "id": "s1"}}}]
+      },
+      "expect": {"links": {"c1": ["s1"]}},
+      "differs": {"sdr-visualizer": {"links": {}, "reason": "A known gap: the visualizer takes the blank text as the ID and does not go on to id. No known export has a blank one."}}
+    },
+    {
+      "name": "aa-segment-node-with-its-own-definition",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "segment", "id": "s2", "container": {"func": "container", "context": "hits", "pred": {"func": "exists", "val": {"func": "attr", "name": "variables/evar1"}}}}}}]
+      },
+      "expect": {"links": {"c1": ["variables/evar1"]}}
+    },
+    {
+      "name": "aa-segment-ref-node",
+      "platform": "aa",
+      "snapshot": {
+        "segments": [{"id": "s1"}, {"id": "s2", "definition": {"func": "container", "context": "hits", "pred": {"func": "segment-ref", "id": "s1"}}}],
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "metric", "name": "metrics/orders", "filters": [{"func": "segment-ref", "id": "s2"}]}}}]
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "s2"], "s2": ["s1"]}}
+    },
+    {
+      "name": "aa-filter-beside-the-formula",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"func": "calc-metric", "filters": [{"func": "segment-ref", "id": "s1"}], "formula": {"func": "divide", "col1": {"func": "metric", "name": "metrics/revenue"}, "col2": {"func": "metric", "name": "metrics/orders"}}}}]
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "metrics/revenue", "s1"]}}
+    },
+    {
+      "name": "aa-calculated-metric-names-another",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [
+          {"id": "c1", "definition": {"formula": {"func": "metric", "name": "c2"}}},
+          {"id": "c2", "definition": {"formula": {"func": "metric", "name": "metrics/orders"}}}
+        ]
+      },
+      "expect": {"links": {"c1": ["c2"], "c2": ["metrics/orders"]}}
+    },
+    {
+      "name": "aa-reference-inside-an-unknown-function",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "made-up", "extra": {"deep": [{"func": "metric", "name": "metrics/orders"}]}, "by": {"func": "attr", "name": "variables/page"}}}}]
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "variables/page"]}}
+    },
+    {
+      "name": "aa-ids-as-text-in-args-of-an-older-formula",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "divide", "args": ["metrics/revenue", {"func": "sum", "args": ["metrics/orders", "just text", 3]}]}}}]
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "metrics/revenue"]}}
+    },
+    {
+      "name": "aa-ids-as-text-in-args-of-a-segment",
+      "platform": "aa",
+      "snapshot": {
+        "segments": [{"id": "s1", "definition": {"func": "container", "context": "hits", "args": ["metrics/orders"]}}]
+      },
+      "expect": {"links": {}},
+      "differs": {"sdr-grader": {"links": {"s1": ["metrics/orders"]}, "reason": "The grader reads IDs in args of a segment too, not only of an older formula. No known export has them there."}}
+    },
+    {
+      "name": "aa-args-as-an-object",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "sum", "args": {"first": {"func": "metric", "name": "metrics/orders"}}}}}]
+      },
+      "expect": {"links": {"c1": ["metrics/orders"]}},
+      "differs": {"sdr-grader": {"links": {}, "reason": "A known gap: in a calculated metric, the grader reads args only as a list. No known export has another form."}}
+    },
+    {
+      "name": "aa-sequence-of-steps",
+      "platform": "aa",
+      "snapshot": {
+        "segments": [{"id": "s1", "definition": {"func": "segment", "container": {"func": "container", "context": "visitors", "pred": {"func": "sequence", "stream": [
+          {"func": "container", "context": "visits", "pred": {"func": "exists", "val": {"func": "attr", "name": "variables/page"}}},
+          {"func": "container", "context": "hits", "pred": {"func": "gt", "num": 0, "val": {"func": "event", "name": "metrics/orders"}}}
+        ]}}}}]
+      },
+      "expect": {"links": {"s1": ["metrics/orders", "variables/page"]}, "fields": {"segments": {"s1": {"nesting_depth": 2, "container_types": ["visitors", "visits", "hits"]}}}}
+    },
+    {
+      "name": "aa-reference-to-a-component-that-is-not-in-the-snapshot",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "divide", "col1": {"func": "metric", "name": "metrics/gone"}, "col2": {"func": "metric", "name": "metrics/orders"}}}}]
+      },
+      "expect": {"links": {"c1": ["metrics/orders"]}}
+    },
+    {
+      "name": "aa-reference-to-the-wrong-kind",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "definition": {"formula": {"func": "metric", "name": "variables/page"}}}]
+      },
+      "expect": {"links": {}},
+      "differs": {"sdr-grader": {"links": {"c1": ["variables/page"]}, "reason": "The visualizer looks for a metric only among metrics. The grader asks only whether the ID exists, so that it reports no broken reference for an ID that is there."}}
+    },
+    {
+      "name": "aa-definition-that-is-not-an-object",
+      "platform": "aa",
+      "snapshot": {
+        "segments": [{"id": "s1", "definition": "metrics/orders"}],
+        "calculated_metrics": [{"id": "c1", "definition": ["metrics/orders"]}, {"id": "c2", "definition": null}]
+      },
+      "expect": {"links": {}, "fields": {"segments": {"s1": {"nesting_depth": 0, "container_types": []}}}}
+    },
+    {
+      "name": "aa-container-without-a-context",
+      "platform": "aa",
+      "snapshot": {
+        "segments": [{"id": "s1", "definition": {"func": "container", "context": "visits", "pred": {"func": "container", "pred": {"func": "exists", "val": {"func": "attr", "name": "variables/page"}}}}}]
+      },
+      "expect": {"links": {"s1": ["variables/page"]}, "fields": {"segments": {"s1": {"nesting_depth": 2, "container_types": ["visits"]}}}},
+      "differs": {"sdr-grader": {"fields": {"segments": {"s1": {"nesting_depth": 1}}}, "reason": "The grader does not count a container without a usable context, so that it cannot trigger SEG-002 or SEG-007."}}
+    },
+    {
+      "name": "aa-classification-is-a-tag-of-its-dimension",
+      "platform": "aa",
+      "snapshot": {
+        "dimensions": [{"id": "variables/evar1", "name": "Campaign", "tags": ["paid"]}],
+        "classifications": [{"id": "variables/evar1.1", "name": "Channel", "parent": "variables/evar1"}, {"id": "variables/evar1.2", "parent": "variables/evar1"}, {"name": "No parent"}]
+      },
+      "expect": {"links": {}, "fields": {"dimensions": {"variables/evar1": {"tags": ["Channel", "paid", "variables/evar1.2"]}}}}
+    },
+    {
+      "name": "aa-text-fields-and-placeholders",
+      "platform": "aa",
+      "snapshot": {
+        "metrics": [
+          {"id": "metrics/a", "name": null, "description": "-", "type": "currency", "polarity": " Positive "},
+          {"id": "metrics/b", "name": "B", "description": "  Two  ", "type": null, "polarity": "up"},
+          {"id": "metrics/c", "name": "C", "description": 7, "polarity": 1}
+        ]
+      },
+      "expect": {"links": {}, "fields": {"metrics": {
+        "metrics/a": {"name": "metrics/a", "description": null, "data_type": "currency", "polarity": "positive"},
+        "metrics/b": {"name": "B", "description": "Two", "data_type": null, "polarity": null},
+        "metrics/c": {"description": null, "polarity": null}
+      }}}
+    },
+    {
+      "name": "aa-forms-of-a-tag-list",
+      "platform": "aa",
+      "snapshot": {
+        "metrics": [
+          {"id": "metrics/a", "tags": ["one", "", null, 7, false, {"id": 3, "name": "two"}, {"id": "three"}]},
+          {"id": "metrics/b", "tags": "[\"one\", {\"name\": \"two\"}]"},
+          {"id": "metrics/c", "tags": "one, two"},
+          {"id": "metrics/d", "tags": {"name": "one"}}
+        ]
+      },
+      "expect": {"links": {}, "fields": {"metrics": {
+        "metrics/a": {"tags": ["one", "two", "three"]},
+        "metrics/b": {"tags": ["one", "two"]},
+        "metrics/c": {"tags": []},
+        "metrics/d": {"tags": []}
+      }}}
+    },
+    {
+      "name": "aa-owner-and-dates",
+      "platform": "aa",
+      "snapshot": {
+        "segments": [{"id": "s1", "owner_id": 7, "created": "2026-01-01T00:00:00Z", "modified": 1767225600}],
+        "calculated_metrics": [{"id": "c1", "owner_id": null, "created_at": "2026-01-02T00:00:00Z", "modified": ""}]
+      },
+      "expect": {"links": {}, "fields": {
+        "segments": {"s1": {"owner": "7", "created_at": "2026-01-01T00:00:00Z", "modified_at": null}},
+        "calculated_metrics": {"c1": {"owner": null, "created_at": "2026-01-02T00:00:00Z", "modified_at": null}}
+      }}
+    },
+    {
+      "name": "aa-attribution-as-text",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "attribution_model": "first", "allocation": "visit", "complexity_score": 2.5}]
+      },
+      "expect": {"links": {}, "fields": {"calculated_metrics": {"c1": {"attribution_model": "first", "allocation": "visit", "complexity_score": 2.5}}}}
+    },
+    {
+      "name": "aa-attribution-that-is-not-text",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "attribution": {"model": "first"}, "allocation": 3}]
+      },
+      "expect": {"links": {}, "fields": {"calculated_metrics": {"c1": {"attribution_model": null, "allocation": null}}}},
+      "differs": {"sdr-grader": {"accepted": false, "reason": "The grader rejects it, because the attribution rules grade this value. The visualizer leaves it out."}}
+    },
+    {
+      "name": "aa-complexity-score-that-is-not-a-number",
+      "platform": "aa",
+      "snapshot": {
+        "calculated_metrics": [{"id": "c1", "complexity_score": "N/A"}]
+      },
+      "expect": {"accepted": false},
+      "differs": {"sdr-grader": {"accepted": true, "links": {}, "fields": {"calculated_metrics": {"c1": {"complexity_score": 0.0}}}, "reason": "A trend of the visualizer skips the snapshot, so that it charts no made-up value. The grader uses 0."}}
+    },
+    {
+      "name": "aa-older-keys-of-the-report-suite",
+      "platform": "aa",
+      "snapshot": {"reportSuite": {"RSID": "older"}, "captured": "2026-12-01T10:00:00+00:00"},
+      "remove": ["report_suite", "captured_at", "tool_version"],
+      "expect": {"links": {}, "fields": {"snapshot": {"snapshot": {"id": "older", "name": "older", "taken_at": "2026-12-01T10:00:00+00:00", "exporter_version": "unknown"}}}}
+    },
+    {
+      "name": "aa-optional-lists-missing",
+      "platform": "aa",
+      "snapshot": {"segments": null},
+      "remove": ["calculated_metrics"],
+      "expect": {"links": {}}
+    },
+    {
+      "name": "aa-required-list-missing",
+      "platform": "aa",
+      "remove": ["metrics"],
+      "expect": {"links": {}},
+      "differs": {"sdr-grader": {"accepted": false, "reason": "The grader does not grade an export that was cut short as if it were clean."}}
+    },
+    {
+      "name": "aa-list-of-the-wrong-type",
+      "platform": "aa",
+      "snapshot": {"segments": {}},
+      "expect": {"accepted": false}
+    },
+    {
+      "name": "aa-record-without-an-id",
+      "platform": "aa",
+      "snapshot": {"dimensions": [{"name": "Page"}]},
+      "expect": {"accepted": false}
+    },
+    {
+      "name": "aa-two-segments-with-one-id",
+      "platform": "aa",
+      "snapshot": {"segments": [{"id": "s1", "name": "Mobile"}, {"id": "s1", "name": "Desktop"}]},
+      "expect": {"links": {}},
+      "differs": {"sdr-grader": {"accepted": false, "reason": "The grader cannot tell which of two different records to grade. The visualizer shows the snapshot with a warning."}}
+    },
+    {
+      "name": "cja-segment-names-dimensions-and-metrics",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{
+          "segment_id": "s1", "nesting_depth": 2, "container_type": "visitors",
+          "dimension_references": ["page"], "metric_references": ["orders"], "other_segment_references": [],
+          "definition_json": {"func": "container", "context": "visitors", "pred": {"func": "and", "preds": [
+            {"func": "streq", "str": "metrics/revenue", "val": {"func": "attr", "name": "variables/page"}},
+            {"func": "event-exists", "evt": {"func": "event", "name": "metrics/orders"}}
+          ]}}
+        }]}
+      },
+      "expect": {"links": {"s1": ["metrics/orders", "variables/page"]}, "fields": {"segments": {"s1": {"container_types": ["visitors"]}}}}
+    },
+    {
+      "name": "cja-segment-wraps-an-operand-in-a-total",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{
+          "segment_id": "s1",
+          "dimension_references": ["page"], "metric_references": ["orders"], "other_segment_references": [],
+          "definition_json": {"func": "container", "context": "sessions", "pred": {"func": "or", "preds": [
+            {"func": "gt", "num": 1, "val": {"func": "total", "evt": {"func": "event", "name": "metrics/orders"}}},
+            {"func": "gt", "num": 1, "val": {"func": "total-distinct", "field": {"func": "attr", "name": "variables/page"}}}
+          ]}}
+        }]}
+      },
+      "expect": {"links": {"s1": ["metrics/orders", "variables/page"]}, "fields": {"segments": {"s1": {"container_types": ["sessions"]}}}}
+    },
+    {
+      "name": "cja-sequence-of-steps",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{
+          "segment_id": "s1",
+          "dimension_references": ["channel", "page"], "metric_references": [], "other_segment_references": [],
+          "definition_json": {"func": "container", "context": "visitors", "pred": {"func": "sequence", "stream": [
+            {"func": "container", "context": "visits", "pred": {"func": "exists", "val": {"func": "attr", "name": "variables/page"}}},
+            {"func": "container", "context": "hits", "pred": {"func": "exists", "val": {"func": "attr", "name": "variables/channel"}}}
+          ]}}
+        }]}
+      },
+      "expect": {"links": {"s1": ["variables/channel", "variables/page"]}, "fields": {"segments": {"s1": {"container_types": ["visitors", "visits", "hits"]}}}}
+    },
+    {
+      "name": "cja-segment-names-another-segment",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [
+          {"segment_id": "s1", "dimension_references": [], "metric_references": [], "other_segment_references": ["s2"], "definition_json": {"func": "container", "context": "hits", "pred": {"func": "and", "preds": [{"segment": "s2"}]}}},
+          {"segment_id": "s2"}
+        ]}
+      },
+      "expect": {"links": {"s1": ["s2"]}}
+    },
+    {
+      "name": "cja-calculated-metric-names-metrics-a-segment-and-a-dimension",
+      "platform": "cja",
+      "snapshot": {
+        "calculated_metrics": {"metrics": [{
+          "metric_id": "c1", "metric_name": "Rate", "complexity_score": 12.5,
+          "metric_references": ["orders", "revenue"], "segment_references": ["s1"], "dimension_references": ["page"],
+          "definition_json": {"func": "divide",
+            "col1": {"func": "segment", "segment_id": "s1", "metric": {"func": "metric", "name": "metrics/orders"}},
+            "col2": {"func": "add", "col1": {"func": "metric", "name": "metrics/revenue"}, "col2": {"func": "count-distinct", "field": {"func": "attr", "name": "variables/page"}}}}
+        }]}
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "metrics/revenue", "s1", "variables/page"]}, "fields": {"calculated_metrics": {"c1": {"name": "Rate", "complexity_score": 12.5}}}}
+    },
+    {
+      "name": "cja-calculated-metric-names-another",
+      "platform": "cja",
+      "snapshot": {
+        "calculated_metrics": {"metrics": [
+          {"metric_id": "c1", "metric_references": ["c2"], "segment_references": ["s2"], "dimension_references": [], "definition_json": {"func": "metric", "name": "c2", "filters": [{"func": "segment-ref", "id": "s2"}]}},
+          {"metric_id": "c2", "metric_references": ["orders"], "segment_references": [], "dimension_references": [], "definition_json": {"func": "metric", "name": "metrics/orders"}}
+        ]}
+      },
+      "expect": {"links": {"c1": ["c2", "s2"], "c2": ["metrics/orders"]}}
+    },
+    {
+      "name": "cja-lists-as-json-text",
+      "platform": "cja",
+      "snapshot": {
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": "[\"orders\"]", "segment_references": "[]", "dimension_references": "[]", "definition_json": {"func": "metric", "name": "metrics/orders"}}]}
+      },
+      "expect": {"links": {"c1": ["metrics/orders"]}}
+    },
+    {
+      "name": "cja-dimensions-and-variables-are-one-namespace",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{"segment_id": "s1", "dimension_references": ["channel"], "metric_references": [], "other_segment_references": [], "definition_json": {"func": "exists", "val": {"func": "attr", "name": "dimensions/channel"}}}]}
+      },
+      "expect": {"links": {"s1": ["variables/channel"]}}
+    },
+    {
+      "name": "cja-long-schema-path-in-an-id",
+      "platform": "cja",
+      "snapshot": {
+        "dimensions": [{"id": "variables/_example.web.pageName"}, {"id": "variables/_example.app.pageName"}],
+        "segments": {"segments": [{"segment_id": "s1", "dimension_references": ["_example.web.pageName"], "metric_references": [], "other_segment_references": [], "definition_json": {"func": "exists", "val": {"func": "attr", "name": "variables/_example.web.pageName"}}}]}
+      },
+      "expect": {"links": {"s1": ["variables/_example.web.pageName"]}}
+    },
+    {
+      "name": "cja-derived-field-with-a-row-among-the-dimensions",
+      "platform": "cja",
+      "snapshot": {
+        "dimensions": [{"id": "variables/df", "name": "Old label", "description": "Old text", "type": "integer", "tags": ["web"], "created": "2026-01-01"}],
+        "derived_fields": {"summary": {}, "fields": [{"component_id": "variables/df", "component_name": "Grouped page", "description": "Groups pages", "component_type": "Dimension", "output_type": "string"}]},
+        "segments": {"segments": [{"segment_id": "s1", "dimension_references": ["df"], "metric_references": [], "other_segment_references": [], "definition_json": {"func": "exists", "val": {"func": "attr", "name": "variables/df"}}}]}
+      },
+      "expect": {"links": {"s1": ["variables/df"]}, "fields": {"derived_fields": {"variables/df": {"name": "Grouped page", "description": "Groups pages", "data_type": "string", "component_type": "derived_field", "tags": [], "created_at": null}}}},
+      "differs": {"sdr-grader": {"fields": {"derived_fields": {"variables/df": {"tags": ["web"], "created_at": "2026-01-01"}}}, "reason": "The grader joins the two rows, so that SCH-001 does not report one component twice. What the derived field itself has wins. The visualizer keeps both rows as exported."}}
+    },
+    {
+      "name": "cja-derived-field-without-a-type",
+      "platform": "cja",
+      "snapshot": {
+        "dimensions": [],
+        "derived_fields": {"fields": [{"component_id": "variables/df"}]},
+        "segments": {"segments": [{"segment_id": "s1", "dimension_references": ["df"], "metric_references": [], "other_segment_references": [], "definition_json": {"func": "exists", "val": {"func": "attr", "name": "variables/df"}}}]}
+      },
+      "expect": {"links": {"s1": ["variables/df"]}},
+      "differs": {"sdr-visualizer": {"links": {}, "reason": "The visualizer looks for a short name among one kind, and this older record does not say if the field is a metric or a dimension. The grader finds the full ID in the definition."}}
+    },
+    {
+      "name": "cja-empty-lists-of-an-older-exporter",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{"segment_id": "s1", "dimension_references": [], "metric_references": [], "other_segment_references": [], "definition_json": {"func": "exists", "val": {"func": "attr", "name": "variables/page"}}}]}
+      },
+      "expect": {"links": {"s1": ["variables/page"]}},
+      "differs": {"sdr-visualizer": {"links": {}, "reason": "The visualizer reads CJA references only from the lists of the exporter. Exporters before 3.13.7 left some of them empty."}}
+    },
+    {
+      "name": "cja-short-names-without-a-definition",
+      "platform": "cja",
+      "snapshot": {
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": ["orders"], "segment_references": ["s1"]}]}
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "s1"]}},
+      "differs": {"sdr-grader": {"links": {"c1": ["s1"]}, "reason": "The grader takes a short name as an ID only when the definition has the full one, so that it scores no guess."}}
+    },
+    {
+      "name": "cja-full-ids-without-a-definition",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{"segment_id": "s1", "dimension_references": ["variables/page"], "metric_references": ["metrics/orders"], "other_segment_references": ["s2"]}, {"segment_id": "s2", "dimension_references": "[\"variables/channel\"]"}]}
+      },
+      "expect": {"links": {"s1": ["metrics/orders", "s2", "variables/page"], "s2": ["variables/channel"]}}
+    },
+    {
+      "name": "cja-dimension-list-of-a-calculated-metric-without-a-definition",
+      "platform": "cja",
+      "snapshot": {
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": ["metrics/orders"], "segment_references": [], "dimension_references": ["variables/page"]}]}
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "variables/page"]}},
+      "differs": {"sdr-grader": {"links": {"c1": ["metrics/orders"]}, "reason": "A known gap: the grader does not read this list of a calculated metric. It finds the dimension when the definition is there."}}
+    },
+    {
+      "name": "cja-short-name-of-two-metrics",
+      "platform": "cja",
+      "snapshot": {
+        "metrics": [{"id": "metrics/orders"}, {"id": "metrics/web/orders"}],
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": ["orders"], "segment_references": [], "dimension_references": [], "definition_json": {"func": "metric", "name": "metrics/web/orders"}}]}
+      },
+      "expect": {"links": {"c1": ["metrics/web/orders"]}},
+      "differs": {"sdr-visualizer": {"links": {}, "reason": "The visualizer reads only the short name and does not choose between two metrics. The grader finds the full ID in the definition."}}
+    },
+    {
+      "name": "cja-short-name-of-a-metric-that-is-not-in-the-snapshot",
+      "platform": "cja",
+      "snapshot": {
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": ["orders"], "segment_references": [], "dimension_references": [], "definition_json": {"func": "metric", "name": "metrics/web/orders"}}]}
+      },
+      "expect": {"links": {}},
+      "differs": {"sdr-visualizer": {"links": {"c1": ["metrics/orders"]}, "reason": "A known limit: the list has only the short name, and one metric in the snapshot has it. The grader sees in the definition that another metric is meant."}}
+    },
+    {
+      "name": "cja-one-id-for-a-metric-and-a-segment",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{"segment_id": "metrics/orders"}]},
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": ["orders"], "segment_references": [], "dimension_references": [], "definition_json": {"func": "metric", "name": "metrics/orders"}}]}
+      },
+      "expect": {"links": {"c1": ["metrics/orders"]}},
+      "differs": {"sdr-visualizer": {"links": {}, "reason": "A link of the report names only an ID, so a short name must not lead to an ID of two kinds. The grader compares IDs without their kind."}}
+    },
+    {
+      "name": "cja-lists-as-comma-separated-text",
+      "platform": "cja",
+      "snapshot": {
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": "metrics/orders, metrics/revenue", "segment_references": "-"}]}
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "metrics/revenue"]}},
+      "differs": {"sdr-visualizer": {"links": {}, "reason": "The visualizer reads lists and JSON text. The adapter guide keeps the comma form open as a question."}}
+    },
+    {
+      "name": "cja-reference-to-the-wrong-kind",
+      "platform": "cja",
+      "snapshot": {
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": ["page"], "segment_references": [], "dimension_references": [], "definition_json": {"func": "metric", "name": "variables/page"}}]}
+      },
+      "expect": {"links": {}},
+      "differs": {"sdr-grader": {"links": {"c1": ["variables/page"]}, "reason": "The visualizer looks for a metric only among metrics. The grader asks only whether the ID exists, so that it reports no broken reference for an ID that is there."}}
+    },
+    {
+      "name": "cja-nesting-depth-of-the-exporter",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{"segment_id": "s1", "nesting_depth": 4, "definition_json": {"func": "container", "context": "visitors", "pred": {"func": "and", "preds": [{"func": "or", "preds": [{"func": "container", "context": "hits", "pred": {"func": "exists"}}]}]}}}]}
+      },
+      "expect": {"links": {}, "fields": {"segments": {"s1": {"nesting_depth": 4, "container_types": ["visitors", "hits"]}}}},
+      "differs": {"sdr-grader": {"fields": {"segments": {"s1": {"nesting_depth": 2}}}, "reason": "The grader counts containers, so that one threshold fits CJA and AA. The visualizer shows the exported value."}}
+    },
+    {
+      "name": "cja-container-type-without-a-definition",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{"segment_id": "s1", "nesting_depth": 3, "container_type": "visits"}, {"segment_id": "s2", "container_type": ["visits"], "definition_json": "not json"}]}
+      },
+      "expect": {"links": {}, "fields": {"segments": {"s1": {"nesting_depth": 3, "container_types": ["visits"]}, "s2": {"nesting_depth": 0, "container_types": []}}}}
+    },
+    {
+      "name": "cja-allocation-on-each-metric",
+      "platform": "cja",
+      "snapshot": {
+        "calculated_metrics": {"metrics": [
+          {"metric_id": "c1", "definition_json": {"func": "divide", "col1": {"func": "metric", "name": "x", "allocation-model": {"func": "allocation-lastTouch"}}, "col2": {"func": "metric", "name": "y", "allocation-model": {"func": "allocation-linear"}}}},
+          {"metric_id": "c2", "definition_json": {"func": "metric", "name": "x", "attribution": "firstTouch", "allocation": "visit"}},
+          {"metric_id": "c3", "definition_json": {"func": "metric", "name": "x", "attribution": 3}}
+        ]}
+      },
+      "expect": {"links": {}, "fields": {"calculated_metrics": {"c1": {"attribution_model": "lastTouch; linear"}, "c2": {"attribution_model": "firstTouch", "allocation": "visit"}, "c3": {"attribution_model": null}}}}
+    },
+    {
+      "name": "cja-owner-as-an-object",
+      "platform": "cja",
+      "snapshot": {
+        "metrics": [{"id": "metrics/a", "owner": {"id": 7, "name": "A. Person"}}, {"id": "metrics/b", "owner": {"id": 7, "name": ""}}, {"id": "metrics/c", "owner": {}}],
+        "dimensions": [{"id": "variables/page", "owner": {"imsUserId": "ims", "email": "owner@example.com"}}]
+      },
+      "expect": {"links": {}, "fields": {
+        "metrics": {"metrics/a": {"owner": "A. Person"}, "metrics/b": {"owner": "7"}, "metrics/c": {"owner": null}},
+        "dimensions": {"variables/page": {"owner": "owner@example.com"}}
+      }}
+    },
+    {
+      "name": "cja-owner-object-with-an-empty-name",
+      "platform": "cja",
+      "snapshot": {"metrics": [{"id": "metrics/a", "owner": {"name": "N/A", "email": "owner@example.com"}}]},
+      "expect": {"links": {}, "fields": {"metrics": {"metrics/a": {"owner": "owner@example.com"}}}},
+      "differs": {"sdr-visualizer": {"fields": {"metrics": {"metrics/a": {"owner": "N/A"}}}, "reason": "A known gap: the exporter skips such a name and tries the next field, and the visualizer shows it."}}
+    },
+    {
+      "name": "cja-owner-object-as-json-text",
+      "platform": "cja",
+      "snapshot": {"metrics": [{"id": "metrics/a", "owner": "{\"id\": 7, \"name\": \"A. Person\"}"}]},
+      "expect": {"links": {}, "fields": {"metrics": {"metrics/a": {"owner": "A. Person"}}}},
+      "differs": {
+        "sdr-visualizer": {"fields": {"metrics": {"metrics/a": {"owner": "{\"id\": 7, \"name\": \"A. Person\"}"}}}, "reason": "A known gap of both tools: an export without --json-typed holds the object as text, and they take the text as the name."},
+        "sdr-grader": {"fields": {"metrics": {"metrics/a": {"owner": "{\"id\": 7, \"name\": \"A. Person\"}"}}}, "reason": "A known gap of both tools: an export without --json-typed holds the object as text, and they take the text as the name."}
+      }
+    },
+    {
+      "name": "cja-owner-placeholder",
+      "platform": "cja",
+      "snapshot": {
+        "metrics": [{"id": "metrics/a", "owner": "Unknown User"}, {"id": "metrics/b", "owner": null}, {"id": "metrics/c", "owner": " A. Person "}]
+      },
+      "expect": {"links": {}, "fields": {"metrics": {"metrics/a": {"owner": "Unknown User"}, "metrics/b": {"owner": null}, "metrics/c": {"owner": " A. Person "}}}},
+      "differs": {"sdr-grader": {"fields": {"metrics": {"metrics/a": {"owner": null}, "metrics/c": {"owner": "A. Person"}}}, "reason": "GOV-004 looks for a person to ask. The visualizer shows the text as exported."}}
+    },
+    {
+      "name": "cja-text-fields-and-placeholders",
+      "platform": "cja",
+      "snapshot": {
+        "metrics": [
+          {"id": "metrics/a", "title": "A", "description": "-", "dataType": "currency", "polarity": "Negative", "tags": "[\"one\"]", "created": "2026-01-01", "modified": 5},
+          {"component_id": "metrics/b", "name": null, "description": " Two ", "type": "integer", "tags": [null, {"name": "one"}, {"id": "two"}]}
+        ],
+        "calculated_metrics": {"metrics": [{"id": "c1", "name": "One", "description": "-", "created_at": "2026-01-02"}]}
+      },
+      "expect": {"links": {}, "fields": {
+        "metrics": {
+          "metrics/a": {"name": "A", "description": null, "data_type": "currency", "polarity": "negative", "tags": ["one"], "created_at": "2026-01-01", "modified_at": null},
+          "metrics/b": {"name": "metrics/b", "description": "Two", "data_type": "integer", "polarity": null, "tags": ["one", "two"]}
+        },
+        "calculated_metrics": {"c1": {"name": "One", "description": null, "created_at": "2026-01-02", "complexity_score": 0.0}}
+      }}
+    },
+    {
+      "name": "cja-sections-as-bare-lists-or-missing",
+      "platform": "cja",
+      "snapshot": {"segments": [{"segment_id": "s1", "segment_name": "Mobile"}], "calculated_metrics": null, "derived_fields": {"summary": {}}},
+      "expect": {"links": {}, "fields": {"segments": {"s1": {"name": "Mobile"}}, "snapshot": {"snapshot": {"id": "dv_example", "name": "Example", "exporter_version": "3.17.0"}}}}
+    },
+    {
+      "name": "cja-required-list-missing",
+      "platform": "cja",
+      "remove": ["dimensions"],
+      "expect": {"accepted": false}
+    },
+    {
+      "name": "cja-section-of-the-wrong-type",
+      "platform": "cja",
+      "snapshot": {"segments": {"segments": {}}},
+      "expect": {"accepted": false}
+    },
+    {
+      "name": "cja-data-view-id-missing",
+      "platform": "cja",
+      "snapshot": {"metadata": {"Data View Name": "Example"}},
+      "expect": {"accepted": false}
+    },
+    {
+      "name": "cja-definition-that-repeats-a-key",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{"segment_id": "s1", "definition_json": "{\"func\": \"and\", \"func\": \"or\"}"}]}
+      },
+      "expect": {"accepted": false}
+    },
+    {
+      "name": "cja-numbers-as-text",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{"segment_id": "s1", "nesting_depth": "3"}]},
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "complexity_score": "12.5"}]}
+      },
+      "expect": {"links": {}, "fields": {"segments": {"s1": {"nesting_depth": 3}}, "calculated_metrics": {"c1": {"complexity_score": 12.5}}}}
+    },
+    {
+      "name": "cja-nesting-depth-that-is-not-a-number",
+      "platform": "cja",
+      "snapshot": {"segments": {"segments": [{"segment_id": "s1", "nesting_depth": "deep"}]}},
+      "expect": {"accepted": false},
+      "differs": {"sdr-grader": {"accepted": true, "links": {}, "fields": {"segments": {"s1": {"nesting_depth": 0}}}, "reason": "A trend of the visualizer skips the snapshot, so that it charts no made-up value. The grader uses 0."}}
+    }
+  ]
+}

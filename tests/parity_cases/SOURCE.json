@@ -1,0 +1,8 @@
+{
+  "repository": "sdr-visualizer",
+  "folder": "tests/parity_cases",
+  "files": {
+    "adapter-cases.json": "db8166cdc402b2dba5daf5f4a01fcc58086e3ca6fefca268c93823f01c10ab88",
+    "loader.py": "0c2679612e22df1930a3ace9b55cbb934fcad0e7a2e88f63638a629bead67f2a"
+  }
+}
