@@ -298,9 +298,11 @@ shared helpers must be mirrored to the sibling repository in the same cycle:
 - `_optional_timestamp` keeps `created_at` / `modified_at` only when already a
   non-empty string, so malformed timestamp scalars become missing values.
 - `_optional_str` (CJA) guards derived-field `data_type` with the same
-  `str(x) if x else None` coercion used by the visualizer. Grader-side `owner`
-  safety comes through `_normalize_owner`: a different mechanism with the same
-  defensive outcome, so no owner-specific `_optional_str` mirror is needed.
+  `str(x) if x else None` coercion used by the visualizer.
+- `_normalize_owner` (CJA) reads the name inside an owner object, with the field
+  order that `cja_auto_sdr` uses. The visualizer does the same in
+  `adapters/owners.py`. In the grader only, a placeholder such as "Unknown User"
+  and a bare number are no owner, because GOV-004 looks for a person to ask.
 - `_parse_definition_json` (CJA) limits every decoded `definition_json` value
   to depth 100 and 10,000 nodes before the object-shape fallback, so a decoded
   list or scalar cannot skip the definition budget. The budget runs before the

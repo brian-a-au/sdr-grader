@@ -3,6 +3,14 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+- A CJA component whose owner is an object, e.g., `{"id": 1, "name": "A. Person"}`,
+  now has that owner. `cja_auto_sdr` writes such an object with `--json-typed`.
+  Before, the grader read it as having no owner. This can change
+  GOV-004, which no bundled pack turns on. Grades from the bundled packs stay the
+  same.
+
 ## 1.11.3 — 2026-12-23
 
 Published December 23, 2026 as a scoped public preview. Announcement remains

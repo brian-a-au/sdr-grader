@@ -813,8 +813,7 @@ def _optional_str(value: Any) -> str | None:
     than becoming the string "0" — matching the pre-existing
     `str(x) if x else None` pattern the metric/dimension path already used.
     Mirrored from sdr-visualizer's copy; owner needs no
-    equivalent here — `_normalize_owner` already reduces a non-string owner
-    to None by a different mechanism."""
+    equivalent here — `_normalize_owner` returns text or None."""
     return str(value) if value else None
 
 
@@ -961,6 +960,34 @@ _OWNER_SENTINELS_EMPTY = frozenset(
 )
 
 
+# The order that cja_auto_sdr uses when it turns an owner object into a name.
+# sdr-visualizer has the same list in adapters/owners.py.
+_OWNER_FIELDS = (
+    "name",
+    "fullName",
+    "full_name",
+    "ownerFullName",
+    "login",
+    "email",
+    "imsUserId",
+    "id",
+)
+
+
+# Text that cja_auto_sdr reads as an empty field of an owner object.
+_OWNER_EMPTY_FIELDS = frozenset({"<na>", "n/a", "nan", "none", "null"})
+
+
+def _owner_field_text(value: Any) -> str:
+    """Return one field of an owner object as text, or "" when it names nobody."""
+    if isinstance(value, str):
+        text = value.strip()
+        return "" if text.lower() in _OWNER_EMPTY_FIELDS else text
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return ""
+    return str(value) if _present(value) else ""
+
+
 def _normalize_owner(value: Any) -> str | None:
     """Treat Adobe API sentinel strings as missing.
 
@@ -969,9 +996,13 @@ def _normalize_owner(value: Any) -> str | None:
     (or similar placeholders). Letting those flow through as truthy values
     silently defeats GOV-004. See docs/threshold_calibration.md for the
     corpus evidence that prompted this.
+
+    An export can also hold the owner object of the Adobe API, e.g.,
+    ``{"id": 1, "name": "A. Person"}``. Its first filled field names the owner.
     """
-    if value is None:
-        return None
+    if isinstance(value, dict):
+        names = (_owner_field_text(value.get(key)) for key in _OWNER_FIELDS)
+        value = next(filter(None, names), None)
     if not isinstance(value, str):
         return None
     stripped = value.strip()
