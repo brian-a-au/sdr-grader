@@ -37,17 +37,16 @@ rules:
     platforms: [cja, aa]
     check: segments_missing_descriptions
     params:
-      threshold: 1.00           # pragmatic: fire only when every segment
-                                # lacks a description (the historical
-                                # compatibility-cohort p95 had no signal for
-                                # anything tighter)
+      threshold: 1.00           # pragmatic: never fires. The share must be
+                                # above the threshold, and it cannot exceed
+                                # 1.00. See docs/RUBRIC_AUDIT.md.
     rationale: |
       Segment intent is exactly the kind of audience-defining decision
       that must be documented; future analysts inherit the segment without
       the conversation that produced it. Real-world adoption of segment
-      descriptions was low in the historical compatibility cohort. The
-      maintainer-selected threshold flags only tenants where literally every
-      segment is undocumented.
+      descriptions was low in the historical compatibility cohort, so this
+      pack does not report it: at threshold 1.00 the rule never fires. Use
+      the strict pack to report missing descriptions.
     remediation: |
       Add concise descriptions explaining who the segment captures and
       why.

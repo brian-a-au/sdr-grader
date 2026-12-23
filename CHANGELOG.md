@@ -3,6 +3,12 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+- The `pragmatic` pack and the rubric audit now say that CALC-001 and SEG-005
+  never fire in that pack. Their texts said that the rules fire when nothing has
+  a description. No grade changes.
+
 ## 1.11.2 — 2026-12-22
 
 Published December 22, 2026 as a scoped public preview. Announcement remains
