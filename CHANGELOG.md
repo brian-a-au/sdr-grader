@@ -5,8 +5,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.11.3 — 2026-12-23
 
-A scoped public preview. Announcement remains on HOLD; see the
-[release record](docs/releases/1.11.3-readiness.md).
+Published December 23, 2026 as a scoped public preview. Announcement remains
+on HOLD; see the [release record](docs/releases/1.11.3-readiness.md).
 
 1.11.3 fixes a segment reference that the grader missed in AA snapshots. This
 grading fix changes some grades of snapshots that graded before, and the
