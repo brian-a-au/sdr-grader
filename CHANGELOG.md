@@ -3,17 +3,34 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.11.3 — 2026-12-23
 
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.11.3-readiness.md).
+
+1.11.3 fixes a segment reference that the grader missed in AA snapshots. This
+grading fix changes some grades of snapshots that graded before, and the
+`--fail-below` result can change: SCH-002, SEG-004, CALC-002, CALC-014 and
+ATTR-003. It applies only to AA snapshots with a definition that names a segment
+in a `segment` node. No threshold, severity, weight, rule set or pack version
+changes.
+
+- An AA calculated metric or segment that names a segment by `segment_id`, or
+  else by `id`, now refers to it, as it already did in CJA. Before, the grader
+  missed that reference.
+  - SEG-004 can find a cycle of such segments.
+  - SCH-002 can find a segment that names a missing one.
+  - SCH-002 and CALC-002 still leave a missing segment of a calculated metric out
+    of the score. They count it only when its IDs disagree or are malformed, or
+    when the same ID is also used for something other than a segment.
+    If a rule then has no other reference to check, it counts as not assessed.
+    The score can move a little without a new finding.
+  - CALC-014 and ATTR-003 count the segment when they compare the references of
+    two metrics. They no longer report two metrics that are alike except for
+    their segments.
 - The `pragmatic` pack and the rubric audit now say that CALC-001 and SEG-005
   never fire in that pack. Their texts said that the rules fire when nothing has
   a description. No grade changes.
-- An AA calculated metric or segment that names a segment by `segment_id` now
-  refers to it, as it already did in CJA. Before, the grader missed that
-  reference. SEG-004 can now find a cycle of such segments, and SCH-002 can find a
-  segment that names a missing one. CALC-014 and ATTR-003 now count this
-  segment when they compare the references of two metrics. A grade can change for a
-  snapshot with such definitions.
 
 ## 1.11.2 — 2026-12-22
 
