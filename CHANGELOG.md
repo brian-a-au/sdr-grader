@@ -8,6 +8,12 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 - The `pragmatic` pack and the rubric audit now say that CALC-001 and SEG-005
   never fire in that pack. Their texts said that the rules fire when nothing has
   a description. No grade changes.
+- An AA calculated metric or segment that names a segment by `segment_id` now
+  refers to it, as it already did in CJA. Before, the grader missed that
+  reference. SEG-004 can now find a cycle of such segments, and SCH-002 can find a
+  segment that names a missing one. CALC-014 and ATTR-003 now count this
+  segment when they compare the references of two metrics. A grade can change for a
+  snapshot with such definitions.
 
 ## 1.11.2 — 2026-12-22
 

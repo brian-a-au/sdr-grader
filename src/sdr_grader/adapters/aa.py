@@ -311,12 +311,30 @@ def _calc_from_record(record: Any, *, index: int | None = None) -> CalculatedMet
 _AA_REF_PREFIXES = ("metrics/", "variables/", "segments/", "calculatedMetrics/")
 
 
+_SEGMENT_ID_KEYS = ("segment_id", "id")
+_SEGMENT_DEFINITION_KEYS = ("container", "pred", "definition")
+
+
+def _aa_segment_node_ids(node: dict[str, Any]) -> list[str]:
+    """Return the IDs in a `segment` node, the one it refers to first.
+
+    aa_auto_sdr reads `segment_id`; `id` is the fallback, as in CJA. A `name` is
+    a label, not an ID. A node that holds a definition describes a segment and
+    does not refer to one.
+    """
+    if node.get("func") != "segment" or any(key in node for key in _SEGMENT_DEFINITION_KEYS):
+        return []
+    slots = (node.get(key) for key in _SEGMENT_ID_KEYS)
+    return [slot for slot in slots if isinstance(slot, str) and slot.strip()]
+
+
 def _aa_node_refs(node: dict[str, Any], *, include_args: bool = True) -> list[str]:
     """Read reference-bearing AST slots, never predicate literals or labels.
 
     Adobe's segment definition contract uses attr/name and event/name;
     calculated metrics use metric/name. segment-ref/id is the API-client
-    representation of a saved segment filter. Keep each ID as supplied.
+    representation of a saved segment filter, and segment/segment_id is the
+    exporter's. Keep each ID as supplied.
     Legacy exported formulas also carry namespaced IDs directly in args.
     """
     refs: list[str] = []
@@ -326,6 +344,8 @@ def _aa_node_refs(node: dict[str, Any], *, include_args: bool = True) -> list[st
         value = node.get("name")
     elif func == "segment-ref":
         value = node.get("id")
+    elif func == "segment":
+        value = next(iter(_aa_segment_node_ids(node)), None)
     if isinstance(value, str) and value:
         refs.append(value)
     args = node.get("args")
@@ -761,7 +781,19 @@ def _aa_reference_classifications(
                 if isinstance(func, str)
                 else None
             )
-            value = node.get("id" if func == "segment-ref" else "name")
+            segment_ids = _aa_segment_node_ids(node)
+            if segment_ids:
+                kind = "segment"
+                value = segment_ids[0]
+                slots = [node.get(key) for key in _SEGMENT_ID_KEYS]
+                if any(slot is not None and not isinstance(slot, str) for slot in slots):
+                    block_malformed([value, *slots])
+                if len(set(segment_ids)) > 1:
+                    for ref in segment_ids:
+                        if ref in blockers:
+                            blockers[ref].add("ambiguous")
+            else:
+                value = node.get("id" if func == "segment-ref" else "name")
             if isinstance(value, str) and value in kinds:
                 if kind and value.strip():
                     kinds[value].add(kind)
@@ -770,7 +802,7 @@ def _aa_reference_classifications(
             if kind and isinstance(value, (dict, list)):
                 block_malformed(value)
             if kind is None:
-                for key in ("id", "name"):
+                for key in ("id", "segment_id", "name"):
                     unknown = node.get(key)
                     if isinstance(unknown, str) and unknown in blockers:
                         blockers[unknown].add("unknown")
