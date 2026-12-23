@@ -8,15 +8,16 @@ rules:
     platforms: [cja, aa]
     check: calc_metrics_missing_descriptions
     params:
-      threshold: 1.00           # pragmatic: fire only when every calc
-                                # metric lacks a description
+      threshold: 1.00           # pragmatic: never fires. The share must be
+                                # above the threshold, and it cannot exceed
+                                # 1.00. See docs/RUBRIC_AUDIT.md.
     rationale: |
       Calculated metrics carry definitional choices (attribution, allocation,
       formula assumptions) that are invisible from the formula alone. Real-
       world adoption of calc-metric descriptions is essentially zero in the
-      historical compatibility cohort. The maintainer-selected threshold
-      flags only the most undocumented tenants, and the low severity keeps
-      this rule from dominating a grade.
+      historical compatibility cohort, so this pack does not report it: at
+      threshold 1.00 the rule never fires. Use the strict pack to report
+      missing descriptions.
     remediation: |
       Add concise descriptions explaining what the metric measures, when to
       use it, and which attribution / allocation choices were made.

@@ -61,7 +61,7 @@ Dispositions mean:
 |---|---|---|
 | SEG-002 | Solid | Uses normalized `Segment.container_types` to detect mixed CJA or AA container scopes. |
 | SEG-004 | Solid | Detects cycles in normalized `Segment.references`. |
-| SEG-005 | Solid | Measures the missing-description ratio across normalized segments. |
+| SEG-005 | Solid | Measures the missing-description ratio across normalized segments. Never fires in `pragmatic`; see [Missing descriptions in `pragmatic`](#missing-descriptions-in-pragmatic). |
 | SEG-006 | Solid | Canonicalizes normalized `Segment.definition` values to detect duplicate definitions. |
 | SEG-007 | Solid | Enforces the pack's maximum normalized `Segment.nesting_depth`. |
 
@@ -69,7 +69,7 @@ Dispositions mean:
 
 | Rule | Disposition | Runtime-aligned note |
 |---|---|---|
-| CALC-001 | Solid | Measures the missing-description ratio across normalized `CalculatedMetric` records. |
+| CALC-001 | Solid | Measures the missing-description ratio across normalized `CalculatedMetric` records. Never fires in `pragmatic`; see [Missing descriptions in `pragmatic`](#missing-descriptions-in-pragmatic). |
 | CALC-002 | Solid | Applies the same policy partition as SCH-002 to calculated-metric references; excluded-only cases are not assessed. |
 | CALC-003 | Solid | Enforces the pack threshold against normalized `CalculatedMetric.complexity_score`. |
 | CALC-014 | Solid | Uses Jaccard similarity over normalized `CalculatedMetric.references` to find near-duplicates. Similar metrics form one group, and each metric is listed once. Each metric is similar to at least one other metric in its group, but not always to all of them. |
@@ -94,6 +94,20 @@ the common baseline as a default quality defect.
 Those observations predate a fix to the CJA adapter, which did not read the
 attribution model of a real export and so gave every calculated metric an empty
 one. The two rules need a new measurement before a decision to bundle them.
+
+## Missing descriptions in `pragmatic`
+
+CALC-001 and SEG-005 never fire in `pragmatic`. Their threshold is 1.00, the
+share of items with no description must be above it, and a share cannot exceed
+1.00. The report counts both rules as passed. `strict` reports missing
+descriptions with a threshold of 0.95.
+
+The threshold stays, because in the private snapshots the gap is the common
+case. No calculated metric has a description in 27 of the 31 implementations
+that have calculated metrics, and no segment has one in 30 of the 41 that have
+segments. A threshold that can fire would report the same implementations as
+`strict`. These are counts, not calibration evidence. A change needs the
+calibration process and a full tier release.
 
 ## Governance (3 bundled rules)
 
