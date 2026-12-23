@@ -512,6 +512,34 @@ def test_segment_definition_references_are_normalized():
     ]
 
 
+def test_segments_that_name_each_other_by_segment_id_are_a_cycle():
+    """aa_auto_sdr writes the saved segment inside another as `segment_id`."""
+    from _rule_test_helpers import ctx
+    from sdr_grader.rules.checks.segments import check_circular_segments
+
+    impl = adapt(
+        _minimal_snapshot(
+            segments=[
+                {
+                    "id": ident,
+                    "name": ident,
+                    "definition": {
+                        "func": "segment",
+                        "container": {
+                            "func": "container",
+                            "context": "hits",
+                            "pred": {"func": "segment", "segment_id": target},
+                        },
+                    },
+                }
+                for ident, target in (("s1", "s2"), ("s2", "s1"))
+            ]
+        )
+    )
+    assert [segment.references for segment in impl.segments] == [["s2"], ["s1"]]
+    assert check_circular_segments(impl, ctx("SEG-004"))
+
+
 @pytest.mark.parametrize(
     ("section", "record", "message"),
     [

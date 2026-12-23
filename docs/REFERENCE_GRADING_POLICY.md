@@ -35,6 +35,7 @@ existing duplicate-segment validation remains unchanged.
 | Source or condition | Result |
 |---|---|
 | AA `func: segment-ref` with a nonempty string `id` | Segment typing from the full definition, including outer filters |
+| AA `func: segment` with a nonempty string `segment_id`, or else `id` | Segment typing; conflicting or malformed identity slots block exemption. A `name` is a label. A node with `container`, `pred` or `definition` describes a segment and is no reference |
 | CJA `func: segment-ref` or `segment`, scalar `segment_id` or existing `id` fallback | Segment typing; conflicting identity slots block exemption |
 | CJA `segment` object/list identity wrapper | Supported only when usable identity candidates agree; preserve existing first-selected canonical reference even if ambiguous |
 | `metric/name`, `event/name`, `attr/name` | Metric, metric, dimension: remain scoring candidates |

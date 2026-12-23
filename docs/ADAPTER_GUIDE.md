@@ -333,6 +333,9 @@ shared helpers must be mirrored to the sibling repository in the same cycle:
   summary, and a nested one as `?`. In the grader, a container whose context is
   not a string also does not count toward `nesting_depth` (CJA and AA), so it
   cannot trigger SEG-002 or SEG-007.
+- An AA `segment` node refers to the segment in its `segment_id`, or else its
+  `id`. The visualizer also reads `name`, between the two. The grader does not,
+  because a label that is read as an ID would be scored as a broken reference.
 
 Directory input, history evidence, and trend discovery share the loader-owned
 `list_snapshot_candidates` helper so they consume the same complete, sorted

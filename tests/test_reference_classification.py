@@ -77,6 +77,28 @@ def test_cja_wrapper_identity_ambiguity_does_not_change_first_selection(wrapper,
     assert eligible(cm, "s") == expected
 
 
+@pytest.mark.parametrize(
+    "slots, reference, expected",
+    [
+        ({"segment_id": "s"}, ["s"], True),
+        ({"id": "s"}, ["s"], True),
+        ({"segment_id": "s", "id": "s", "name": "Label"}, ["s"], True),
+        ({"segment_id": "s", "id": "other"}, ["s"], False),
+        ({"segment_id": 12, "id": "s"}, ["s"], False),
+        ({"segment_id": "s", "id": ["s"]}, ["s"], False),
+        ({"segment_id": " ", "id": "s"}, ["s"], True),
+        # A name is a label. Read as an ID, it would be a false broken reference.
+        ({"name": "Label"}, [], False),
+        # A definition wrapper describes a segment; it does not refer to one.
+        ({"id": "s", "container": {"func": "container", "context": "hits"}}, [], False),
+    ],
+)
+def test_aa_segment_node_names_a_segment(slots, reference, expected):
+    cm = metric("aa", {"formula": {"func": "segment", **slots, "metric": {"func": "event"}}})
+    assert cm.references == reference
+    assert eligible(cm, "s") == expected
+
+
 def test_cja_summary_does_not_override_definition_or_type_independent_summary():
     cm = metric(
         "cja",
@@ -129,7 +151,7 @@ def test_malformed_nonsegment_identity_prevents_flattened_segment_exemption(plat
 
 @pytest.mark.parametrize(
     "platform,slot",
-    [("aa", "id"), ("aa", "name"), ("cja", "id"), ("cja", "segment_id"), ("cja", "name")],
+    [("aa", "id"), ("aa", "segment_id"), ("aa", "name"), ("cja", "id"), ("cja", "segment_id"), ("cja", "name")],
 )
 @pytest.mark.parametrize("identity", ["s", ["s"], {"id": "s"}])
 def test_unknown_identity_occurrence_blocks_same_id_only(platform, slot, identity):
