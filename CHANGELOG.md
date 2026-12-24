@@ -5,6 +5,11 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- A time that follows the date after a space in a filename, e.g.,
+  `snapshot_2026-04-25 18-30-00.json`, now counts. Before, the time was dropped
+  with no message, so with several snapshots of one day the grader could take the
+  oldest one, and a trend could show them in the wrong order. The graded snapshot
+  and the `--fail-below` result can change for such folders.
 - A CJA component whose owner is an object, e.g., `{"id": 1, "name": "A. Person"}`,
   now has that owner. `cja_auto_sdr` writes such an object with `--json-typed`,
   and as text without it. Before, the grader read the object as no owner and took
