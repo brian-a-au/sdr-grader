@@ -300,7 +300,9 @@ shared helpers must be mirrored to the sibling repository in the same cycle:
 - `_optional_str` (CJA) guards derived-field `data_type` with the same
   `str(x) if x else None` coercion used by the visualizer.
 - `_normalize_owner` (CJA) reads the name inside an owner object, with the field
-  order that `cja_auto_sdr` uses. The visualizer does the same in
+  order that `cja_auto_sdr` uses. The object can also be JSON text, because
+  `cja_auto_sdr` writes it so unless it runs with `--json-typed`. Text that is
+  not one readable object is taken as a name. The visualizer does the same in
   `adapters/owners.py`. In the grader only, a placeholder such as "Unknown User"
   and a bare number are no owner, because GOV-004 looks for a person to ask.
 - `_parse_definition_json` (CJA) limits every decoded `definition_json` value

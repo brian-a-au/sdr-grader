@@ -988,6 +988,24 @@ def _owner_field_text(value: Any) -> str:
     return str(value) if _present(value) else ""
 
 
+def _decoded_owner(value: Any) -> Any:
+    """Return the owner object that a cell holds as JSON text, else the cell itself.
+
+    cja_auto_sdr writes the object of a metric or dimension in that form unless it
+    runs with --json-typed. Text that is not one readable object stays text,
+    because an owner is no reason to reject a snapshot. sdr-visualizer does the same.
+    """
+    if not isinstance(value, str) or not value.lstrip().startswith("{"):
+        return value
+    try:
+        owner = json.loads(value, object_pairs_hook=unique_object)
+        validate_decoded_structure(owner, label="owner")
+        validate_unicode_scalars(owner, label="owner")
+    except (ValueError, RecursionError, InvalidSnapshotError):
+        return value
+    return owner
+
+
 def _normalize_owner(value: Any) -> str | None:
     """Treat Adobe API sentinel strings as missing.
 
@@ -998,8 +1016,10 @@ def _normalize_owner(value: Any) -> str | None:
     corpus evidence that prompted this.
 
     An export can also hold the owner object of the Adobe API, e.g.,
-    ``{"id": 1, "name": "A. Person"}``. Its first filled field names the owner.
+    ``{"id": 1, "name": "A. Person"}``, as it is or as JSON text. Its first
+    filled field names the owner.
     """
+    value = _decoded_owner(value)
     if isinstance(value, dict):
         names = (_owner_field_text(value.get(key)) for key in _OWNER_FIELDS)
         value = next(filter(None, names), None)

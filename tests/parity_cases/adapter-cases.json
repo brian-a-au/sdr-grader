@@ -592,12 +592,17 @@
     {
       "name": "cja-owner-object-as-json-text",
       "platform": "cja",
-      "snapshot": {"metrics": [{"id": "metrics/a", "owner": "{\"id\": 7, \"name\": \"A. Person\"}"}]},
-      "expect": {"links": {}, "fields": {"metrics": {"metrics/a": {"owner": "A. Person"}}}},
-      "differs": {
-        "sdr-visualizer": {"fields": {"metrics": {"metrics/a": {"owner": "{\"id\": 7, \"name\": \"A. Person\"}"}}}, "reason": "A known gap of both tools: an export without --json-typed holds the object as text, and they take the text as the name."},
-        "sdr-grader": {"fields": {"metrics": {"metrics/a": {"owner": "{\"id\": 7, \"name\": \"A. Person\"}"}}}, "reason": "A known gap of both tools: an export without --json-typed holds the object as text, and they take the text as the name."}
-      }
+      "snapshot": {
+        "metrics": [
+          {"id": "metrics/a", "owner": "{\"id\": 7, \"name\": \"A. Person\"}"},
+          {"id": "metrics/b", "owner": "{\n  \"id\": 7,\n  \"name\": null\n}"},
+          {"id": "metrics/c", "owner": "{}"},
+          {"id": "metrics/d", "owner": "{A. Person}"}
+        ]
+      },
+      "expect": {"links": {}, "fields": {"metrics": {
+        "metrics/a": {"owner": "A. Person"}, "metrics/b": {"owner": "7"}, "metrics/c": {"owner": null}, "metrics/d": {"owner": "{A. Person}"}
+      }}}
     },
     {
       "name": "cja-owner-placeholder",
