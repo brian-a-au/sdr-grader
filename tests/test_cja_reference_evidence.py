@@ -160,6 +160,40 @@ def test_malformed_summaries_do_not_create_reference_ids(value):
     assert adapt(data).calculated_metrics[0].references == []
 
 
+@pytest.mark.parametrize("summary", [["variables/page"], '["variables/page"]', "variables/page, -"])
+@pytest.mark.parametrize("definition", [None, "", {"func": "metric", "name": "metrics/visits"}])
+def test_calculated_metric_reads_full_ids_of_its_dimension_list(summary, definition):
+    data = snapshot(summary=["metrics/visits"])
+    record = data["calculated_metrics"]["metrics"][0]
+    record.update(definition_json=definition, dimension_references=summary)
+    metric = adapt(data).calculated_metrics[0]
+    assert metric.references == ["metrics/visits", "variables/page"]
+    assert "dimension_references" not in metric.platform_specific
+
+
+def test_missing_dimension_of_a_calculated_metric_without_a_definition_is_reported():
+    data = snapshot(summary=["metrics/visits"])
+    data["metrics"] = [{"id": "metrics/visits"}]
+    record = data["calculated_metrics"]["metrics"][0]
+    record.update(definition_json=None, dimension_references=["variables/page"])
+    pack = load_rubric(BUNDLED_PACKS_DIR / "strict")
+    assert "SCH-002" in {finding.id for finding in grade(adapt(data), pack).findings}
+    data["dimensions"] = [{"id": "variables/page"}]
+    assert "SCH-002" not in {finding.id for finding in grade(adapt(data), pack).findings}
+
+
+@pytest.mark.parametrize("definition", [None, {"func": "attr", "name": "variables/web/page"}])
+def test_short_name_in_a_dimension_list_is_never_a_broken_reference(definition):
+    """cja_auto_sdr writes short names in this list, unlike a full ID in a definition."""
+    data = snapshot(summary=[])
+    data["dimensions"] = [{"id": "variables/web/page"}]
+    record = data["calculated_metrics"]["metrics"][0]
+    record.update(definition_json=definition, dimension_references=["page"])
+    assert adapt(data).calculated_metrics[0].references == (
+        ["variables/web/page"] if definition else []
+    )
+
+
 @pytest.mark.parametrize(
     "definition", [None, False, 0, "", "broken", [], '[{"func":"metric","name":"metrics/phantom"}]']
 )
