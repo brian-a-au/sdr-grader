@@ -21,8 +21,9 @@ if not isinstance(launch, dict):
 ```
 
 A silent check emits no finding, but silence alone does not remove the rule
-from the scoring denominator. Older supplementary checks retain that behavior.
-Only checks with explicit applicability gating are excluded from scoring.
+from the scoring denominator: a rule without a finding counts as passed. Add
+the check to `missing_evidence()` in `rules/needs.py`, as for the Launch check, and
+the rule is not assessed without a usable input.
 
 The AA administration checks in default packs `strict@3.0` and `pragmatic@3.0`
 (also available alone as `aa-admin@1.0`) provide that gating: missing,

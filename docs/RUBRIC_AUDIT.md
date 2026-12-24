@@ -71,7 +71,7 @@ Dispositions mean:
 |---|---|---|
 | CALC-001 | Solid | Measures the missing-description ratio across normalized `CalculatedMetric` records. Never fires in `pragmatic`; see [Missing descriptions in `pragmatic`](#missing-descriptions-in-pragmatic). |
 | CALC-002 | Solid | Applies the same policy partition as SCH-002 to calculated-metric references; excluded-only cases are not assessed. |
-| CALC-003 | Solid | Enforces the pack threshold against normalized `CalculatedMetric.complexity_score`. |
+| CALC-003 | Solid | Enforces the pack threshold against normalized `CalculatedMetric.complexity_score`. Not assessed when no calculated metric of the export has a score. `aa_auto_sdr` writes none. |
 | CALC-014 | Solid | Uses Jaccard similarity over normalized `CalculatedMetric.references` to find near-duplicates. Similar metrics form one group, and each metric is listed once. Each metric is similar to at least one other metric in its group, but not always to all of them. |
 | CALC-015 | Solid | Finds distinct calculated metrics with identical normalized `formula_text`. |
 
@@ -79,7 +79,7 @@ Dispositions mean:
 
 | Rule | Disposition | Runtime-aligned note |
 |---|---|---|
-| ATTR-003 | Solid but rare | Flags inconsistent non-empty `CalculatedMetric.attribution_model` values among metrics with the same normalized references. The premise is structural even when explicit models are uncommon. |
+| ATTR-003 | Solid but rare | Flags inconsistent non-empty `CalculatedMetric.attribution_model` values among metrics with the same normalized references. The premise is structural even when explicit models are uncommon. Both adapters read the model from `allocation-model` in the formula. |
 | ATTR-004 | Solid, CJA-only | Reads the documented `attributionSetting` extension in metric `Component.platform_specific` and requires a description to explain a non-default Data View override. Derived fields are not assessed yet. Data View attribution is graded; it is not a missing pack-2.0 capability. |
 | AA-001 | Limited, AA-only evidence | Compares normalized eVar allocation and expiration against declared expectations, including days when required. |
 | AA-004 | Limited, AA-only evidence | Compares merchandising syntax, allocation, and applicable binding IDs; does not verify runtime product binding. |
