@@ -112,7 +112,11 @@ def missing_description_breakdown(
 def check_duplicate_component_names(
     impl: Implementation, ctx: RuleContext
 ) -> list[Finding]:
-    """Fire when components within the same type share a `name` value."""
+    """Fire when components within the same type share a `name` value.
+
+    A derived metric is compared with the metrics and a derived dimension with the
+    dimensions, because users see them in the same lists.
+    """
     targets: list[str] = list(
         ctx.params.get("targets", ["metrics", "dimensions", "derived_fields"])
     )
@@ -120,24 +124,26 @@ def check_duplicate_component_names(
     # customer. The AA adapter marks built-ins; an unmarked component is not one.
     ignore_builtin_only = bool(ctx.params.get("ignore_builtin_only", False))
     duplicates: list[tuple[str, str, list[str]]] = []  # (target, name, component_ids)
-    for target in targets:
-        components = getattr(impl, target, None) or []
-        groups: dict[str, list[Any]] = defaultdict(list)
-        for c in components:
-            groups[c.name.strip().lower()].append(c)
-        for normalized, members in groups.items():
-            if len(members) < 2:
-                continue
-            if ignore_builtin_only and all(
-                c.platform_specific.get("aa_builtin") is True for c in members
-            ):
-                continue
-            duplicates.append((target, normalized, sorted(c.id for c in members)))
+    groups: dict[tuple[str, str], list[Any]] = defaultdict(list)
+    for target in dict.fromkeys(targets):
+        for c in getattr(impl, target, None) or []:
+            kind = f"{c.derived_kind}s" if getattr(c, "derived_kind", None) else target
+            groups[kind, c.name.strip().lower()].append(c)
+    for (kind, normalized), members in groups.items():
+        if len(members) < 2:
+            continue
+        if ignore_builtin_only and all(
+            c.platform_specific.get("aa_builtin") is True for c in members
+        ):
+            continue
+        derived_only = all(getattr(c, "derived_kind", None) for c in members)
+        label = "derived_fields" if derived_only else kind
+        duplicates.append((label, normalized, sorted(c.id for c in members)))
 
     if not duplicates:
         return []
 
-    duplicates.sort(key=lambda d: (d[0], d[1]))
+    duplicates.sort()
     items = [
         f"{_human_target(target)}: {name!r} shared by {len(ids)} components ({', '.join(ids)})"
         for target, name, ids in duplicates
