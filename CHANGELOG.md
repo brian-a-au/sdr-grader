@@ -5,6 +5,9 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- NAME-003 no longer counts names of one word as a style of their own. "Page" and
+  "Page Name" are both Title Case, and "page" and "page_name" are both snake_case.
+  Before, a schema with one consistent style could fail. Grades can go up.
 - A time that follows the date after a space in a filename, e.g.,
   `snapshot_2026-04-25 18-30-00.json`, now counts. Before, the time was dropped
   with no message, so with several snapshots of one day the grader could take the
