@@ -89,6 +89,19 @@
     </table>
   </section>
 
+  {%- if trend.not_assessed %}
+
+  <section id="not-assessed">
+    <h2>Rules not assessed</h2>
+    <p>These rules had nothing to judge and do not count in the scores. A category without any assessed rule shows 100%, which is not a result.</p>
+    <ul>
+      {% for one in trend.not_assessed %}
+      <li><span class="mono">{{ one.ids }}</span> ({{ one.dates }}): {{ one.reason }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {%- endif %}
+
   <section id="churn">
     <h2>Findings churn (first vs latest)</h2>
     <div class="churn">

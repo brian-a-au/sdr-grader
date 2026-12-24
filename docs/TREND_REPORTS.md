@@ -21,7 +21,11 @@ timestamp.
   area of the implementation regressed (or improved) and when.
 - **Findings churn** — which rules started firing, stopped firing, or
   kept firing across the time range. Useful for confirming that a
-  remediation actually landed.
+  remediation actually landed. A finding is not listed as resolved when the
+  latest snapshot could not show it, because its rule was skipped or the export
+  lacks a kind of component that the rule reads.
+- **Rules not assessed** — which rules had nothing to judge, in which snapshots
+  and why, e.g., because an export has no segments. Shown only when it applies.
 
 See `examples/trend-example.html` for a fully rendered sample.
 

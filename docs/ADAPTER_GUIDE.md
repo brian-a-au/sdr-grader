@@ -100,6 +100,14 @@ CJA maps only the `dimensions/` and `variables/` namespace equivalence; exact
 exported IDs take precedence. Matching bare suffixes across metric and dimension
 namespaces are not evidence of identity.
 
+`missing_families` maps each kind of component that the export does not hold to
+`"failed"` or `"left_out"`. `adapters/coverage.py` reads it from the `coverage` and
+`collected_components` sections of both exporters. The CJA adapter also reads `{}`,
+which `cja_auto_sdr` writes for an inventory that was not requested, and the status
+row that it writes for a failed one. An adapter must not guess a gap from an empty
+list or a missing key: a kind can be exported and have no components, and only a
+file made by hand lacks the key.
+
 No export lists the CJA components that every data view has. References to IDs
 that start with `metrics/adobe_`, or with `adobe_`, `daterange` or `timepart`
 under `dimensions/` or `variables/`, resolve without an inventory row

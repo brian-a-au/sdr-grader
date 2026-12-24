@@ -140,7 +140,8 @@ def test_offset_chronology_corrects_trend_and_latest_gate(tmp_path):
     ]:
         snapshot = {"metadata": {"Data View ID": "dv_x", "Generation Timestamp": token,
                                  "sdr_doc_present": documented},
-                    "metrics": [], "dimensions": []}
+                    "metrics": [{"id": "metrics/visits", "name": "Sessions", "description": "Sessions",
+                                 "tags": ["core"]}], "dimensions": []}
         (tmp_path / f"snapshot_{token}.json").write_text(json.dumps(snapshot))
     trend = build_trend_report(tmp_path, load_rubric(ROOT / "src/sdr_grader/rules/packs/strict"))
     assert [p.report.overall_pct for p in trend.points] == [89, 100]

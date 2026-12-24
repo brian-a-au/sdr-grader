@@ -544,6 +544,16 @@
       "differs": {"sdr-visualizer": {"links": {}, "reason": "The visualizer reads lists and JSON text. The adapter guide keeps the comma form open as a question."}}
     },
     {
+      "name": "cja-inventory-that-could-not-be-fetched",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{"Status": "Segments inventory unavailable", "Data View ID": "dv_example", "Note": "Inventory collection failed; see logs. This is not an empty result."}]},
+        "derived_fields": {"fields": [{"Status": "No derived fields found for this data view", "Data View ID": "dv_example", "Note": "This data view has no derived fields configured"}]},
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": ["orders"], "segment_references": [], "dimension_references": [], "definition_json": {"func": "metric", "name": "metrics/orders"}}]}
+      },
+      "expect": {"links": {"c1": ["metrics/orders"]}, "fields": {"snapshot": {"snapshot": {"records": {"derived_fields": 0, "segments": 0, "calculated_metrics": 1}}}}}
+    },
+    {
       "name": "cja-other-namespace-of-an-id-of-two-kinds",
       "platform": "cja",
       "snapshot": {

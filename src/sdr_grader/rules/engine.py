@@ -24,6 +24,7 @@ from sdr_grader.core.reference_policy import (
     assess_references,
 )
 from sdr_grader.render import Finding
+from sdr_grader.rules.needs import unmet_need
 from sdr_grader.rules.registry import get_check
 from sdr_grader.rules.rubric import Rubric, RuleDefinition
 
@@ -54,6 +55,8 @@ class RuleResolution:
     reference_assessments: dict[str, ReferenceAssessment]
     aa_admin_assessments: dict[str, AAAdminAssessment] = field(default_factory=dict)
     ossie_assessments: dict[str, OssieAssessment] = field(default_factory=dict)
+    # Rules that cannot be assessed, with the kinds of component they lack.
+    unmet_needs: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 def resolve_rule_inventory(
@@ -69,10 +72,11 @@ def resolve_rule_inventory(
         for rule in rubric.rules
         if rule.id not in excluded and _applies_to_platform(rule, impl)
     )
+    unmet = {rule.id: need for rule in configured if (need := unmet_need(rule, impl))}
     assessments = {
         rule.id: assess_references(impl, check_name=rule.check, params=rule.params)
         for rule in configured
-        if rule.check in REFERENCE_CHECKS
+        if rule.check in REFERENCE_CHECKS and rule.id not in unmet
     }
     aa_by_check = assess_aa_admin(
         impl, {rule.check for rule in configured if rule.check in AA_CHECKS}
@@ -89,11 +93,14 @@ def resolve_rule_inventory(
     effective = tuple(
         rule
         for rule in configured
-        if (rule.id not in assessments or not assessments[rule.id].not_assessed)
+        if rule.id not in unmet
+        and (rule.id not in assessments or not assessments[rule.id].not_assessed)
         and (rule.id not in aa_assessments or not aa_assessments[rule.id].not_assessed)
         and (rule.id not in ossie_assessments or not ossie_assessments[rule.id].not_assessed)
     )
-    return RuleResolution(configured, effective, assessments, aa_assessments, ossie_assessments)
+    return RuleResolution(
+        configured, effective, assessments, aa_assessments, ossie_assessments, unmet
+    )
 
 
 def resolve_effective_rules(
