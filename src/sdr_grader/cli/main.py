@@ -226,6 +226,7 @@ def main(argv: list[str] | None = None) -> int:
             f"({report.overall_pct}%) for {impl.instance_id}",
             file=sys.stderr,
         )
+    _warn_when_nothing_was_graded(report, gated=min_pct is not None)
 
     if min_pct is not None:
         return _check_threshold(report, min_pct)
@@ -504,6 +505,7 @@ def _run_trend(args, rubric, suppression, rubric_dir, suppression_path, min_pct)
             f"{trend.instance_id}",
             file=sys.stderr,
         )
+    _warn_when_nothing_was_graded(trend.latest.report, gated=min_pct is not None)
     if min_pct is not None:
         return _check_threshold(trend.latest.report, min_pct)
     return SUCCESS
@@ -639,8 +641,23 @@ def _read_paths_for_args(args, rubric_dir: Path, suppression_path: Path) -> list
     return paths
 
 
+def _warn_when_nothing_was_graded(report, *, gated: bool) -> None:
+    if not report.nothing_graded:
+        return
+    reason = (
+        "no scoring rule was assessed"
+        if report.components_evaluated
+        else "the snapshot holds no components"
+    )
+    print(
+        f"warning [nothing-graded]: {reason}, so the grade says nothing about this "
+        f"implementation{'; --fail-below fails' if gated else ''}",
+        file=sys.stderr,
+    )
+
+
 def _check_threshold(report, min_pct: float) -> int:
-    if report.overall_pct < min_pct:
+    if report.nothing_graded or report.overall_pct < min_pct:
         return GRADE_BELOW_THRESHOLD
     return SUCCESS
 

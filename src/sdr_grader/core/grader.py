@@ -23,6 +23,7 @@ from markupsafe import Markup
 from sdr_grader.core.aa_admin import AAAdminAssessment
 from sdr_grader.core.exceptions import RubricValidationError
 from sdr_grader.core.grade_calc import GradeResult, compute_grade
+from sdr_grader.core.missing import describe_gaps
 from sdr_grader.core.models import Implementation
 from sdr_grader.core.ossie_portability import OssieAssessment
 from sdr_grader.core.reference_policy import (
@@ -43,6 +44,7 @@ from sdr_grader.render import (
     Rubric as RenderRubric,
 )
 from sdr_grader.rules.engine import RuleInventory, resolve_rule_inventory, run_rules
+from sdr_grader.rules.needs import missing_kinds
 from sdr_grader.rules.rubric import Rubric, RuleDefinition
 from sdr_grader.rules.suppression import (
     Suppression,
@@ -135,8 +137,17 @@ def grade(
             assessments=assessments,
             aa_assessments=resolution.aa_admin_assessments,
             ossie_assessments=resolution.ossie_assessments,
+            unmet_needs=resolution.unmet_needs,
+            missing_families=impl.missing_families,
             platform=impl.platform,
         ),
+        nothing_graded=components_evaluated == 0
+        or not any(category.rules_total for category in result.categories),
+        rule_gaps={
+            rule.id: gaps
+            for rule in resolution.configured_rules
+            if (gaps := missing_kinds(rule, impl))
+        },
         distribution=None,  # attached later by the CLI when --distribution-data is set
     )
 
@@ -277,6 +288,8 @@ def _build_methodology(
     assessments: dict[str, ReferenceAssessment] | None = None,
     aa_assessments: dict[str, AAAdminAssessment] | None = None,
     ossie_assessments: dict[str, OssieAssessment] | None = None,
+    unmet_needs: dict[str, tuple[str, ...]] | None = None,
+    missing_families: dict[str, str] | None = None,
     platform: str,
 ) -> Methodology:
     rule_count = len(rule_inventory)
@@ -323,7 +336,7 @@ def _build_methodology(
             )
         )
     associations: dict[tuple[str, str, str], set[str]] = {}
-    skipped: list[SkippedRules] = []
+    skipped = _rules_without_data(unmet_needs or {}, missing_families or {})
     for rule_id, assessment in sorted((assessments or {}).items()):
         for candidate in assessment.excluded:
             associations.setdefault(candidate, set()).add(rule_id)
@@ -388,6 +401,23 @@ def _build_methodology(
         for summary in summarize_suppressed(suppression, applicable_ids):
             skipped.append(SkippedRules(ids=summary.ids, reason=summary.reason))
     return Methodology(paragraphs=paragraphs, skipped=skipped)
+
+
+def _rules_without_data(
+    unmet_needs: dict[str, tuple[str, ...]], missing_families: dict[str, str]
+) -> list[SkippedRules]:
+    """Group the rules that the export gave nothing to judge by what they lack."""
+    by_need: dict[tuple[str, ...], list[str]] = {}
+    for rule_id, need in unmet_needs.items():
+        by_need.setdefault(need, []).append(rule_id)
+    return [
+        SkippedRules(
+            ids=sorted(ids),
+            reason=f"Not assessed: {' and '.join(describe_gaps(gaps))}.",
+        )
+        for need, ids in sorted(by_need.items())
+        if (gaps := {family: missing_families[family] for family in need})
+    ]
 
 
 # ---------------------------------------------------------------------------

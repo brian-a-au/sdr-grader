@@ -134,12 +134,20 @@ not hold. Both exporters write this into the snapshot.
 
 A kind that was exported and is empty gives no warning.
 
+Rules that need a missing kind are not assessed. The report lists them with the
+reason, and they do not count in the score. A category without any assessed rule
+shows 100%, which is not a result.
+
+`warning [nothing-graded]` means that the snapshot holds no components or that no
+scoring rule could be assessed. `--fail-below` then fails; see
+[Exit codes](CI_INTEGRATION.md#exit-codes).
+
 ## Incomplete CJA inventory
 
 For a file or pipeline created directly by `cja_auto_sdr`, use
 `--include-all-inventory`. Without it, calculated metrics and segments can be
-absent or empty, so their rules have no input and stay silent. The grader then
-prints `warning [export-incomplete]`. Regenerate, then grade the new JSON:
+absent, so their rules are not assessed. The grader then prints
+`warning [export-incomplete]`. Regenerate, then grade the new JSON:
 
 ```bash
 cja_auto_sdr dv_prod_web --include-all-inventory --format json --output snapshot.json

@@ -30,8 +30,10 @@ FIXTURES = Path(__file__).parent / "fixtures/aa_admin"
 
 
 def inputs():
+    # The export is complete: it has no segments and no calculated metrics.
+    complete = {"segments": [], "calculated_metrics": []}
     return (
-        json.loads((FIXTURES / "snapshot.json").read_text()),
+        {**complete, **json.loads((FIXTURES / "snapshot.json").read_text())},
         json.loads((FIXTURES / "evidence.json").read_text()),
     )
 

@@ -138,7 +138,7 @@ def test_excluded_reference_changes_do_not_enter_trend_churn(tmp_path, platform,
 
 @pytest.mark.parametrize("platform", ["aa", "cja"])
 @pytest.mark.parametrize("pack", ["strict", "pragmatic"])
-def test_excluded_only_custom_pack_keeps_numeric_default_and_threshold(tmp_path, platform, pack):
+def test_excluded_only_custom_pack_keeps_numeric_default_and_fails_a_gate(tmp_path, platform, pack):
     import yaml
 
     custom = tmp_path / "pack"
@@ -162,7 +162,9 @@ def test_excluded_only_custom_pack_keeps_numeric_default_and_threshold(tmp_path,
         "--fail-below",
         "A",
     ]
-    assert main(args) == 0
+    # A score of 100 without an assessed rule is no result, so no gate can pass on it.
+    assert main(args) == 2
+    assert main(args[:-2]) == 0
     report = json.loads(machine.read_text())
     assert report["overall_pct"] == 100
     assert report["tldr_html"].startswith("No scoring rules were assessed")

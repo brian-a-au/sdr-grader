@@ -10,7 +10,20 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   "segment record is missing 'segment_id'".
 - A new warning, `[export-incomplete]`, names the kinds of component that a
   snapshot does not hold, because the exporter could not fetch them or left them
-  out. Before, such a snapshot was graded with no message. Grades stay the same.
+  out. Before, such a snapshot was graded with no message.
+- Rules that need a missing kind of component are now not assessed. The report and
+  the trend report list them with the reason. Before, they passed, or SCH-002 and
+  CALC-002 reported references as broken only because their targets were not
+  exported. Grades of incomplete exports can go up or down. For a CJA export
+  without the derived field inventory, SCH-008 and SCH-009 no longer count as passed. Grades of
+  complete exports stay the same.
+- `--fail-below` now fails with exit code 2 when nothing was graded: the snapshot
+  holds no components, or no scoring rule could be assessed. A new warning,
+  `[nothing-graded]`, gives the reason. Before, such a run scored 100 or close to
+  it and passed, e.g., the `ossie-portability` pack without its evidence.
+- A trend report no longer lists a finding as resolved when the latest snapshot
+  could not show it, because its rule was skipped or the export lacks a kind of
+  component that the rule reads.
 - A CJA component whose owner is an object, e.g., `{"id": 1, "name": "A. Person"}`,
   now has that owner. `cja_auto_sdr` writes such an object with `--json-typed`,
   and as text without it. Before, the grader read the object as no owner and took
