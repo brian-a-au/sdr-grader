@@ -5,6 +5,12 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- A CJA export in which `cja_auto_sdr` could not fetch the segments, the calculated
+  metrics or the derived fields can now be graded. Before, the run stopped with
+  "segment record is missing 'segment_id'".
+- A new warning, `[export-incomplete]`, names the kinds of component that a
+  snapshot does not hold, because the exporter could not fetch them or left them
+  out. Before, such a snapshot was graded with no message. Grades stay the same.
 - A CJA component whose owner is an object, e.g., `{"id": 1, "name": "A. Person"}`,
   now has that owner. `cja_auto_sdr` writes such an object with `--json-typed`,
   and as text without it. Before, the grader read the object as no owner and took

@@ -15,6 +15,7 @@ import math
 from dataclasses import replace
 from typing import Any
 
+from sdr_grader.adapters.coverage import missing_families
 from sdr_grader.core.attribution import allocation_models
 from sdr_grader.core.exceptions import InvalidSnapshotError
 from sdr_grader.core.models import (
@@ -142,6 +143,7 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
         raw=snapshot,
         available_reference_ids=_available_reference_ids([*dimensions, *derived_fields]),
         reference_aliases=reference_aliases,
+        missing_families=_missing_families(snapshot, metrics_raw, dimensions_raw),
     )
     validate_segment_identities(impl)
     return impl
@@ -772,8 +774,43 @@ def _section_records(section: Any, records_key: str) -> list[dict[str, Any]]:
             raise InvalidSnapshotError(
                 f"section '{records_key}' must be a list, got {type(records).__name__}"
             )
-        return records
+        return [] if _inventory_status(section, records_key) else records
     raise InvalidSnapshotError(f"section must be object or list, got {type(section).__name__}")
+
+
+# Each optional inventory of an export, with the key of its records.
+_INVENTORIES = {"derived_fields": "fields", "calculated_metrics": "metrics", "segments": "segments"}
+
+
+def _inventory_status(section: Any, records_key: str) -> str | None:
+    """Return the status that cja_auto_sdr writes in place of records, or None.
+
+    An inventory that failed, or that is empty in some exports, holds one row such
+    as ``{"Status": "Segments inventory unavailable", "Data View ID": ..., "Note": ...}``.
+    sdr-visualizer has the same helper.
+    """
+    records = section.get(records_key) if isinstance(section, dict) else None
+    if not isinstance(records, list) or len(records) != 1 or not isinstance(records[0], dict):
+        return None
+    if set(records[0]) != {"Status", "Data View ID", "Note"}:
+        return None
+    return str(records[0]["Status"])
+
+
+def _missing_families(
+    snapshot: dict[str, Any], metrics: list[Any], dimensions: list[Any]
+) -> dict[str, str]:
+    """An inventory that was not requested is `{}`; an empty one has its record list."""
+    counts = {"metrics": len(metrics), "dimensions": len(dimensions)}
+    absent, failed = [], []
+    for name, records_key in _INVENTORIES.items():
+        section = snapshot.get(name)
+        counts[name] = len(_section_records(section, records_key)) if section is not None else 0
+        if section is None or (isinstance(section, dict) and section.get(records_key) is None):
+            absent.append(name)
+        if (_inventory_status(section, records_key) or "").endswith("unavailable"):
+            failed.append(name)
+    return missing_families(snapshot, counts, absent=absent, failed=failed)
 
 
 def _record_context(collection: str, index: int | None) -> str:
