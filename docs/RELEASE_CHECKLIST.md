@@ -331,9 +331,10 @@ preview.
 
 - **Scoped public preview:** provisional, versioned maintainer-judgment grades;
   the default packs contain 30 rule definitions, with 26 applicable to each
-  platform. AA assesses all 27 only when the required administration evidence
-  is complete; absent that evidence, 23 are assessed and four are explicitly
-  unassessed. These are snapshot checks, not a complete platform audit.
+  platform. Without the administration evidence, the four AA
+  administration rules are explicitly unassessed. So is CALC-003 for each AA
+  export with calculated metrics, because `aa_auto_sdr` gives no complexity
+  score. Then AA assesses 21 of its 26 rules. These are snapshot checks, not a complete platform audit.
   A current candidate-bound attestation
   of zero admitted calibration entries is acceptable only with that limitation
   prominent in the public copy. Compatibility evidence is not calibration.

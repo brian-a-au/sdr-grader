@@ -25,7 +25,7 @@ from sdr_grader.rules.rubric import VALID_PLATFORMS, load_rubric
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REPOSITORY_URL = "https://github.com/brian-a-au/sdr-grader"
 PAGES_URL = "https://brian-a-au.github.io/sdr-grader/"
-RELEASE_TAG = "v1.11.3"
+RELEASE_TAG = "v1.12.0"
 
 
 def _markdown_targets(document: str) -> list[str]:
@@ -167,7 +167,7 @@ def test_readme_first_run_is_auth_free_and_platform_complete():
     first_run = readme.split("## First local grade", 1)[1].split("## ", 1)[0]
     fixture_url = (
         "https://raw.githubusercontent.com/brian-a-au/sdr-grader/"
-        "v1.11.3/tests/fixtures/cja_snapshot_clean.json"
+        "v1.12.0/tests/fixtures/cja_snapshot_clean.json"
     )
 
     assert "cja_auto_sdr" in first_run and "aa_auto_sdr" in first_run
@@ -447,8 +447,8 @@ def test_security_is_the_five_surface_privacy_authority():
     assert "../SECURITY.md" in ci
     assert "JSON_OUTPUT.md" in ci
     for document in (skill_readme, skill):
-        assert "blob/v1.11.3/docs/JSON_OUTPUT.md" in document
-        assert "blob/v1.11.3/SECURITY.md#report-sharing-privacy-matrix" in document
+        assert "blob/v1.12.0/docs/JSON_OUTPUT.md" in document
+        assert "blob/v1.12.0/SECURITY.md#report-sharing-privacy-matrix" in document
 
 
 def test_claude_skill_requires_user_paths_consent_and_inert_data():
@@ -520,7 +520,7 @@ def test_public_ci_example_uses_reviewed_pins_and_opt_in_artifacts():
     )
     assert checkout["with"]["persist-credentials"] is False
     assert by_name["Install uv"]["with"]["version"] == "0.13.6"
-    assert by_name["Install sdr-grader"]["run"] == "uv tool install sdr-grader==1.11.3"
+    assert by_name["Install sdr-grader"]["run"] == "uv tool install sdr-grader==1.12.0"
 
     grader_command = by_name["Run grader"]["run"].replace("\\\n", " ")
     assert "sdr-grader path/to/snapshot.json" in grader_command
@@ -650,6 +650,24 @@ def test_platform_coverage_matches_bundled_pack_applicability():
             excluded = {rule.id for rule in rubric.rules} - applicable
             assert applicable
             assert documented[platform] == {"count": len(applicable), "excluded": excluded}
+
+
+def test_public_check_counts_match_the_default_packs():
+    readme = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+    checklist = " ".join(CHECKLIST_PATH.read_text(encoding="utf-8").split())
+    for pack in ("strict", "pragmatic"):
+        rules = load_rubric(REPO_ROOT / "src/sdr_grader/rules/packs" / pack).rules
+        aa = sum("aa" in rule.platforms for rule in rules)
+        cja = sum("cja" in rule.platforms for rule in rules)
+        assert (
+            f"The default packs run {aa} checks for AA and {cja} for CJA, "
+            f"from a shared catalog of {len(rules)}."
+        ) in readme
+        assert aa == cja
+        assert (
+            f"the default packs contain {len(rules)} rule definitions, "
+            f"with {aa} applicable to each platform"
+        ) in checklist
 
 
 def test_contributor_regeneration_sequence_matches_examples_drift_ci():
