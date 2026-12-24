@@ -174,6 +174,12 @@ def test_a_complete_export_gives_no_warning(tmp_path, capsys):
     assert capsys.readouterr().err == ""
 
 
+def test_an_error_comes_without_a_warning_about_the_grade(tmp_path, capsys):
+    snapshot = _cja(segments={}, metadata={"Data View ID": "dv1", "sdr_doc_present": "maybe"})
+    assert _run(tmp_path, snapshot) == 1
+    assert capsys.readouterr().err.startswith("error: ")
+
+
 def test_a_trend_names_each_gap_once(tmp_path, capsys):
     for day in (1, 2):
         (tmp_path / f"s_2026-04-0{day}.json").write_text(json.dumps(_cja(segments=None)))

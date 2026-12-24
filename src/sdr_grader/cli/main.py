@@ -157,7 +157,6 @@ def main(argv: list[str] | None = None) -> int:
         impl.platform,
         impl.adapter_version,
     )
-    _emit_input_warnings(input_warnings(impl))
 
     if args.snapshot and Path(args.snapshot).is_dir():
         from sdr_grader.input.history import matching_snapshot_sibling_exists
@@ -183,6 +182,8 @@ def main(argv: list[str] | None = None) -> int:
     except RubricValidationError as exc:
         print(f"rubric error: {exc}", file=sys.stderr)
         return RUBRIC_VALIDATION_FAILURE
+    # These are about the grade, so they wait until there is one.
+    _emit_input_warnings(input_warnings(impl))
     report = _maybe_attach_distribution(report, args)
     if report is None:
         return RUNTIME_ERROR
