@@ -5,6 +5,11 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- A time that follows the date after a space in a filename, e.g.,
+  `snapshot_2026-04-25 18-30-00.json`, now counts. Before, the time was dropped
+  with no message, so with several snapshots of one day the grader could take the
+  oldest one, and a trend could show them in the wrong order. The graded snapshot
+  and the `--fail-below` result can change for such folders.
 - NAME-001 no longer reads a naming convention from the CJA components that Adobe
   supplies, e.g., `variables/adobe_event_depth`. Before, a report could ask for
   every dimension to be renamed to start with `adobe_`. Grades can go up, and in

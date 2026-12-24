@@ -38,6 +38,16 @@ _TIMESTAMP_RE = re.compile(
 # A continuation that looks like timestamp syntax must not be discarded as a
 # filename label. Underscore/hyphen labels (e.g. _export) stay outside it.
 _TIMESTAMP_CONTINUATION_RE = re.compile(r"[A-Za-z\d+:.]|[-_](?:[\d+:.\-_]|$)")
+# After a space people write many things: " 2" for a copy, " 2026-04-26" for a
+# range, " 1000 rows". Only a complete clock counts there, and only when the name
+# ends after it or goes on with a word other than AM or PM.
+_CLOCK_AFTER_SPACE_RE = re.compile(
+    r" (?:[01]\d|2[0-3])"
+    r"(?:[-_:][0-5]\d(?![-_:]\d)|(?:[-_:][0-5]\d[-_:]|[0-5]\d)[0-5]\d(?:\.\d+)?"
+    r"(?:Z|[+-](?:[01]\d|2[0-3])[-_:]?[0-5]\d)?)"
+    r"(?![ _-]?[ap]m\b)(?=$| |[_-][a-z])",
+    re.IGNORECASE,
+)
 
 
 def load_snapshot(path_or_token: str, *, at: str | None = None) -> tuple[dict[str, Any], str]:
@@ -162,14 +172,20 @@ def _candidate_timestamp(path: Path) -> datetime:
 def _extract_timestamp(path: Path) -> datetime | None:
     """Read a complete filename instant; reject malformed timestamp evidence.
 
+    A `T`, an underscore or a hyphen separates the date and the clock, and so does
+    a space before a complete clock; other text after a space is a label.
     Date-only and naive timestamps mean UTC. Colon, hyphen, and underscore
     clock separators are supported, and so is a clock without separators, as are
     fractional seconds and UTC offsets.
     No token returns None (directory mtime fallback; trend skips that file).
     """
-    match = _TIMESTAMP_RE.search(path.stem)
+    stem = path.stem
+    match = _TIMESTAMP_RE.search(stem)
     if not match:
         return None
+    if match.end() == match.end("date") and _CLOCK_AFTER_SPACE_RE.match(stem, match.end()):
+        stem = f"{stem[: match.end()]}T{stem[match.end() + 1 :]}"
+        match = _TIMESTAMP_RE.match(stem, match.start())
     parts = match.groupdict()
     token = parts["date"].replace("_", "-")
     compact = parts["compact"]
@@ -183,7 +199,7 @@ def _extract_timestamp(path: Path) -> datetime | None:
         zone = zone[:1] + zone[1:].replace("-", ":").replace("_", ":")
         token += "T" + clock + (parts["fraction"] or "") + zone
     timestamp = parse_timestamp(token)
-    if timestamp is None or _TIMESTAMP_CONTINUATION_RE.match(path.stem[match.end() :]):
+    if timestamp is None or _TIMESTAMP_CONTINUATION_RE.match(stem[match.end() :]):
         raise InvalidSnapshotError(f"{path}: malformed filename timestamp")
     return timestamp
 

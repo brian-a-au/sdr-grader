@@ -34,9 +34,28 @@ ROOT = Path(__file__).resolve().parents[1]
     ("2026-04-25T091400Z", "2026-04-25T09:14:00Z"),
     ("2026-04-25T091400.125+0900", "2026-04-25T00:14:00.125Z"),
     ("2026_04_25_235959_export", "2026-04-25T23:59:59Z"),
+    ("2026-04-25 09-14-00", "2026-04-25T09:14:00Z"),
+    ("2026-04-25 09:14", "2026-04-25T09:14:00Z"),
+    ("2026-04-25 091400", "2026-04-25T09:14:00Z"),
+    ("2026-04-25 09-14-00.125+09-00", "2026-04-25T00:14:00.125Z"),
+    ("2026-04-25 09-14-00 (1)", "2026-04-25T09:14:00Z"),
+    ("2026-04-25 09-14-00Z", "2026-04-25T09:14:00Z"),
+    ("2026-04-25 09-14-00_export", "2026-04-25T09:14:00Z"),
+    ("2026-04-25 09-14-00-prod", "2026-04-25T09:14:00Z"),
 ])
 def test_complete_filename_timestamp(token, expected):
     assert _extract_timestamp(Path(f"snapshot_{token}.json")) == datetime.fromisoformat(expected)
+
+
+@pytest.mark.parametrize("label", [
+    # Copies, ranges and other text after a space. Only a clear time is a time.
+    "2", "(1)", "copy", "2026-04-26", "2026_04_26", "2025 baseline", "1000 rows", "1200-1300",
+    "0914", "09.14.00", "10.15 rc", "99-99", "25-00-00", "09-60", "1500ms", "1200x800",
+    "09-14-00 PM", "09-14 am", "09-14-00+", "09-14-00-12", "0914001",
+])
+def test_other_text_after_a_space_stays_a_label(label):
+    path = Path(f"snapshot_2026-04-25 {label}.json")
+    assert _extract_timestamp(path) == datetime(2026, 4, 25, tzinfo=UTC)
 
 
 @pytest.mark.parametrize("token", [
@@ -79,6 +98,14 @@ def test_times_without_separators_order_files_of_one_day(tmp_path):
         (tmp_path / f"snapshot_2026-04-25T{clock}.json").write_text("{}")
     assert load_snapshot(str(tmp_path))[1].endswith("T173000.json")
     assert load_snapshot(str(tmp_path), at="2026-04-25T13:00")[1].endswith("T120000.json")
+
+
+def test_times_after_a_space_order_files_of_one_day(tmp_path):
+    """`date '+%Y-%m-%d %H-%M-%S'` writes this form."""
+    for clock in ("09-14-00", "18-30-00", "12-00-00"):
+        (tmp_path / f"snapshot_2026-04-25 {clock}.json").write_text("{}")
+    assert load_snapshot(str(tmp_path))[1].endswith(" 18-30-00.json")
+    assert load_snapshot(str(tmp_path), at="2026-04-25T13:00")[1].endswith(" 12-00-00.json")
 
 
 def test_equivalent_instants_retain_stable_path_ties(tmp_path):
