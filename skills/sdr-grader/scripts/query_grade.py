@@ -8,9 +8,10 @@ import html
 import json
 import math
 import sys
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn, TextIO
 
 REPORT_SCHEMA_VERSION = 1
 MAX_REPORT_BYTES = 16 * 1024 * 1024
@@ -24,13 +25,30 @@ LEGACY_WARNING = (
 )
 
 
+def _visible(text: str) -> str:
+    """Write each control character, except a line break and a tab, as its escape."""
+    return "".join(
+        repr(c)[1:-1] if unicodedata.category(c) == "Cc" and c not in "\n\t" else c
+        for c in text
+    )
+
+
+def _print(text: str = "", *, file: TextIO | None = None) -> None:
+    print(_visible(text), file=file)
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        super().error(_visible(message))
+
+
 def main(argv: list[str] | None = None) -> int:
     # The packs write minus grades with U+2212. A piped stdout on Windows uses a
     # code page that does not have it.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="backslashreplace")
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="query_grade",
         allow_abbrev=False,
     )
@@ -95,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         report = _load(args.path)
     except _LoadError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        _print(f"error: {exc}", file=sys.stderr)
         return 1
 
     if args.cmd == "compare":
@@ -104,14 +122,14 @@ def main(argv: list[str] | None = None) -> int:
         try:
             other_report = _load(args.other)
         except _LoadError as exc:
-            print(f"error: {exc}", file=sys.stderr)
+            _print(f"error: {exc}", file=sys.stderr)
             return 1
         other_comparison = _comparison_projection(other_report)
         del other_report
         return _compare(comparison_report, other_comparison)
 
     if _is_legacy(report):
-        print(LEGACY_WARNING, file=sys.stderr)
+        _print(LEGACY_WARNING, file=sys.stderr)
     if args.cmd == "summary":
         return _summary(report)
     if args.cmd == "findings":
@@ -128,27 +146,27 @@ def main(argv: list[str] | None = None) -> int:
 
 def _summary(report: dict[str, Any]) -> int:
     rubric = report["rubric"]
-    print(
+    _print(
         f"{report['grade']} ({report['overall_pct']}%) — "
         f"{report['instance_name']} via "
         f"{rubric['pack']}@{rubric['version']}"
     )
-    print(
+    _print(
         f"  {len(report['findings'])} findings, "
         f"{len(report['remediations'])} remediations"
     )
     for category in report["categories"]:
-        print(
+        _print(
             f"  · {category['name']:<28} "
             f"{category['pct']:>3}%  {category['grade']}"
         )
     skipped = report["methodology"].get("skipped") or []
     if skipped:
         count = sum(len(entry.get("ids") or []) for entry in skipped)
-        print(f"  Skipped rules ({count}):")
+        _print(f"  Skipped rules ({count}):")
         for entry in skipped:
             ids = ", ".join(entry.get("ids") or [])
-            print(f"    - {ids}: {entry.get('reason', '')}")
+            _print(f"    - {ids}: {entry.get('reason', '')}")
     return 0
 
 
@@ -187,10 +205,10 @@ def _findings(
         )
     )
     if not matches:
-        print("(no findings match filters)")
+        _print("(no findings match filters)")
         return 0
     for finding in matches:
-        print(
+        _print(
             f"  [{finding['severity']:<8}] "
             f"{finding['id']:<14} {finding['title']}"
         )
@@ -207,37 +225,37 @@ def _show(report: dict[str, Any], rule_id: str) -> int:
         None,
     )
     if finding is None:
-        print(
+        _print(
             f"cannot show {rule_id!r}: finding is not present in the "
             "supplied grade JSON"
         )
         return 1
-    print(
+    _print(
         f"{finding['id']} — {finding['severity']} — "
         f"{finding['category']}"
     )
-    print(finding["title"])
-    print()
+    _print(finding["title"])
+    _print()
     for block in finding["body"]:
         kind = block["kind"]
         if kind == "paragraph":
-            print(_strip_inline_html(block.get("html") or ""))
-            print()
+            _print(_strip_inline_html(block.get("html") or ""))
+            _print()
         elif kind == "section":
-            print(f"## {block.get('label') or ''}")
+            _print(f"## {block.get('label') or ''}")
             body = _strip_inline_html(block.get("body_html") or "")
             if body:
-                print(body)
-            print()
+                _print(body)
+            _print()
         elif kind == "components":
             for item in block.get("items") or []:
-                print(f"  - {item}")
-            print()
+                _print(f"  - {item}")
+            _print()
         elif kind == "code":
-            print("```")
-            print(block.get("text") or "")
-            print("```")
-            print()
+            _print("```")
+            _print(block.get("text") or "")
+            _print("```")
+            _print()
 
     matching = [
         remediation
@@ -245,13 +263,13 @@ def _show(report: dict[str, Any], rule_id: str) -> int:
         if rule_id in remediation["refs"]
     ]
     if matching:
-        print("Remediations:")
+        _print("Remediations:")
         for remediation in matching:
             weight = remediation.get(
                 "priority_weight",
                 remediation.get("impact_pts", 0),
             )
-            print(
+            _print(
                 f"  · {remediation['text']} "
                 f"(priority weight: {weight})"
             )
@@ -264,7 +282,7 @@ def _compare(
 ) -> int:
     incompatibilities = _comparison_incompatibilities(report, other)
     if incompatibilities:
-        print(
+        _print(
             "error: cannot compare authoritatively: "
             + "; ".join(incompatibilities),
             file=sys.stderr,
@@ -282,16 +300,16 @@ def _compare(
             "measure the same thing"
         )
     if warnings:
-        print("warning: " + "; ".join(warnings), file=sys.stderr)
+        _print("warning: " + "; ".join(warnings), file=sys.stderr)
 
     label_a = f"{report.grade} ({report.overall_pct}%)"
     label_b = f"{other.grade} ({other.overall_pct}%)"
     delta = report.overall_pct - other.overall_pct
     sign = "+" if delta > 0 else ""
-    print(f"Current/newer: {report.report_id}: {label_a}")
-    print(f"Baseline/older: {other.report_id}: {label_b}")
-    print(f"Delta: {sign}{delta} percentage points")
-    print()
+    _print(f"Current/newer: {report.report_id}: {label_a}")
+    _print(f"Baseline/older: {other.report_id}: {label_b}")
+    _print(f"Delta: {sign}{delta} percentage points")
+    _print()
 
     # A rule that one report skipped says nothing about a change.
     only_current = report.finding_ids - other.finding_ids
@@ -299,12 +317,12 @@ def _compare(
     appeared = sorted(only_current - other.skipped.keys())
     resolved = sorted(only_baseline - report.skipped.keys())
     common = report.finding_ids & other.finding_ids
-    print(f"Appeared in current: {len(appeared)}")
+    _print(f"Appeared in current: {len(appeared)}")
     for finding_id in appeared:
-        print(f"  + {finding_id}")
-    print(f"Resolved from baseline: {len(resolved)}")
+        _print(f"  + {finding_id}")
+    _print(f"Resolved from baseline: {len(resolved)}")
     for finding_id in resolved:
-        print(f"  - {finding_id}")
+        _print(f"  - {finding_id}")
     for label, ids, skipped in (
         (
             "In baseline, not checked in current",
@@ -318,10 +336,10 @@ def _compare(
         ),
     ):
         if ids:
-            print(f"{label}: {len(ids)}")
+            _print(f"{label}: {len(ids)}")
         for finding_id in sorted(ids):
-            print(f"  ? {finding_id}: {skipped[finding_id]}")
-    print(f"Common findings: {len(common)}")
+            _print(f"  ? {finding_id}: {skipped[finding_id]}")
+    _print(f"Common findings: {len(common)}")
     return 0
 
 

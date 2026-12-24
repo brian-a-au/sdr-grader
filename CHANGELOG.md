@@ -95,6 +95,10 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   Before, the grader ignored this list. The rules that read references can then
   change, e.g., SCH-002 and CALC-002. `cja_auto_sdr` always writes the definition
   too, so the grades of its exports stay the same.
+- Messages on the terminal now show a control character as its escape, e.g., `\x1b`.
+  Before, a filename, an option or a data view ID that holds such a character could
+  change the colors of the terminal or add a line that looks like a message of the
+  grader. The Claude skill does the same. Reports and exit codes stay the same.
 
 ## 1.11.3 — 2026-12-23
 

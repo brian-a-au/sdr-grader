@@ -27,6 +27,7 @@ from sdr_grader.cli.output import (
     publish_text_artifacts,
     validate_output_paths,
 )
+from sdr_grader.cli.terminal import say, visible_text
 from sdr_grader.core.exceptions import (
     InvalidSnapshotError,
     RubricValidationError,
@@ -57,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     for flag, value in _string_option_values(args):
         if value == "":
-            print(f"error: {flag} requires a non-empty value", file=sys.stderr)
+            say(f"error: {flag} requires a non-empty value")
             return RUNTIME_ERROR
     if args.profile is not None:
         # --profile is a generator option. Reject it before any other work in
@@ -72,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise InvalidSnapshotError("--profile is not supported with --trend")
             require_profile_name(args.profile)
         except InvalidSnapshotError as exc:
-            print(f"error: {exc}", file=sys.stderr)
+            say(f"error: {exc}")
             return RUNTIME_ERROR
 
     rubric_dir = _resolve_rubric_dir(args)
@@ -81,15 +82,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         rubric = load_rubric(rubric_dir)
     except RubricValidationError as exc:
-        print(f"rubric error: {exc}", file=sys.stderr)
+        say(f"rubric error: {exc}")
         return RUBRIC_VALIDATION_FAILURE
 
     if args.suppress_config:
         suppression_path = Path(args.suppress_config)
         if not suppression_path.exists():
-            print(
+            say(
                 f"error: suppression config not found: {suppression_path}",
-                file=sys.stderr,
             )
             return RUNTIME_ERROR
     else:
@@ -97,14 +97,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         suppression = load_suppression(suppression_path)
     except RubricValidationError as exc:
-        print(f"rubric error: {exc}", file=sys.stderr)
+        say(f"rubric error: {exc}")
         return RUBRIC_VALIDATION_FAILURE
 
     for rule_id in retired_entries(rubric, suppression):
-        print(
+        say(
             f"warning [retired-rule]: {rule_id} is no longer in the bundled packs and has "
             f"no effect in {suppression_path.name}; remove it there",
-            file=sys.stderr,
         )
 
     # Check the label before any work, so a wrong one leaves no report behind.
@@ -112,9 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.fail_below:
         min_pct = _grade_to_min_pct(args.fail_below, rubric)
         if min_pct is None:
-            print(
+            say(
                 f"error: --fail-below value {args.fail_below!r} not found in rubric grade scale.",
-                file=sys.stderr,
             )
             return RUNTIME_ERROR
 
@@ -132,9 +130,8 @@ def main(argv: list[str] | None = None) -> int:
             if value
         ]
         if ignored:
-            print(
+            say(
                 f"error: {', '.join(ignored)} not supported with --trend",
-                file=sys.stderr,
             )
             return RUNTIME_ERROR
         return _run_trend(
@@ -151,12 +148,12 @@ def main(argv: list[str] | None = None) -> int:
         with interrupt_on_termination() if live else contextlib.nullcontext():
             snapshot, source = _load_snapshot_for_args(args)
     except InvalidSnapshotError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        say(f"error: {exc}")
         return RUNTIME_ERROR
     except KeyboardInterrupt:
         if not live:
             raise
-        print("error: live export interrupted; no report written", file=sys.stderr)
+        say("error: live export interrupted; no report written")
         return RUNTIME_ERROR
 
     # In a folder the grader chose the file, so an error about it has to name it.
@@ -164,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         impl = _adapt_snapshot(snapshot, source=source, platform_override=args.platform)
     except (InvalidSnapshotError, UnknownPlatformError) as exc:
-        print(f"error: {chosen}{exc}", file=sys.stderr)
+        say(f"error: {chosen}{exc}")
         return RUNTIME_ERROR
     _emit_generator_version_warning(
         impl.platform,
@@ -184,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         _attach_extra_inputs(impl, args.extra_input)
     except InvalidSnapshotError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        say(f"error: {exc}")
         return RUNTIME_ERROR
 
     try:
@@ -192,10 +189,10 @@ def main(argv: list[str] | None = None) -> int:
     except InvalidSnapshotError as exc:
         # An error about an --extra-input starts with its name.
         about_input = str(exc).startswith(tuple(f"{key}:" for key in impl.supplementary_data))
-        print(f"error: {'' if about_input else chosen}{exc}", file=sys.stderr)
+        say(f"error: {'' if about_input else chosen}{exc}")
         return RUNTIME_ERROR
     except RubricValidationError as exc:
-        print(f"rubric error: {exc}", file=sys.stderr)
+        say(f"rubric error: {exc}")
         return RUBRIC_VALIDATION_FAILURE
     # These are about the grade, so they wait until there is one.
     _emit_input_warnings(input_warnings(impl))
@@ -210,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         validate_output_paths(destinations, read_paths=read_paths)
     except OutputPathError as exc:
-        print(f"error: could not publish report outputs: {exc}", file=sys.stderr)
+        say(f"error: could not publish report outputs: {exc}")
         return RUNTIME_ERROR
 
     try:
@@ -227,20 +224,19 @@ def main(argv: list[str] | None = None) -> int:
                 _json.dumps(report_to_dict(report), indent=2, ensure_ascii=False) + "\n"
             )
     except Exception:
-        print("error: could not prepare report outputs", file=sys.stderr)
+        say("error: could not prepare report outputs")
         return RUNTIME_ERROR
 
     try:
         publish_text_artifacts(artifacts, read_paths=read_paths)
     except (OutputPathError, OutputPublishError) as exc:
-        print(f"error: could not publish report outputs: {exc}", file=sys.stderr)
+        say(f"error: could not publish report outputs: {exc}")
         return RUNTIME_ERROR
 
     if not args.quiet:
-        print(
+        say(
             f"Wrote {output_path}: grade {report.grade} "
             f"({report.overall_pct}%) for {impl.instance_id}",
-            file=sys.stderr,
         )
     _warn_when_nothing_was_graded(report, gated=min_pct is not None)
 
@@ -259,7 +255,7 @@ class _Parser(argparse.ArgumentParser):
 
     def error(self, message: str) -> NoReturn:
         self.print_usage(sys.stderr)
-        self.exit(RUNTIME_ERROR, f"{self.prog}: error: {message}\n")
+        self.exit(RUNTIME_ERROR, f"{self.prog}: error: {visible_text(message)}\n")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -450,7 +446,7 @@ def _maybe_attach_distribution(report, args):
     try:
         data = load_distribution_data(path or BUNDLED_PATH)
     except _ISE as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        say(f"error: {exc}")
         return None
     return _replace(report, distribution=build_distribution(report, data))
 
@@ -466,13 +462,12 @@ def _run_trend(args, rubric, suppression, rubric_dir, suppression_path, min_pct)
     from sdr_grader.trend import build_trend_report, render_trend
 
     if not args.snapshot:
-        print("error: --trend requires a snapshot directory path", file=sys.stderr)
+        say("error: --trend requires a snapshot directory path")
         return RUNTIME_ERROR
     directory = Path(args.snapshot)
     if not directory.is_dir():
-        print(
+        say(
             f"error: --trend requires a directory; {directory} is not one",
-            file=sys.stderr,
         )
         return RUNTIME_ERROR
     try:
@@ -483,10 +478,10 @@ def _run_trend(args, rubric, suppression, rubric_dir, suppression_path, min_pct)
             platform_override=args.platform,
         )
     except RubricValidationError as exc:
-        print(f"rubric error: {exc}", file=sys.stderr)
+        say(f"rubric error: {exc}")
         return RUBRIC_VALIDATION_FAILURE
     except (_ISE, UnknownPlatformError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        say(f"error: {exc}")
         return RUNTIME_ERROR
 
     warned_generators: set[tuple[str, str]] = set()
@@ -507,28 +502,27 @@ def _run_trend(args, rubric, suppression, rubric_dir, suppression_path, min_pct)
     try:
         validate_output_paths([output_path], read_paths=read_paths)
     except OutputPathError as exc:
-        print(f"error: could not publish trend output: {exc}", file=sys.stderr)
+        say(f"error: could not publish trend output: {exc}")
         return RUNTIME_ERROR
 
     try:
         html = render_trend(trend, color_pack=args.color_pack)
     except Exception:
-        print("error: could not prepare trend output", file=sys.stderr)
+        say("error: could not prepare trend output")
         return RUNTIME_ERROR
 
     try:
         publish_text_artifacts({output_path: html}, read_paths=read_paths)
     except (OutputPathError, OutputPublishError) as exc:
-        print(f"error: could not publish trend output: {exc}", file=sys.stderr)
+        say(f"error: could not publish trend output: {exc}")
         return RUNTIME_ERROR
 
     if not args.quiet:
         latest = trend.latest.report
-        print(
+        say(
             f"Wrote {output_path}: trend over {len(trend.points)} snapshots, "
             f"latest grade {latest.grade} ({latest.overall_pct}%) for "
             f"{trend.instance_id}",
-            file=sys.stderr,
         )
     _warn_when_nothing_was_graded(trend.latest.report, gated=min_pct is not None)
     if min_pct is not None:
@@ -584,7 +578,7 @@ def _resolve_rubric_dir(args) -> Path | None:
     if args.rubric:
         path = Path(args.rubric)
         if not path.is_dir():
-            print(f"error: rubric directory not found: {path}", file=sys.stderr)
+            say(f"error: rubric directory not found: {path}")
             return None
         return path
     # --pack takes a pack name, never a path: match it exactly against the
@@ -592,10 +586,9 @@ def _resolve_rubric_dir(args) -> Path | None:
     # case-insensitive filesystem cannot select another directory.
     names = _bundled_pack_names()
     if args.pack not in names:
-        print(
+        say(
             f"error: bundled pack {args.pack!r} not found; choose one of: "
             f"{', '.join(names)}, or pass --rubric PATH to use a custom pack.",
-            file=sys.stderr,
         )
         return None
     return BUNDLED_PACKS_DIR / args.pack
@@ -674,10 +667,9 @@ def _warn_when_nothing_was_graded(report, *, gated: bool) -> None:
         if report.components_evaluated
         else "the snapshot holds no components"
     )
-    print(
+    say(
         f"warning [nothing-graded]: {reason}, so the grade says nothing about this "
         f"implementation{'; --fail-below fails' if gated else ''}",
-        file=sys.stderr,
     )
 
 
@@ -702,23 +694,18 @@ def _grade_to_min_pct(grade_label: str, rubric) -> float | None:
 def _warn_about_skipped_files(names: tuple[str, ...]) -> None:
     if not names:
         return
-    # A filename can hold control characters, which must not reach the terminal.
-    shown = [
-        "".join(c if c.isprintable() else repr(c)[1:-1] for c in name) for name in names[:5]
-    ]
     more = f" and {len(names) - 5} more" if len(names) > 5 else ""
     verb, are = ("has", "is") if len(names) == 1 else ("have", "are")
-    print(
+    say(
         f"warning [trend-skipped-files]: {len(names)} file{'' if len(names) == 1 else 's'} {verb} "
         f"no date such as 2026-04-25 in the name and {are} not in the trend: "
-        f"{', '.join(shown)}{more}",
-        file=sys.stderr,
+        f"{', '.join(names[:5])}{more}",
     )
 
 
 def _emit_input_warnings(warnings: list[InputWarning]) -> None:
     for warning in warnings:
-        print(f"warning [{warning.code}]: {warning.text}", file=sys.stderr)
+        say(f"warning [{warning.code}]: {warning.text}")
 
 
 def _emit_generator_version_warning(
@@ -735,7 +722,6 @@ def _emit_generator_version_warning(
 
         warning = generator_version_warning(adapter_version)
     if warning is not None:
-        print(
+        say(
             f"warning [generator-version]: {warning}",
-            file=sys.stderr,
         )

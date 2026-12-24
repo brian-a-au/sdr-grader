@@ -245,6 +245,27 @@ def test_helper_reports_a_path_that_is_not_utf8_without_a_traceback():
     assert result.stderr == b"error: file not found: nofile\\udcff.json\n"
 
 
+@pytest.mark.parametrize("arguments", [["summary", "no\x1b[31m.json"], ["summary", "a", "\x1b[31m"]])
+def test_an_argument_cannot_control_the_terminal(arguments):
+    proc = _run(arguments)
+    assert proc.returncode != 0
+    assert "\\x1b[31m" in proc.stderr and "\x1b" not in proc.stderr
+
+
+@pytest.mark.parametrize("command", [["summary"], ["findings"], ["show", "CALC-014"]])
+def test_a_report_cannot_control_the_terminal(tmp_path, grade_json, command):
+    """The loader refuses the codes below U+0020. These are the ones above U+007F."""
+    report = json.loads(grade_json.read_text(encoding="utf-8"))
+    report["instance_name"] = "Name\x9b2J"
+    for finding in report["findings"]:
+        finding["title"] = "Name\x9b2J"
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    proc = _run([command[0], str(path), *command[1:]])
+    assert proc.returncode == 0
+    assert "Name\\x9b2J" in proc.stdout and "\x9b" not in proc.stdout
+
+
 def test_compare_help_defines_argument_orientation():
     proc = _run(["compare", "--help"])
 
