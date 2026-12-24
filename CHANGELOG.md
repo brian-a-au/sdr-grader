@@ -5,6 +5,12 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- The `compare` command of the Claude skill no longer lists a finding as resolved
+  when its rule was suppressed or not assessed in the current report. It lists such
+  findings separately with the reason, and warns when the two reports skip
+  different rules.
+- The Claude skill no longer stops with a `UnicodeEncodeError` on Windows when a
+  grade has a minus, e.g., B−.
 - A time that follows the date after a space in a filename, e.g.,
   `snapshot_2026-04-25 18-30-00.json`, now counts. Before, the time was dropped
   with no message, so with several snapshots of one day the grader could take the

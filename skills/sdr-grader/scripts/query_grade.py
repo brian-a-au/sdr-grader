@@ -25,6 +25,11 @@ LEGACY_WARNING = (
 
 
 def main(argv: list[str] | None = None) -> int:
+    # The packs write minus grades with U+2212. A piped stdout on Windows uses a
+    # code page that does not have it.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = argparse.ArgumentParser(
         prog="query_grade",
         allow_abbrev=False,
@@ -271,6 +276,11 @@ def _compare(
         warnings.append("snapshot adapter versions differ")
     if report.tool_version != other.tool_version:
         warnings.append("sdr-grader versions differ")
+    if report.skipped.keys() != other.skipped.keys():
+        warnings.append(
+            "the two reports skip different rules, so their scores do not "
+            "measure the same thing"
+        )
     if warnings:
         print("warning: " + "; ".join(warnings), file=sys.stderr)
 
@@ -283,8 +293,11 @@ def _compare(
     print(f"Delta: {sign}{delta} percentage points")
     print()
 
-    appeared = sorted(report.finding_ids - other.finding_ids)
-    resolved = sorted(other.finding_ids - report.finding_ids)
+    # A rule that one report skipped says nothing about a change.
+    only_current = report.finding_ids - other.finding_ids
+    only_baseline = other.finding_ids - report.finding_ids
+    appeared = sorted(only_current - other.skipped.keys())
+    resolved = sorted(only_baseline - report.skipped.keys())
     common = report.finding_ids & other.finding_ids
     print(f"Appeared in current: {len(appeared)}")
     for finding_id in appeared:
@@ -292,6 +305,22 @@ def _compare(
     print(f"Resolved from baseline: {len(resolved)}")
     for finding_id in resolved:
         print(f"  - {finding_id}")
+    for label, ids, skipped in (
+        (
+            "In baseline, not checked in current",
+            only_baseline & report.skipped.keys(),
+            report.skipped,
+        ),
+        (
+            "In current, not checked in baseline",
+            only_current & other.skipped.keys(),
+            other.skipped,
+        ),
+    ):
+        if ids:
+            print(f"{label}: {len(ids)}")
+        for finding_id in sorted(ids):
+            print(f"  ? {finding_id}: {skipped[finding_id]}")
     print(f"Common findings: {len(common)}")
     return 0
 
@@ -333,6 +362,7 @@ class _ComparisonReport:
     rubric_version: str
     tool_version: str
     finding_ids: frozenset[str]
+    skipped: dict[str, str]
 
 
 def _comparison_projection(report: dict[str, Any]) -> _ComparisonReport:
@@ -354,6 +384,11 @@ def _comparison_projection(report: dict[str, Any]) -> _ComparisonReport:
         finding_ids=frozenset(
             finding["id"] for finding in report["findings"]
         ),
+        skipped={
+            rule_id: entry.get("reason") or ""
+            for entry in report["methodology"].get("skipped") or []
+            for rule_id in entry.get("ids") or []
+        },
     )
 
 
