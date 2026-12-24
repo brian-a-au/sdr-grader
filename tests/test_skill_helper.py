@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -182,6 +183,66 @@ def test_compare_reports_appeared_and_resolved(tmp_path, grade_json):
     assert appeared["id"] in out
     assert "Resolved from baseline: 0" in out
     assert "Common findings:" in out
+
+
+def _pair(tmp_path: Path, current: dict, baseline: dict) -> subprocess.CompletedProcess[str]:
+    paths = []
+    for name, report in (("current", current), ("baseline", baseline)):
+        paths.append(tmp_path / f"{name}.json")
+        paths[-1].write_text(json.dumps(report), encoding="utf-8")
+    return _run(["compare", *map(str, paths)])
+
+
+def test_compare_does_not_call_a_skipped_rule_resolved(tmp_path, grade_json):
+    baseline = json.loads(grade_json.read_text(encoding="utf-8"))
+    current = json.loads(grade_json.read_text(encoding="utf-8"))
+    suppressed, fixed = sorted({finding["id"] for finding in baseline["findings"]})[:2]
+    gone = {suppressed, fixed}
+    current["findings"] = [one for one in current["findings"] if one["id"] not in gone]
+    current["methodology"]["skipped"] = [{"ids": [suppressed, "X-1"], "reason": "accepted"}]
+
+    result = _pair(tmp_path, current, baseline)
+    assert result.returncode == 0
+    assert f"Resolved from baseline: 1\n  - {fixed}\n" in result.stdout
+    skipped = f"In baseline, not checked in current: 1\n  ? {suppressed}: accepted\n"
+    assert skipped in result.stdout
+    assert "warning: the two reports skip different rules" in result.stderr
+
+    result = _pair(tmp_path, baseline, current)
+    assert f"Appeared in current: 1\n  + {fixed}\n" in result.stdout
+    assert f"In current, not checked in baseline: 1\n  ? {suppressed}: accepted\n" in result.stdout
+
+
+def test_compare_says_nothing_about_rules_that_both_reports_skip(tmp_path, grade_json):
+    report = json.loads(grade_json.read_text(encoding="utf-8"))
+    report["methodology"]["skipped"] = [{"ids": ["X-1"], "reason": "accepted"}]
+    result = _pair(tmp_path, report, report)
+    assert "not checked" not in result.stdout
+    assert result.stderr == ""
+
+
+@pytest.mark.parametrize("command", ["summary", "compare", "findings"])
+def test_helper_writes_a_minus_grade_with_a_windows_code_page(tmp_path, grade_json, command):
+    """The packs write B− with U+2212, which cp1252 does not have."""
+    path = tmp_path / "minus.json"
+    _copy_report(grade_json, path, changes={("grade",): "B−"})
+    paths = [str(path)] * (2 if command == "compare" else 1)
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), command, *paths],
+        capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert command == "findings" or "B−" in result.stdout.decode("utf-8")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="needs a path of raw bytes")
+def test_helper_reports_a_path_that_is_not_utf8_without_a_traceback():
+    command = [sys.executable, str(SCRIPT), "summary", b"nofile\xff.json"]
+    result = subprocess.run(command, capture_output=True, check=False)
+    assert result.returncode == 1
+    assert result.stderr == b"error: file not found: nofile\\udcff.json\n"
 
 
 def test_compare_help_defines_argument_orientation():

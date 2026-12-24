@@ -5,6 +5,12 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- The `compare` command of the Claude skill no longer lists a finding as resolved
+  when its rule was suppressed or not assessed in the current report. It lists such
+  findings separately with the reason, and warns when the two reports skip
+  different rules.
+- The Claude skill no longer stops with a `UnicodeEncodeError` on Windows when a
+  grade has a minus, e.g., B−.
 - An AA calculated metric that names another one as `metrics/<id>` now refers to it.
   `aa_auto_sdr` keeps the ID as the formula has it, with or without `metrics/`.
   Before, SCH-002 and CALC-002 could report such a reference as broken. Grades can
