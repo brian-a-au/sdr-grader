@@ -35,7 +35,7 @@ Dispositions mean:
 
 | Rule | Disposition | Runtime-aligned note |
 |---|---|---|
-| SCH-001 | Solid | Detects duplicate names within the same normalized `Component.component_type` across metrics, dimensions, and derived fields. On AA it does not report a name shared only by Adobe built-in components, which a customer cannot rename. |
+| SCH-001 | Solid | Detects duplicate names among the metrics and among the dimensions. A derived field counts with the kind that it is (`Component.derived_kind`). On AA it does not report a name shared only by Adobe built-in components, which a customer cannot rename. |
 | SCH-002 | Solid | Compares canonical references against inventory; policy 2.1 excludes only typed unresolved calculated-metric segment references, retaining unverified diagnostics and other penalties. |
 | SCH-003 | Solid | Measures the maximum missing-description ratio across normalized metrics and dimensions; pack parameters set the threshold. |
 | SCH-004 | Solid | Detects rate/percent-shaped names paired with integer-shaped normalized data types. Adobe's AA 2.0 API collapses counter/numeric detail, so this is a shape check, not an admin-event-type audit. |
@@ -52,7 +52,7 @@ Dispositions mean:
 |---|---|---|
 | NAME-001 | Solid | Measures the dominant prefix ratio across normalized dimensions; bundled packs do not restrict it to a `custom` tag. It leaves out the CJA components that Adobe supplies, e.g., `variables/adobe_event_depth`, because their IDs show no convention of the customer. |
 | NAME-002 | Solid | Validates IDs across metrics, dimensions, derived fields, calculated metrics, and segments using the pack regex. It accepts `@AdobeOrg`, which Adobe writes into the IDs of CJA segments and calculated metrics and which nobody can rename. |
-| NAME-003 | Solid | Measures dominant casing across normalized dimension names; bundled packs do not restrict it to a `custom` tag. |
+| NAME-003 | Solid | Measures dominant casing across normalized dimension names; bundled packs do not restrict it to a `custom` tag. A name of one word counts for every style that it fits, e.g., "Page" for "Page Name" and "PageName". |
 | NAME-004 | Solid | Detects mixed synonym vocabularies in component names, including the shipped Adobe-domain groups for revenue/sales, cart/basket, order/transaction, and purchase/checkout. It does not read component IDs, and on AA it leaves out the names of Adobe built-in components, which a customer cannot rename. |
 
 ## Segment complexity (5 bundled rules)

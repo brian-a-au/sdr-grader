@@ -175,17 +175,19 @@ def check_casing_consistency(
     if len(pool) < 5:
         return []
 
-    styles = [_classify_casing(c.name) for c in pool]
-    counts = Counter(s for s in styles if s)
-    if not counts:
-        return []
-    dominant_style, dominant_count = counts.most_common(1)[0]
+    if not any(_classify_casing(c.name) for c in pool):
+        return []  # no name shows a style; lowercase words alone do not
+    fits = [_casing_styles(c.name) for c in pool]
+    counts = Counter(style for styles in fits for style in styles)
+    # A tie goes to the first style of _STYLES, whatever the order of the names.
+    dominant_style = max(_STYLES, key=lambda style: counts[style])
+    dominant_count = counts[dominant_style]
     consistency = dominant_count / len(pool)
     if consistency >= threshold:
         return []
 
     outliers = [
-        c for c, s in zip(pool, styles, strict=True) if s != dominant_style
+        c for c, styles in zip(pool, fits, strict=True) if dominant_style not in styles
     ]
     items = [f"{c.id}  name={c.name!r}" for c in outliers]
     paragraph = (
@@ -313,6 +315,37 @@ _SNAKE_RE = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$")
 _KEBAB_RE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$")
 _PASCAL_RE = re.compile(r"^(?:[A-Z][a-z0-9]*)+$")
 _SCREAMING_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
+
+
+_STYLES = (
+    "Title Case",
+    "PascalCase",
+    "SCREAMING_SNAKE",
+    "snake_case",
+    "camelCase",
+    "kebab-case",
+    "lowercase phrase",
+)
+_CAPITALIZED_WORD_RE = re.compile(r"^[A-Z][a-z0-9]*$")
+_UPPERCASE_WORD_RE = re.compile(r"^[A-Z][A-Z0-9]*$")
+_LOWERCASE_WORD_RE = re.compile(r"^[a-z][a-z0-9]*$")
+
+
+def _casing_styles(name: str) -> tuple[str, ...]:
+    """Every style that a name fits.
+
+    One word shows no separator, so it fits each style that starts like it: "Page"
+    fits "Page Name" and "PageName", and "page" fits "page_name" and "pageName".
+    """
+    stripped = name.strip()
+    if _UPPERCASE_WORD_RE.match(stripped):
+        return ("Title Case", "PascalCase", "SCREAMING_SNAKE")
+    if _CAPITALIZED_WORD_RE.match(stripped):
+        return ("Title Case", "PascalCase")
+    if _LOWERCASE_WORD_RE.match(stripped):
+        return ("snake_case", "camelCase", "kebab-case", "lowercase phrase")
+    style = _classify_casing(name)
+    return (style,) if style else ()
 
 
 def _classify_casing(name: str) -> str | None:

@@ -120,8 +120,8 @@ default). The meaning of "default label" depends on the platform:
 **AIR-009 divides by all dimensions, derived fields, metrics and calculated
 metrics.** It counts a component when a component of the other kind has the
 same name, ignoring case, spacing and punctuation. Dimensions and derived
-fields are one kind. Metrics and calculated metrics are the other. Two
-dimensions that share a name are AIR-008's business, not AIR-009's.
+dimensions are one kind. Metrics, derived metrics and calculated metrics are the
+other. Two dimensions that share a name are AIR-008's business, not AIR-009's.
 
 ## Thresholds are provisional
 
