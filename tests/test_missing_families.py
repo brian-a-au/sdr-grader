@@ -57,16 +57,18 @@ def test_a_record_without_an_id_is_still_rejected():
 
 
 @pytest.mark.parametrize("section", INVENTORIES)
-@pytest.mark.parametrize("value", [None, {}, {"summary": {}}])
+@pytest.mark.parametrize("value", [{}, {"summary": {}}])
 def test_a_cja_inventory_that_was_not_requested_is_left_out(section, value):
     assert cja.adapt(_cja(**{section: value})).missing_families == {section: "left_out"}
 
 
-@pytest.mark.parametrize("section", ["segments", "calculated_metrics"])
-def test_an_aa_section_that_is_not_in_the_file_is_left_out(section):
-    snapshot = _aa()
-    del snapshot[section]
-    assert aa.adapt(snapshot).missing_families == {section: "left_out"}
+def test_a_file_without_the_key_of_a_section_says_nothing_about_it():
+    """Both exporters write every key, so such a file was made or cut by hand."""
+    for snapshot, adapter in ((_cja(), cja), (_aa(), aa)):
+        for section in ("segments", "calculated_metrics"):
+            del snapshot[section]
+        assert adapter.adapt(snapshot).missing_families == {}
+    assert cja.adapt(_cja(segments=None)).missing_families == {}
 
 
 def test_a_complete_or_empty_export_has_no_gap():
@@ -177,7 +179,7 @@ def test_an_error_comes_without_a_warning_about_the_grade(tmp_path, capsys):
 
 def test_a_trend_names_each_gap_once(tmp_path, capsys):
     for day in (1, 2):
-        (tmp_path / f"s_2026-04-0{day}.json").write_text(json.dumps(_cja(segments=None)))
+        (tmp_path / f"s_2026-04-0{day}.json").write_text(json.dumps(_cja(segments={})))
     options = ["--trend", "--output", str(tmp_path / "trend.html"), "--quiet"]
     assert main([str(tmp_path), *options]) == 0
     assert capsys.readouterr().err.count("warning [export-incomplete]") == 1

@@ -800,13 +800,17 @@ def _inventory_status(section: Any, records_key: str) -> str | None:
 def _missing_families(
     snapshot: dict[str, Any], metrics: list[Any], dimensions: list[Any]
 ) -> dict[str, str]:
-    """An inventory that was not requested is `{}`; an empty one has its record list."""
+    """Name the inventories that this export left out or could not fetch.
+
+    cja_auto_sdr writes `{}` for an inventory that was not requested, and a record
+    list for an empty one. A file without the key says nothing about it.
+    """
     counts = {"metrics": len(metrics), "dimensions": len(dimensions)}
     absent, failed = [], []
     for name, records_key in _INVENTORIES.items():
         section = snapshot.get(name)
         counts[name] = len(_section_records(section, records_key)) if section is not None else 0
-        if section is None or (isinstance(section, dict) and section.get(records_key) is None):
+        if isinstance(section, dict) and section.get(records_key) is None:
             absent.append(name)
         if (_inventory_status(section, records_key) or "").endswith("unavailable"):
             failed.append(name)
