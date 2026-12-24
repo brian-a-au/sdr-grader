@@ -107,7 +107,9 @@ bounded contract. They do not prove model behavior against prompt injection.
 - For compare, the first argument is current/newer and the second is
   baseline/older. Delta is current minus baseline; appeared findings exist
   only in current, resolved findings exist only in baseline, and common
-  findings exist in both.
+  findings exist in both. A finding whose rule the other report suppressed or
+  did not assess is listed separately as "not checked", with the reason. Never
+  call it new or fixed.
 - If a path begins with `-`, insert `--` before the path so it cannot be
   parsed as an option.
 

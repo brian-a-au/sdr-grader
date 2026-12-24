@@ -17,6 +17,35 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   `warning [trend-skipped-files]`. It rejects `--dataview` and `--rsid`, which it
   ignored before.
 - An error about a snapshot in a folder or a trend now names the file.
+- The `compare` command of the Claude skill no longer lists a finding as resolved
+  when its rule was suppressed or not assessed in the current report. It lists such
+  findings separately with the reason, and warns when the two reports skip
+  different rules.
+- The Claude skill no longer stops with a `UnicodeEncodeError` on Windows when a
+  grade has a minus, e.g., B−.
+- An AA calculated metric that names another one as `metrics/<id>` now refers to it.
+  `aa_auto_sdr` keeps the ID as the formula has it, with or without `metrics/`.
+  Before, SCH-002 and CALC-002 could report such a reference as broken. Grades can
+  go up.
+- CALC-003 is now not assessed for exports of `aa_auto_sdr`, which have no complexity
+  score of a calculated metric. Before, the rule counted as passed. Scores can go
+  down a little when another rule about calculated metrics fails.
+- The attribution of an AA calculated metric is now read from `allocation-model` in
+  its formula, as in CJA. ATTR-003 can then find two metrics that differ only in it.
+- The `launch_required_data_elements` check, which no bundled pack uses, is now not
+  assessed without a usable `launch` input. Before, it passed, also after a typing
+  error in the name of the input.
+- SCH-001, AIR-008 and AIR-009 now treat a derived field as the metric or the
+  dimension that it is. Grades of CJA data views with derived fields can go up or
+  down.
+  - SCH-001 and AIR-008 no longer report a derived field that is used both as a
+    metric and as a dimension. They now report a derived dimension that has the name
+    of another dimension, and the same for metrics.
+  - AIR-009 no longer lists a derived metric as a dimension. It now lists a derived
+    field that is used as both, because a metric and a dimension share its name.
+- NAME-003 no longer counts names of one word as a style of their own. "Page" and
+  "Page Name" are both Title Case, and "page" and "page_name" are both snake_case.
+  Before, a schema with one consistent style could fail. Grades can go up.
 - A time that follows the date after a space in a filename, e.g.,
   `snapshot_2026-04-25 18-30-00.json`, now counts. Before, the time was dropped
   with no message, so with several snapshots of one day the grader could take the

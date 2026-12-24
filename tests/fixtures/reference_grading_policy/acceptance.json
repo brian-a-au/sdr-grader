@@ -4,14 +4,14 @@
     "grade": "C+",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 21,
+    "effective_rules": 20,
     "weights": {
       "schema_hygiene": {
         "denominator": 6,
         "failed": 0
       },
       "calc_metric_maint": {
-        "denominator": 7,
+        "denominator": 6,
         "failed": 0
       }
     }
@@ -21,14 +21,14 @@
     "grade": "A\u2212",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 21,
+    "effective_rules": 20,
     "weights": {
       "schema_hygiene": {
         "denominator": 5,
         "failed": 0
       },
       "calc_metric_maint": {
-        "denominator": 5,
+        "denominator": 4,
         "failed": 0
       }
     }
@@ -41,14 +41,14 @@
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 23,
+    "effective_rules": 22,
     "weights": {
       "schema_hygiene": {
         "denominator": 9,
         "failed": 3
       },
       "calc_metric_maint": {
-        "denominator": 9,
+        "denominator": 8,
         "failed": 2
       }
     }
@@ -61,14 +61,14 @@
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 23,
+    "effective_rules": 22,
     "weights": {
       "schema_hygiene": {
         "denominator": 8,
         "failed": 3
       },
       "calc_metric_maint": {
-        "denominator": 7,
+        "denominator": 6,
         "failed": 2
       }
     }
@@ -78,14 +78,14 @@
     "grade": "C+",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 23,
+    "effective_rules": 22,
     "weights": {
       "schema_hygiene": {
         "denominator": 9,
         "failed": 0
       },
       "calc_metric_maint": {
-        "denominator": 9,
+        "denominator": 8,
         "failed": 0
       }
     }
@@ -95,14 +95,14 @@
     "grade": "A\u2212",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 23,
+    "effective_rules": 22,
     "weights": {
       "schema_hygiene": {
         "denominator": 8,
         "failed": 0
       },
       "calc_metric_maint": {
-        "denominator": 7,
+        "denominator": 6,
         "failed": 0
       }
     }
@@ -115,14 +115,14 @@
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 23,
+    "effective_rules": 22,
     "weights": {
       "schema_hygiene": {
         "denominator": 9,
         "failed": 3
       },
       "calc_metric_maint": {
-        "denominator": 9,
+        "denominator": 8,
         "failed": 2
       }
     }
@@ -135,14 +135,14 @@
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 23,
+    "effective_rules": 22,
     "weights": {
       "schema_hygiene": {
         "denominator": 8,
         "failed": 3
       },
       "calc_metric_maint": {
-        "denominator": 7,
+        "denominator": 6,
         "failed": 2
       }
     }
