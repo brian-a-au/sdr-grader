@@ -11,6 +11,11 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   the text as a name, even when it named nobody. This can change
   GOV-004, which no bundled pack turns on. Grades from the bundled packs stay the
   same.
+- A CJA calculated metric without a definition now refers to the dimensions that
+  its `dimension_references` list names by their full ID, e.g., `variables/page`.
+  Before, the grader ignored this list. The rules that read references can then
+  change, e.g., SCH-002 and CALC-002. `cja_auto_sdr` always writes the definition
+  too, so the grades of its exports stay the same.
 
 ## 1.11.3 — 2026-12-23
 

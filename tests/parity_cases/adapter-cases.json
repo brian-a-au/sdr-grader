@@ -489,10 +489,21 @@
       "name": "cja-dimension-list-of-a-calculated-metric-without-a-definition",
       "platform": "cja",
       "snapshot": {
-        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": ["metrics/orders"], "segment_references": [], "dimension_references": ["variables/page"]}]}
+        "calculated_metrics": {"metrics": [
+          {"metric_id": "c1", "metric_references": ["metrics/orders"], "segment_references": [], "dimension_references": ["variables/page"]},
+          {"metric_id": "c2", "metric_references": [], "segment_references": [], "dimension_references": "[\"dimensions/channel\"]"}
+        ]}
+      },
+      "expect": {"links": {"c1": ["metrics/orders", "variables/page"], "c2": ["variables/channel"]}}
+    },
+    {
+      "name": "cja-short-dimension-name-of-a-calculated-metric-without-a-definition",
+      "platform": "cja",
+      "snapshot": {
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": ["metrics/orders"], "segment_references": [], "dimension_references": ["page"]}]}
       },
       "expect": {"links": {"c1": ["metrics/orders", "variables/page"]}},
-      "differs": {"sdr-grader": {"links": {"c1": ["metrics/orders"]}, "reason": "A known gap: the grader does not read this list of a calculated metric. It finds the dimension when the definition is there."}}
+      "differs": {"sdr-grader": {"links": {"c1": ["metrics/orders"]}, "reason": "The grader never searches the snapshot for a short name. Without a definition it could only report the name as a broken reference."}}
     },
     {
       "name": "cja-short-name-of-two-metrics",
@@ -531,6 +542,16 @@
       },
       "expect": {"links": {"c1": ["metrics/orders", "metrics/revenue"]}},
       "differs": {"sdr-visualizer": {"links": {}, "reason": "The visualizer reads lists and JSON text. The adapter guide keeps the comma form open as a question."}}
+    },
+    {
+      "name": "cja-other-namespace-of-an-id-of-two-kinds",
+      "platform": "cja",
+      "snapshot": {
+        "segments": {"segments": [{"segment_id": "variables/channel"}]},
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_references": [], "segment_references": [], "dimension_references": ["dimensions/channel"]}]}
+      },
+      "expect": {"links": {"c1": ["variables/channel"]}},
+      "differs": {"sdr-visualizer": {"links": {}, "reason": "A link of the report names only an ID, so the other spelling of a dimension must not lead to an ID of two kinds. The grader compares IDs without their kind."}}
     },
     {
       "name": "cja-reference-to-the-wrong-kind",
@@ -585,9 +606,16 @@
     {
       "name": "cja-owner-object-with-an-empty-name",
       "platform": "cja",
-      "snapshot": {"metrics": [{"id": "metrics/a", "owner": {"name": "N/A", "email": "owner@example.com"}}]},
-      "expect": {"links": {}, "fields": {"metrics": {"metrics/a": {"owner": "owner@example.com"}}}},
-      "differs": {"sdr-visualizer": {"fields": {"metrics": {"metrics/a": {"owner": "N/A"}}}, "reason": "A known gap: the exporter skips such a name and tries the next field, and the visualizer shows it."}}
+      "snapshot": {
+        "metrics": [
+          {"id": "metrics/a", "owner": {"name": "N/A", "email": "owner@example.com"}},
+          {"id": "metrics/b", "owner": {"name": " null ", "login": " person "}},
+          {"id": "metrics/c", "owner": {"name": "nan", "email": "<NA>", "login": "None"}}
+        ]
+      },
+      "expect": {"links": {}, "fields": {"metrics": {
+        "metrics/a": {"owner": "owner@example.com"}, "metrics/b": {"owner": "person"}, "metrics/c": {"owner": null}
+      }}}
     },
     {
       "name": "cja-owner-object-as-json-text",
@@ -608,10 +636,15 @@
       "name": "cja-owner-placeholder",
       "platform": "cja",
       "snapshot": {
-        "metrics": [{"id": "metrics/a", "owner": "Unknown User"}, {"id": "metrics/b", "owner": null}, {"id": "metrics/c", "owner": " A. Person "}]
+        "metrics": [
+          {"id": "metrics/a", "owner": "Unknown User"}, {"id": "metrics/b", "owner": null}, {"id": "metrics/c", "owner": " A. Person "},
+          {"id": "metrics/d", "owner": {"name": "Unknown User", "id": 7}}
+        ]
       },
-      "expect": {"links": {}, "fields": {"metrics": {"metrics/a": {"owner": "Unknown User"}, "metrics/b": {"owner": null}, "metrics/c": {"owner": " A. Person "}}}},
-      "differs": {"sdr-grader": {"fields": {"metrics": {"metrics/a": {"owner": null}, "metrics/c": {"owner": "A. Person"}}}, "reason": "GOV-004 looks for a person to ask. The visualizer shows the text as exported."}}
+      "expect": {"links": {}, "fields": {"metrics": {
+        "metrics/a": {"owner": "Unknown User"}, "metrics/b": {"owner": null}, "metrics/c": {"owner": " A. Person "}, "metrics/d": {"owner": "Unknown User"}
+      }}},
+      "differs": {"sdr-grader": {"fields": {"metrics": {"metrics/a": {"owner": null}, "metrics/c": {"owner": "A. Person"}, "metrics/d": {"owner": null}}}, "reason": "GOV-004 looks for a person to ask. The visualizer shows the text as exported."}}
     },
     {
       "name": "cja-text-fields-and-placeholders",

@@ -379,6 +379,7 @@ def _calc_metric_from_record(
         "definition_summary",
         "metric_references",
         "segment_references",
+        "dimension_references",
         "complexity_score",
         "created",
         "modified",
@@ -472,6 +473,15 @@ def _inventory_references(
                 refs.add(ref)
             else:
                 refs.update(matches)
+    if not segment:
+        # cja_auto_sdr writes short names here, and the definition already gives
+        # their full IDs. A short name that no definition explains would only be
+        # reported as a broken reference, so just full IDs count.
+        refs.update(
+            ref
+            for ref in _inventory_ref_list(record.get("dimension_references"))
+            if ref.startswith(("variables/", "dimensions/"))
+        )
     return sorted(refs)
 
 

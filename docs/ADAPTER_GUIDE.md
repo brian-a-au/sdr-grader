@@ -109,6 +109,10 @@ CJA calculated-metric and segment inventories accept native/JSON-encoded
 reference lists and exporter tabular comma-separated references (`-` is empty).
 Segments accept both `other_segment_references` and the tabular
 `segment_references` alias. Non-string list members contribute no IDs.
+From the `dimension_references` list of a calculated metric, only full IDs that
+start with `variables/` or `dimensions/` count. `cja_auto_sdr` writes short names
+there, and the definition already gives their full IDs. Without a definition, a
+short name could only be reported as a broken reference.
 Typed reference slots in usable definitions retain their complete IDs, including
 nested operands and filter context. A summary abbreviation expands only when
 that same definition supplies exactly one reference of the matching kind with
