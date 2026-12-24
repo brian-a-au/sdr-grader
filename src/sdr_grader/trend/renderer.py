@@ -150,6 +150,7 @@ def _build_view(
             for trace in category_traces
         ],
         "rows": rows,
+        "not_assessed": _not_assessed(trend),
         "appeared_findings": appeared,
         "disappeared_findings": disappeared,
         "delta_class": _delta_class(overall_delta),
@@ -205,12 +206,46 @@ def _findings_churn(trend: TrendReport) -> tuple[list[str], list[str]]:
 
     appeared = in latest but not in first.
     disappeared = in first but not in latest.
+
+    A finding is left out when the other snapshot could not show it: its rule was
+    skipped there, or the export lacked a kind of component that the rule reads.
     """
-    first = {f.id for f in trend.first.report.findings}
-    latest = {f.id for f in trend.latest.report.findings}
-    appeared = sorted(latest - first)
-    disappeared = sorted(first - latest)
+    first, latest = trend.first.report, trend.latest.report
+    in_first = {f.id for f in first.findings}
+    in_latest = {f.id for f in latest.findings}
+    appeared = sorted(in_latest - in_first - _not_comparable(first, latest))
+    disappeared = sorted(in_first - in_latest - _not_comparable(latest, first))
     return appeared, disappeared
+
+
+def _not_comparable(report: Any, other: Any) -> set[str]:
+    skipped = {rule_id for one in report.methodology.skipped for rule_id in one.ids}
+    lacking = {
+        rule_id
+        for rule_id, kinds in report.rule_gaps.items()
+        if set(kinds) - set(other.rule_gaps.get(rule_id, ()))
+    }
+    return skipped | lacking
+
+
+def _not_assessed(trend: TrendReport) -> list[dict[str, str]]:
+    """The rules without evidence, with the snapshots in which that was so."""
+    dates: dict[tuple[str, str], list[str]] = {}
+    for point in trend.points:
+        ids_by_reason: dict[str, list[str]] = {}
+        for one in point.report.methodology.skipped:
+            if one.reason.startswith("Not assessed"):
+                ids_by_reason.setdefault(one.reason, []).extend(one.ids)
+        for reason, ids in ids_by_reason.items():
+            dates.setdefault((", ".join(sorted(ids)), reason), []).append(_point_dates(point)[0])
+    return [
+        {
+            "ids": ids,
+            "reason": reason.removeprefix("Not assessed: "),
+            "dates": "every snapshot" if len(when) == len(trend.points) else ", ".join(when),
+        }
+        for (ids, reason), when in dates.items()
+    ]
 
 
 # ---------------------------------------------------------------------------

@@ -175,6 +175,12 @@ class Report:
     tool_version: str = _PACKAGE_VERSION
     tool_url: str = "https://github.com/brian-a-au/sdr-grader"
     generated_at_source: Literal["snapshot", "fallback"] = "snapshot"
+    # True when the snapshot holds no components or no scoring rule could be
+    # assessed. For the command line; the JSON report does not carry it.
+    nothing_graded: bool = False
+    # The kinds of component that a rule reads and the export lacks, by rule ID.
+    # For the trend report; the JSON report does not carry it.
+    rule_gaps: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------

@@ -69,7 +69,8 @@ def assess_references(
         for item in collection
     } | impl.available_reference_ids
     consumer_counts = Counter(cm.id for cm in impl.calculated_metrics)
-    enabled = params.get(POLICY_PARAM) is True
+    # Without the segments of the export nobody can check these references either.
+    enabled = params.get(POLICY_PARAM) is True or "segments" in impl.missing_families
     resolved: list[ReferenceCandidate] = []
     scoring: list[ReferenceCandidate] = []
     excluded: list[ReferenceCandidate] = []

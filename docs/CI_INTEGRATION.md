@@ -15,12 +15,23 @@ documentation linked from the [latest release](https://github.com/brian-a-au/sdr
 |-----:|-------------------------------------------|
 | 0    | Success — grade meets `--fail-below` (or no threshold set) |
 | 1    | Runtime error (bad input, IO failure, missing tool) |
-| 2    | Graded successfully but below `--fail-below` |
+| 2    | Graded successfully but below `--fail-below`, or nothing was graded |
 | 3    | Rubric / suppression validation failure   |
 
 An empty option value is a runtime error (exit 1). For example,
 `--fail-below "$THRESHOLD"` with an unset variable fails the step instead of
 turning the threshold off.
+
+A run grades nothing when the snapshot holds no components or when no scoring
+rule could be assessed, e.g., the `ossie-portability` pack without its evidence.
+Its score of 100 is no result, so `--fail-below` always fails, and
+`warning [nothing-graded]` gives the reason. Without `--fail-below` the exit code
+stays 0. The reports are written in both cases.
+
+When an export lacks only some kinds of component, the rules that need them are
+not assessed, the other rules decide the grade, and `warning [export-incomplete]`
+names what is missing. Watch for that warning: a grade without the segments can
+be better than the full one.
 
 ## GitHub Actions example
 
