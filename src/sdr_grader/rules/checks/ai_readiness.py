@@ -284,9 +284,11 @@ def check_default_labels_unrenamed(impl: Implementation, ctx: RuleContext) -> li
 def check_cross_kind_name_collisions(impl: Implementation, ctx: RuleContext) -> list[Finding]:
     """Fire when too many dimensions and metrics share a name across kinds."""
     threshold = float(ctx.params.get("threshold", 0.05))
+    derived_metrics = [c for c in impl.derived_fields if c.derived_kind == "metric"]
+    derived_dimensions = [c for c in impl.derived_fields if c.derived_kind != "metric"]
     sides = {
-        "dimensions": [*impl.dimensions, *impl.derived_fields],
-        "metrics": [*impl.metrics, *impl.calculated_metrics],
+        "dimensions": [*impl.dimensions, *derived_dimensions],
+        "metrics": [*impl.metrics, *derived_metrics, *impl.calculated_metrics],
     }
     ids_by_key: dict[str, dict[str, list[str]]] = {side: defaultdict(list) for side in sides}
     labels_by_key: dict[str, dict[str, list[str]]] = {side: defaultdict(list) for side in sides}

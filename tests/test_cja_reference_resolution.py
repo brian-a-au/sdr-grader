@@ -71,7 +71,8 @@ def test_aa_does_not_inherit_cja_resolution(check, rule_id):
         "report_suite": {"rsid": "test"}, "metrics": [], "dimensions": [],
         "calculated_metrics": [{"id": "c1", "definition": {"formula": {"args": CORE_METRICS}}}],
     })
-    assert implementation.available_reference_ids == set()
+    # Only the other spelling of its own calculated metric.
+    assert implementation.available_reference_ids == {"metrics/c1"}
     assert check(implementation, ctx(rule_id))
 
 

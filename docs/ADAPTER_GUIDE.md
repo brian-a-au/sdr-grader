@@ -48,6 +48,7 @@ same `Component` type.
 | `owner` | Normalized owner string or `None` |
 | `tags` | Normalized tag strings |
 | `platform_specific` | Explicit, adapter-owned extensions needed by registered rules |
+| `derived_kind` | `metric` or `dimension` for a derived field, else `None` |
 
 ## Responsibilities
 
@@ -65,7 +66,8 @@ The adapter must:
    - derived fields (CJA-only) -> `derived_fields`. The CJA export also lists
      each one under metrics or dimensions. That row is dropped, but its tags,
      owner, dates, `persistenceSetting` and `attributionSetting` are kept when
-     the derived-field record has none.
+     the derived-field record has none. `Component.derived_kind` says if the field
+     is a metric or a dimension.
 3. **Compute derived fields.** Segment nesting depth, distinct
    container contexts, calc metric reference lists, complexity scores.
    Some of these come from the upstream snapshot directly; others
@@ -96,7 +98,8 @@ Reference resolution also uses two adapter-owned `Implementation` fields:
 `available_reference_ids` lists established built-ins and aliases that resolve
 without inventory rows; `reference_aliases` maps an established alias to its
 exported canonical ID for graph traversal. Neither adds components to counts.
-CJA maps only the `dimensions/` and `variables/` namespace equivalence; exact
+AA maps the other spelling of each calculated metric, with or without `metrics/`,
+because a formula can use both. CJA maps only the `dimensions/` and `variables/` namespace equivalence; exact
 exported IDs take precedence. Matching bare suffixes across metric and dimension
 namespaces are not evidence of identity.
 
@@ -107,6 +110,9 @@ which `cja_auto_sdr` writes for an inventory that was not requested, and the sta
 row that it writes for a failed one. An adapter must not guess a gap from an empty
 list or a missing key: a kind can be exported and have no components, and only a
 file made by hand lacks the key.
+
+`missing_calc_fields` names the fields that no calculated metric of the export has,
+although it has some. `rules/needs.py` says which rules need them.
 
 No export lists the CJA components that every data view has. References to IDs
 that start with `metrics/adobe_`, or with `adobe_`, `daterange` or `timepart`

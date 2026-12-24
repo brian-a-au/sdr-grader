@@ -325,7 +325,18 @@ def _derived_field_from_record(record: dict[str, Any], *, index: int | None = No
         owner=_normalize_owner(record.get("owner")),
         tags=_parse_tag_list(record.get("tags")),
         platform_specific=platform_specific,
+        derived_kind=_derived_kind(record.get("component_type"), str(component_id)),
     )
+
+
+def _derived_kind(component_type: Any, component_id: str) -> Any:
+    """Return "metric" or "dimension" from the record, or else from the ID."""
+    declared = component_type.strip().lower() if isinstance(component_type, str) else ""
+    if declared in ("metric", "dimension"):
+        return declared
+    namespace = component_id.partition("/")[0] if "/" in component_id else ""
+    kinds = {"metrics": "metric", "variables": "dimension", "dimensions": "dimension"}
+    return kinds.get(namespace)
 
 
 # ---------------------------------------------------------------------------

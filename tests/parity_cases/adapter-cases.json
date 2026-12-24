@@ -544,6 +544,51 @@
       "differs": {"sdr-visualizer": {"links": {}, "reason": "The visualizer reads lists and JSON text. The adapter guide keeps the comma form open as a question."}}
     },
     {
+      "name": "aa-nested-calculated-metric-in-both-spellings",
+      "platform": "aa",
+      "snapshot": {
+        "metrics": [{"id": "metrics/orders", "name": "Orders"}],
+        "calculated_metrics": [
+          {"id": "cm1", "definition": {"func": "calc-metric", "formula": {"func": "metric", "name": "metrics/orders"}}},
+          {"id": "cm2", "definition": {"func": "calc-metric", "formula": {"func": "metric", "name": "metrics/cm1"}}},
+          {"id": "metrics/cm3", "definition": {"func": "calc-metric", "formula": {"func": "metric", "name": "cm1"}}},
+          {"id": "cm4", "definition": {"func": "calc-metric", "formula": {"func": "metric", "name": "cm3"}}},
+          {"id": "orders", "definition": {"func": "calc-metric", "formula": {"func": "metric", "name": "metrics/orders"}}}
+        ]
+      },
+      "expect": {"links": {"cm1": ["metrics/orders"], "cm2": ["cm1"], "metrics/cm3": ["cm1"], "cm4": ["metrics/cm3"], "orders": ["metrics/orders"]}}
+    },
+    {
+      "name": "aa-attribution-in-the-formula",
+      "platform": "aa",
+      "snapshot": {
+        "metrics": [{"id": "metrics/orders", "name": "Orders"}],
+        "calculated_metrics": [
+          {"id": "cm1", "definition": {"func": "calc-metric", "formula": {"func": "metric", "name": "metrics/orders", "allocation-model": {"func": "allocation-firstTouch", "expiration": {"context": "visitors"}}}}},
+          {"id": "cm2", "attribution": "linear", "definition": {"func": "calc-metric", "formula": {"func": "metric", "name": "metrics/orders", "allocation-model": {"func": "allocation-lastTouch"}}}},
+          {"id": "cm3", "definition": {"func": "calc-metric", "formula": {"func": "metric", "name": "metrics/orders"}}}
+        ]
+      },
+      "expect": {"links": {"cm1": ["metrics/orders"], "cm2": ["metrics/orders"], "cm3": ["metrics/orders"]}, "fields": {"calculated_metrics": {
+        "cm1": {"attribution_model": "firstTouch", "allocation": "visitors"},
+        "cm2": {"attribution_model": "linear", "allocation": null},
+        "cm3": {"attribution_model": null, "allocation": null}
+      }}}
+    },
+    {
+      "name": "aa-other-spelling-of-an-id-of-two-kinds",
+      "platform": "aa",
+      "snapshot": {
+        "segments": [{"id": "cm1", "name": "S", "definition": {}}],
+        "calculated_metrics": [
+          {"id": "cm1", "definition": {}},
+          {"id": "cm2", "definition": {"func": "calc-metric", "formula": {"func": "metric", "name": "metrics/cm1"}}}
+        ]
+      },
+      "expect": {"links": {"cm2": ["cm1"]}},
+      "differs": {"sdr-visualizer": {"links": {}, "reason": "A link of the report names only an ID, so another spelling must not lead to an ID of two kinds. The grader compares IDs without their kind."}}
+    },
+    {
       "name": "cja-inventory-that-could-not-be-fetched",
       "platform": "cja",
       "snapshot": {

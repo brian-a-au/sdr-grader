@@ -1,0 +1,636 @@
+{
+  "correctness_cases": {
+    "aa-clean-pragmatic": [
+      {
+        "after": "This grade was produced by <span class=\"mono\">sdr-grader</span> using the <span class=\"mono\">pragmatic@3.0</span> rubric pack. This assessment scores 22 rules across 6 active categories; 0 fired against this snapshot. Each rule contributes to a category subtotal weighted by severity (critical: 4, high: 3, medium: 2, low: 1). Category subtotals roll up to the overall score using the category weights defined in the rubric pack.",
+        "before": "This grade was produced by <span class=\"mono\">sdr-grader</span> using the <span class=\"mono\">pragmatic@3.0</span> rubric pack. This assessment scores 23 rules across 6 active categories; 0 fired against this snapshot. Each rule contributes to a category subtotal weighted by severity (critical: 4, high: 3, medium: 2, low: 1). Category subtotals roll up to the overall score using the category weights defined in the rubric pack.",
+        "path": "/report/methodology/paragraphs/0"
+      },
+      {
+        "after": [
+          {
+            "ids": [
+              "CALC-003"
+            ],
+            "reason": "Not assessed: the export has no complexity score of any calculated metric."
+          },
+          {
+            "ids": [
+              "AA-001"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-002"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-003"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-004"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          }
+        ],
+        "before": [
+          {
+            "ids": [
+              "AA-001"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-002"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-003"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-004"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          }
+        ],
+        "path": "/report/methodology/skipped"
+      }
+    ],
+    "aa-clean-strict": [
+      {
+        "after": "This grade was produced by <span class=\"mono\">sdr-grader</span> using the <span class=\"mono\">strict@3.0</span> rubric pack. This assessment scores 22 rules across 6 active categories; 0 fired against this snapshot. Each rule contributes to a category subtotal weighted by severity (critical: 4, high: 3, medium: 2, low: 1). Category subtotals roll up to the overall score using the category weights defined in the rubric pack.",
+        "before": "This grade was produced by <span class=\"mono\">sdr-grader</span> using the <span class=\"mono\">strict@3.0</span> rubric pack. This assessment scores 23 rules across 6 active categories; 0 fired against this snapshot. Each rule contributes to a category subtotal weighted by severity (critical: 4, high: 3, medium: 2, low: 1). Category subtotals roll up to the overall score using the category weights defined in the rubric pack.",
+        "path": "/report/methodology/paragraphs/0"
+      },
+      {
+        "after": [
+          {
+            "ids": [
+              "CALC-003"
+            ],
+            "reason": "Not assessed: the export has no complexity score of any calculated metric."
+          },
+          {
+            "ids": [
+              "AA-001"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-002"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-003"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-004"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          }
+        ],
+        "before": [
+          {
+            "ids": [
+              "AA-001"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-002"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-003"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-004"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          }
+        ],
+        "path": "/report/methodology/skipped"
+      }
+    ],
+    "aa-messy-pragmatic": [
+      {
+        "after": "D+",
+        "before": "C−",
+        "path": "/report/categories/3/grade"
+      },
+      {
+        "after": 67,
+        "before": 71,
+        "path": "/report/categories/3/pct"
+      },
+      {
+        "after": "This grade was produced by <span class=\"mono\">sdr-grader</span> using the <span class=\"mono\">pragmatic@3.0</span> rubric pack. This assessment scores 22 rules across 6 active categories; 6 fired against this snapshot. Each rule contributes to a category subtotal weighted by severity (critical: 4, high: 3, medium: 2, low: 1). Category subtotals roll up to the overall score using the category weights defined in the rubric pack.",
+        "before": "This grade was produced by <span class=\"mono\">sdr-grader</span> using the <span class=\"mono\">pragmatic@3.0</span> rubric pack. This assessment scores 23 rules across 6 active categories; 6 fired against this snapshot. Each rule contributes to a category subtotal weighted by severity (critical: 4, high: 3, medium: 2, low: 1). Category subtotals roll up to the overall score using the category weights defined in the rubric pack.",
+        "path": "/report/methodology/paragraphs/0"
+      },
+      {
+        "after": [
+          {
+            "ids": [
+              "CALC-003"
+            ],
+            "reason": "Not assessed: the export has no complexity score of any calculated metric."
+          },
+          {
+            "ids": [
+              "AA-001"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-002"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-003"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-004"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          }
+        ],
+        "before": [
+          {
+            "ids": [
+              "AA-001"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-002"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-003"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-004"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          }
+        ],
+        "path": "/report/methodology/skipped"
+      },
+      {
+        "after": 68,
+        "before": 69,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>D+</strong> (68%). The grader evaluated 79 components in this report suite using the <span class=\"mono\">pragmatic@3.0</span> rubric pack. The largest gap is in <strong>governance posture</strong> (40%); 2 of 3 rules in that category fired.",
+        "before": "This implementation graded <strong>D+</strong> (69%). The grader evaluated 79 components in this report suite using the <span class=\"mono\">pragmatic@3.0</span> rubric pack. The largest gap is in <strong>governance posture</strong> (40%); 2 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "aa-messy-strict": [
+      {
+        "after": "C",
+        "before": "C+",
+        "path": "/report/categories/3/grade"
+      },
+      {
+        "after": 75,
+        "before": 78,
+        "path": "/report/categories/3/pct"
+      },
+      {
+        "after": "This grade was produced by <span class=\"mono\">sdr-grader</span> using the <span class=\"mono\">strict@3.0</span> rubric pack. This assessment scores 22 rules across 6 active categories; 8 fired against this snapshot. Each rule contributes to a category subtotal weighted by severity (critical: 4, high: 3, medium: 2, low: 1). Category subtotals roll up to the overall score using the category weights defined in the rubric pack.",
+        "before": "This grade was produced by <span class=\"mono\">sdr-grader</span> using the <span class=\"mono\">strict@3.0</span> rubric pack. This assessment scores 23 rules across 6 active categories; 8 fired against this snapshot. Each rule contributes to a category subtotal weighted by severity (critical: 4, high: 3, medium: 2, low: 1). Category subtotals roll up to the overall score using the category weights defined in the rubric pack.",
+        "path": "/report/methodology/paragraphs/0"
+      },
+      {
+        "after": [
+          {
+            "ids": [
+              "CALC-003"
+            ],
+            "reason": "Not assessed: the export has no complexity score of any calculated metric."
+          },
+          {
+            "ids": [
+              "AA-001"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-002"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-003"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-004"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          }
+        ],
+        "before": [
+          {
+            "ids": [
+              "AA-001"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-002"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-003"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          },
+          {
+            "ids": [
+              "AA-004"
+            ],
+            "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+          }
+        ],
+        "path": "/report/methodology/skipped"
+      }
+    ],
+    "attribution-decay-pragmatic": [],
+    "attribution-decay-strict": [],
+    "attribution-explicit-pragmatic": [],
+    "attribution-explicit-strict": [],
+    "attribution-unrelated-pragmatic": [],
+    "attribution-unrelated-strict": [],
+    "boolean-aa-false-pragmatic": [],
+    "boolean-aa-false-strict": [],
+    "boolean-aa-invalid-pragmatic": [],
+    "boolean-aa-invalid-strict": [],
+    "boolean-aa-text-false-pragmatic": [],
+    "boolean-aa-text-false-strict": [],
+    "boolean-cja-false-pragmatic": [],
+    "boolean-cja-false-strict": [],
+    "boolean-cja-invalid-pragmatic": [],
+    "boolean-cja-invalid-strict": [],
+    "boolean-cja-text-false-pragmatic": [],
+    "boolean-cja-text-false-strict": [],
+    "chronology-at-pragmatic": [],
+    "chronology-at-strict": [],
+    "chronology-latest-pragmatic": [],
+    "chronology-latest-strict": [],
+    "chronology-trend-pragmatic": [],
+    "chronology-trend-strict": [],
+    "cja-clean-pragmatic": [],
+    "cja-clean-strict": [],
+    "cja-messy-pragmatic": [],
+    "cja-messy-strict": [],
+    "custom-GOV-001-0": [],
+    "custom-GOV-002-0": [],
+    "custom-GOV-002-1": [],
+    "custom-GOV-002-2": [],
+    "custom-GOV-006-0": [],
+    "custom-GOV-006-1": [],
+    "custom-GOV-006-2": [],
+    "duplicates-aa-False-pragmatic": [],
+    "duplicates-aa-False-strict": [],
+    "duplicates-aa-True-pragmatic": [],
+    "duplicates-aa-True-strict": [],
+    "duplicates-cja-False-pragmatic": [],
+    "duplicates-cja-False-strict": [],
+    "duplicates-cja-True-pragmatic": [],
+    "duplicates-cja-True-strict": [],
+    "enabled-false-pragmatic": [],
+    "enabled-false-strict": [],
+    "enabled-invalid-pragmatic": [],
+    "enabled-invalid-strict": [],
+    "enabled-text-false-pragmatic": [],
+    "enabled-text-false-strict": [],
+    "history-aa-false-pragmatic": [],
+    "history-aa-false-strict": [],
+    "history-aa-invalid-pragmatic": [],
+    "history-aa-invalid-strict": [],
+    "history-aa-text-false-pragmatic": [],
+    "history-aa-text-false-strict": [],
+    "history-cja-false-pragmatic": [],
+    "history-cja-false-strict": [],
+    "history-cja-invalid-pragmatic": [],
+    "history-cja-invalid-strict": [],
+    "history-cja-text-false-pragmatic": [],
+    "history-cja-text-false-strict": []
+  },
+  "normalization": "aa_auto_sdr writes no complexity score of a calculated metric. CALC-003 is then not assessed, where it counted as passed. The deltas list the rule as skipped and carry what follows from it: the number of scored rules, the score of the category and, in one case, one point of the overall score. No finding and no overall letter changes.",
+  "public_deltas": [
+    {
+      "after": [
+        {
+          "ids": [
+            "CALC-003"
+          ],
+          "reason": "Not assessed: the export has no complexity score of any calculated metric."
+        },
+        {
+          "ids": [
+            "AA-001"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-002"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-003"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-004"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        }
+      ],
+      "before": [
+        {
+          "ids": [
+            "AA-001"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-002"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-003"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-004"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        }
+      ],
+      "path": "/fixtures/aa_snapshot_clean.json/fail_below_a_report/methodology/skipped"
+    },
+    {
+      "after": [
+        {
+          "ids": [
+            "CALC-003"
+          ],
+          "reason": "Not assessed: the export has no complexity score of any calculated metric."
+        },
+        {
+          "ids": [
+            "AA-001"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-002"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-003"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-004"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        }
+      ],
+      "before": [
+        {
+          "ids": [
+            "AA-001"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-002"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-003"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-004"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        }
+      ],
+      "path": "/fixtures/aa_snapshot_clean.json/report/methodology/skipped"
+    },
+    {
+      "after": "C",
+      "before": "C+",
+      "path": "/fixtures/aa_snapshot_messy.json/fail_below_a_report/categories/3/grade"
+    },
+    {
+      "after": 75,
+      "before": 78,
+      "path": "/fixtures/aa_snapshot_messy.json/fail_below_a_report/categories/3/pct"
+    },
+    {
+      "after": [
+        {
+          "ids": [
+            "CALC-003"
+          ],
+          "reason": "Not assessed: the export has no complexity score of any calculated metric."
+        },
+        {
+          "ids": [
+            "AA-001"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-002"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-003"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-004"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        }
+      ],
+      "before": [
+        {
+          "ids": [
+            "AA-001"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-002"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-003"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-004"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        }
+      ],
+      "path": "/fixtures/aa_snapshot_messy.json/fail_below_a_report/methodology/skipped"
+    },
+    {
+      "after": "C",
+      "before": "C+",
+      "path": "/fixtures/aa_snapshot_messy.json/report/categories/3/grade"
+    },
+    {
+      "after": 75,
+      "before": 78,
+      "path": "/fixtures/aa_snapshot_messy.json/report/categories/3/pct"
+    },
+    {
+      "after": [
+        {
+          "ids": [
+            "CALC-003"
+          ],
+          "reason": "Not assessed: the export has no complexity score of any calculated metric."
+        },
+        {
+          "ids": [
+            "AA-001"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-002"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-003"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-004"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        }
+      ],
+      "before": [
+        {
+          "ids": [
+            "AA-001"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-002"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-003"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        },
+        {
+          "ids": [
+            "AA-004"
+          ],
+          "reason": "Not assessed: aa_admin input absent; settings remain unverified."
+        }
+      ],
+      "path": "/fixtures/aa_snapshot_messy.json/report/methodology/skipped"
+    }
+  ],
+  "rubric_version": "3.0",
+  "schema_version": 1
+}

@@ -32,6 +32,9 @@ class Component:
     owner: str | None
     tags: list[str] = field(default_factory=list)
     platform_specific: dict[str, Any] = field(default_factory=dict)
+    # What a derived field is in the data view. None for other components, and
+    # when the export does not say it.
+    derived_kind: Literal["metric", "dimension"] | None = None
 
 
 @dataclass
@@ -123,3 +126,6 @@ class Implementation:
     # "failed" (Adobe did not return it) or "left_out" (the run did not ask for
     # it). Their lists are empty, but that says nothing about the platform.
     missing_families: dict[str, str] = field(default_factory=dict)
+    # Fields that no calculated metric of the export has, although it has some
+    # metrics. So far only "complexity_score".
+    missing_calc_fields: frozenset[str] = frozenset()
