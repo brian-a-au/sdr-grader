@@ -43,7 +43,8 @@ def _cap_finding(finding: Finding, cap: int) -> Finding:
             body.append(block)
             continue
         hidden = len(block.items) - cap
-        body.append(replace(block, items=block.items[:cap]))
+        count = f"{len(block.items):,}, first {cap:,} listed"
+        body.append(replace(block, items=block.items[:cap], label=count))
         body.append(
             FindingBlock(
                 kind="paragraph",

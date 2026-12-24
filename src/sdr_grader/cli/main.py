@@ -11,6 +11,7 @@ import argparse
 import contextlib
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 from sdr_grader import __version__
 from sdr_grader.cli.exit_codes import (
@@ -117,6 +118,8 @@ def main(argv: list[str] | None = None) -> int:
                 ("--extra-input", args.extra_input),
                 ("--distribution-data", args.distribution_data),
                 ("--at", args.at),
+                ("--dataview", args.dataview),
+                ("--rsid", args.rsid),
             )
             if value
         ]
@@ -148,10 +151,12 @@ def main(argv: list[str] | None = None) -> int:
         print("error: live export interrupted; no report written", file=sys.stderr)
         return RUNTIME_ERROR
 
+    # In a folder the grader chose the file, so an error about it has to name it.
+    chosen = f"{source}: " if args.snapshot and Path(args.snapshot).is_dir() else ""
     try:
         impl = _adapt_snapshot(snapshot, source=source, platform_override=args.platform)
     except (InvalidSnapshotError, UnknownPlatformError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"error: {chosen}{exc}", file=sys.stderr)
         return RUNTIME_ERROR
     _emit_generator_version_warning(
         impl.platform,
@@ -177,7 +182,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         report = grade(impl, rubric, suppression=suppression)
     except InvalidSnapshotError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        # An error about an --extra-input starts with its name.
+        about_input = str(exc).startswith(tuple(f"{key}:" for key in impl.supplementary_data))
+        print(f"error: {'' if about_input else chosen}{exc}", file=sys.stderr)
         return RUNTIME_ERROR
     except RubricValidationError as exc:
         print(f"rubric error: {exc}", file=sys.stderr)
@@ -239,8 +246,16 @@ def main(argv: list[str] | None = None) -> int:
 # ---------------------------------------------------------------------------
 
 
+class _Parser(argparse.ArgumentParser):
+    """argparse exits with 2, which here means a grade below --fail-below."""
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        self.exit(RUNTIME_ERROR, f"{self.prog}: error: {message}\n")
+
+
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="sdr-grader",
         description=(
             "Deterministic, rule-based linter for Adobe CJA and AA implementations. "
@@ -474,6 +489,7 @@ def _run_trend(args, rubric, suppression, rubric_dir, suppression_path, min_pct)
             continue
         warned_generators.add(key)
         _emit_generator_version_warning(*key)
+    _warn_about_skipped_files(trend.skipped_files)
     _emit_input_warnings(
         list(dict.fromkeys(warning for point in trend.points for warning in point.input_warnings))
     )
@@ -673,6 +689,23 @@ def _grade_to_min_pct(grade_label: str, rubric) -> float | None:
         if band.grade.strip().replace("-", "−") == wanted:
             return band.min_score
     return None
+
+
+def _warn_about_skipped_files(names: tuple[str, ...]) -> None:
+    if not names:
+        return
+    # A filename can hold control characters, which must not reach the terminal.
+    shown = [
+        "".join(c if c.isprintable() else repr(c)[1:-1] for c in name) for name in names[:5]
+    ]
+    more = f" and {len(names) - 5} more" if len(names) > 5 else ""
+    verb, are = ("has", "is") if len(names) == 1 else ("have", "are")
+    print(
+        f"warning [trend-skipped-files]: {len(names)} file{'' if len(names) == 1 else 's'} {verb} "
+        f"no date such as 2026-04-25 in the name and {are} not in the trend: "
+        f"{', '.join(shown)}{more}",
+        file=sys.stderr,
+    )
 
 
 def _emit_input_warnings(warnings: list[InputWarning]) -> None:

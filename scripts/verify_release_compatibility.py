@@ -645,13 +645,15 @@ def verify_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") -> None:
         expected_candidate = _apply_policy_deltas(
             expected_candidate, _load_bundled_rule_text_contract(fixture_root)["public_deltas"]
         )
+        expected_candidate = _apply_chart_label_layer(expected_candidate)
         _require_equal(
             "public",
             candidate,
             expected_candidate,
             "public matrix differs beyond exact reference-policy deltas, the "
             "reviewed default-AA-admin layer, the exact-percentage layer, the "
-            "report-readability layer or the bundled-rule-text layer",
+            "report-readability layer, the bundled-rule-text layer or the "
+            "chart-label layer",
         )
 
 
@@ -1171,6 +1173,20 @@ def _apply_nothing_graded_gate(expected: dict[str, Any]) -> dict[str, Any]:
     if graded["components_evaluated"] != 0:
         return expected
     return {**expected, "exit": 2}
+
+
+_CENTERED_LABEL = 'text-anchor="middle" fill="#1a1a1a">you · 100<'
+
+
+def _apply_chart_label_layer(expected: dict[str, Any]) -> dict[str, Any]:
+    """The label of a score of 100 ends at the edge of the chart, which cut it off before."""
+    expected = copy.deepcopy(expected)
+    chart = expected["bundled"]["report"]["distribution"]["charts"][0]
+    if chart["svg"].count(_CENTERED_LABEL) != 1:
+        raise CompatibilityError("chart label before value differs")
+    label = _CENTERED_LABEL.replace('"middle"', '"end"')
+    chart["svg"] = chart["svg"].replace(_CENTERED_LABEL, label)
+    return expected
 
 
 def _verify_policy_correctness_case(name, baseline, candidate, legacy_contract, policy_deltas):

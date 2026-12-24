@@ -37,6 +37,8 @@ class TrendReport:
     pack: str
     pack_version: str
     points: list[TrendPoint] = field(default_factory=list)
+    # Names of the files without a date, which are not in the trend.
+    skipped_files: tuple[str, ...] = ()
 
     def _require_points(self) -> list[TrendPoint]:
         if not self.points:

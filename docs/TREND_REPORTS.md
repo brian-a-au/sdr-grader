@@ -19,9 +19,9 @@ timestamp.
 - **Overall grade trajectory** — the score over time with a sparkline.
 - **Per-category sparklines** — one per category, so you can see which
   area of the implementation regressed (or improved) and when.
-- **Findings churn** — which rules started firing, stopped firing, or
-  kept firing across the time range. Useful for confirming that a
-  remediation actually landed. A finding is not listed as resolved when the
+- **Findings churn** — which rules fire in the latest snapshot and not in the
+  first one, and the reverse. Useful for confirming that a remediation actually
+  landed. A finding is not listed as resolved when the
   latest snapshot could not show it, because its rule was skipped or the export
   lacks a kind of component that the rule reads.
 - **Rules not assessed** — which rules had nothing to judge, in which snapshots
@@ -32,7 +32,9 @@ See `examples/trend-example.html` for a fully rendered sample.
 ## Snapshot ordering
 
 The trend pipeline orders snapshots by a timestamp parsed out of the
-filename. Snapshots whose filenames carry no timestamp are skipped. A present
+filename. Snapshots whose filenames carry no timestamp are skipped, and
+`warning [trend-skipped-files]` names them. A date without separators, such as
+`20260425`, is not read. A present
 malformed timestamp is an input error (CLI exit 1); it is never truncated to
 a valid prefix or silently skipped. Existing reports are preserved on errors.
 
@@ -70,7 +72,7 @@ pinned package version and pack.
 - `--suppress-config` — same suppression config applies to every grade
   in the series, so churn reflects rule firings, not config changes.
 
-`--json`, `--extra-input`, `--distribution-data`, and `--at` are not
+`--json`, `--extra-input`, `--distribution-data`, `--at`, `--dataview`, and `--rsid` are not
 supported with `--trend`; the CLI rejects them rather than silently
 ignoring an option.
 

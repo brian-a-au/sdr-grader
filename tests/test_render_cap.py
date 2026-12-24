@@ -86,7 +86,7 @@ def test_cap_is_idempotent():
 def test_rendered_html_shows_capped_count_and_trailer():
     capped = cap_component_items(_report_with_items(MAX_COMPONENT_ITEMS + 3))
     html = render(capped)
-    assert f"Affected components ({MAX_COMPONENT_ITEMS})" in html
+    assert f"Affected components (53, first {MAX_COMPONENT_ITEMS} listed)" in html
     assert "… and 3 more (see JSON output)" in html
     assert "comp_0049" in html
     assert "comp_0050" not in html
