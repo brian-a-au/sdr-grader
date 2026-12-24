@@ -16,8 +16,6 @@ def snapshot(reference="metrics/visits", summary=None):
         "metadata": {"Data View ID": "dv1", "Tool Version": "3.11.7"},
         "metrics": [],
         "dimensions": [],
-        "segments": [],
-        "derived_fields": [],
         "calculated_metrics": {
             "metrics": [
                 {

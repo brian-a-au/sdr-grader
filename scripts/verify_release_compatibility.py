@@ -1158,6 +1158,21 @@ def _apply_policy_deltas(original: Any, deltas: list[dict[str, Any]]) -> Any:
     return expected
 
 
+def _apply_nothing_graded_gate(expected: dict[str, Any]) -> dict[str, Any]:
+    """`--fail-below` also fails when the graded snapshot holds no components.
+
+    Every case runs with that option. The exit code is the only value that changes,
+    and only from 0 to 2; the report must still match exactly.
+    """
+    report = expected.get("report")
+    if expected["exit"] != 0 or not isinstance(report, dict):
+        return expected
+    graded = report["points"][-1]["report"] if "points" in report else report
+    if graded["components_evaluated"] != 0:
+        return expected
+    return {**expected, "exit": 2}
+
+
 def _verify_policy_correctness_case(name, baseline, candidate, legacy_contract, policy_deltas):
     # Verify the immutable historical contract before applying the separate policy layer.
     _verify_correctness_case(name, baseline, legacy_contract["candidate"], legacy_contract)
@@ -1297,12 +1312,13 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
             current_expected = _apply_policy_deltas(
                 current_expected, rule_text["correctness_cases"][name]
             )
+            current_expected = _apply_nothing_graded_gate(current_expected)
             _require_equal(
                 name,
                 candidate[name],
                 current_expected,
                 f"{name}: candidate differs beyond exact default-AA-admin, "
-                "exact-percentage, report-readability or bundled-rule-text deltas",
+                "exact-percentage, report-readability, bundled-rule-text or empty-gate deltas",
             )
     print(f"v1.2.9 correctness compatibility verified: {len(baseline)} exact outcomes; "
           "all five corrections, both platforms/packs, custom packs, typed errors, "
