@@ -32,6 +32,9 @@ class Component:
     owner: str | None
     tags: list[str] = field(default_factory=list)
     platform_specific: dict[str, Any] = field(default_factory=dict)
+    # What a derived field is in the data view. None for other components, and
+    # when the export does not say it.
+    derived_kind: Literal["metric", "dimension"] | None = None
 
 
 @dataclass

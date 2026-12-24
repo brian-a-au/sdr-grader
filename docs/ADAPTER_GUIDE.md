@@ -48,6 +48,7 @@ same `Component` type.
 | `owner` | Normalized owner string or `None` |
 | `tags` | Normalized tag strings |
 | `platform_specific` | Explicit, adapter-owned extensions needed by registered rules |
+| `derived_kind` | `metric` or `dimension` for a derived field, else `None` |
 
 ## Responsibilities
 
@@ -65,7 +66,8 @@ The adapter must:
    - derived fields (CJA-only) -> `derived_fields`. The CJA export also lists
      each one under metrics or dimensions. That row is dropped, but its tags,
      owner, dates, `persistenceSetting` and `attributionSetting` are kept when
-     the derived-field record has none.
+     the derived-field record has none. `Component.derived_kind` says if the field
+     is a metric or a dimension.
 3. **Compute derived fields.** Segment nesting depth, distinct
    container contexts, calc metric reference lists, complexity scores.
    Some of these come from the upstream snapshot directly; others

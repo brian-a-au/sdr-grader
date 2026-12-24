@@ -5,6 +5,14 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- SCH-001, AIR-008 and AIR-009 now treat a derived field as the metric or the
+  dimension that it is. Grades of CJA data views with derived fields can go up or
+  down.
+  - SCH-001 and AIR-008 no longer report a derived field that is used both as a
+    metric and as a dimension. They now report a derived dimension that has the name
+    of another dimension, and the same for metrics.
+  - AIR-009 no longer lists a derived metric as a dimension. It now lists a derived
+    field that is used as both, because a metric and a dimension share its name.
 - NAME-003 no longer counts names of one word as a style of their own. "Page" and
   "Page Name" are both Title Case, and "page" and "page_name" are both snake_case.
   Before, a schema with one consistent style could fail. Grades can go up.
