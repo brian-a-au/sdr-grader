@@ -136,6 +136,60 @@ def test_prefix_consistency_filters_by_tag():
 # ---------------------------------------------------------------------------
 
 
+def _adobe_dimensions() -> list[Component]:
+    ids = ("variables/adobe_event_depth", "variables/adobe_timespent", "variables/daterangeday")
+    return [_component(index, cid=cid) for index, cid in enumerate(ids)]
+
+
+def _check_prefixes(dimensions: list[Component]):
+    ctx = _ctx("NAME-001", target="dimensions", min_consistency=0.60)
+    return check_prefix_consistency(_impl(dimensions=dimensions), ctx)
+
+
+def test_prefix_consistency_takes_no_convention_from_adobe_components():
+    """No customer chose `adobe_`, so nobody is told to rename a field to it."""
+    own = [_component(index, cid=f"variables/field{index}") for index in range(9)]
+    assert _check_prefixes(own + _adobe_dimensions()) == []
+
+
+def test_prefix_consistency_measures_only_the_names_a_customer_chose():
+    own = [_component(index, cid=f"variables/acme_field{index}") for index in range(5)]
+    assert _check_prefixes(own + _adobe_dimensions() * 3) == []
+    other = [_component(index, cid=f"variables/shop_field{index}") for index in range(5, 11)]
+    (finding,) = _check_prefixes(own + other + _adobe_dimensions())
+    items = [item for block in finding.body for item in block.items or []]
+    assert len(items) == 5
+    assert not any("adobe" in item or "daterange" in item for item in items)
+
+
+def test_prefix_consistency_skips_a_pool_with_under_five_customer_ids():
+    own = [_component(index, cid=f"variables/{letter}_x") for index, letter in enumerate("abcd")]
+    assert _check_prefixes(own + _adobe_dimensions()) == []
+
+
+def test_regex_match_id_accepts_the_organization_that_adobe_writes_in_an_id():
+    """Adobe creates the ID of a segment or calculated metric; nobody can rename it."""
+    ids = ["s300000001_66b1f0@AdobeOrg_5f2c", "s300000001_66b1f0@AdobeOrg_5f 2c", "s@example"]
+    segments = [
+        Segment(
+            id=cid, name="S", description=None, definition={}, nesting_depth=0, container_types=[]
+        )
+        for cid in ids
+    ]
+    pattern = r"^[A-Za-z0-9_/.\-]+$"
+    (finding,) = check_regex_match_id(
+        _impl(segments=segments), _ctx("NAME-002", pattern=pattern, targets=["segments"])
+    )
+    items = [item for block in finding.body for item in block.items or []]
+    assert items == [f"{ids[1]}  (segments)", f"{ids[2]}  (segments)"]
+
+
+def test_regex_match_id_still_matches_a_pattern_that_names_the_organization():
+    impl = _impl(dimensions=[_component(1, cid="s1@AdobeOrg")])
+    ctx = _ctx("NAME-002", pattern=r"^s\d@AdobeOrg$", targets=["dimensions"])
+    assert check_regex_match_id(impl, ctx) == []
+
+
 def test_regex_match_id_passes_when_all_ids_compliant():
     dims = [_component(i, cid=f"variables/dim_{i}") for i in range(5)]
     findings = check_regex_match_id(

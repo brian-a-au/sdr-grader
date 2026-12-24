@@ -5,6 +5,12 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- NAME-001 no longer reads a naming convention from the CJA components that Adobe
+  supplies, e.g., `variables/adobe_event_depth`. Before, a report could ask for
+  every dimension to be renamed to start with `adobe_`. Grades can go up, and in
+  rare cases down, because the share is now measured over fewer components.
+- NAME-002 accepts the `@AdobeOrg` that Adobe writes into the IDs of CJA segments
+  and calculated metrics. Nobody can rename these IDs. Grades can go up.
 - A CJA export in which `cja_auto_sdr` could not fetch the segments, the calculated
   metrics or the derived fields can now be graded. Before, the run stopped with
   "segment record is missing 'segment_id'".
