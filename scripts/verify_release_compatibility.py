@@ -645,13 +645,18 @@ def verify_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") -> None:
         expected_candidate = _apply_policy_deltas(
             expected_candidate, _load_bundled_rule_text_contract(fixture_root)["public_deltas"]
         )
+        expected_candidate = _apply_policy_deltas(
+            expected_candidate,
+            _load_missing_calc_evidence_contract(fixture_root)["public_deltas"],
+        )
         _require_equal(
             "public",
             candidate,
             expected_candidate,
             "public matrix differs beyond exact reference-policy deltas, the "
             "reviewed default-AA-admin layer, the exact-percentage layer, the "
-            "report-readability layer or the bundled-rule-text layer",
+            "report-readability layer, the bundled-rule-text layer or the "
+            "missing-calc-evidence layer",
         )
 
 
@@ -1130,6 +1135,70 @@ def _load_bundled_rule_text_contract(fixtures: Path) -> dict[str, Any]:
     return contract
 
 
+_MISSING_COMPLEXITY = {
+    "ids": ["CALC-003"],
+    "reason": "Not assessed: the export has no complexity score of any calculated metric.",
+}
+_OVERALL_SCORE = re.compile(r"(?<=</strong> \()\d+(?=%\)\. The grader evaluated )")
+_SCORED_RULES = re.compile(r"(?<=This assessment scores )\d+(?= rules)")
+
+
+def _is_missing_calc_evidence_change(path: Any, before: Any, after: Any) -> bool:
+    """True for the skipped rule and for what follows from it in a report."""
+    if not isinstance(path, str):
+        return False
+    if path.endswith("/methodology/skipped"):
+        return isinstance(before, list) and after == [_MISSING_COMPLEXITY, *before]
+    if path.endswith("/methodology/paragraphs/0"):
+        if not isinstance(before, str) or not isinstance(after, str):
+            return False
+        counts = [_SCORED_RULES.findall(text) for text in (before, after)]
+        return (
+            [len(one) for one in counts] == [1, 1]
+            and int(counts[0][0]) - int(counts[1][0]) == 1
+            and _SCORED_RULES.sub("N", before) == _SCORED_RULES.sub("N", after)
+        )
+    if path.endswith("/categories/3/pct"):
+        return type(before) is type(after) is int and 0 < before - after <= 5
+    if path.endswith("/categories/3/grade"):
+        return (before, after) in (("C+", "C"), ("C−", "D+"))
+    if path.endswith("/report/overall_pct"):
+        return type(before) is type(after) is int and before - after == 1
+    if path.endswith("/report/tldr_html"):
+        # Only the overall score in the first sentence, and not the letter.
+        return (
+            isinstance(before, str)
+            and isinstance(after, str)
+            and before != after
+            and _OVERALL_SCORE.sub("N", before) == _OVERALL_SCORE.sub("N", after)
+        )
+    return False
+
+
+def _verify_missing_calc_evidence_contract(contract: dict[str, Any]) -> None:
+    if (contract.get("rubric_version"), contract.get("schema_version")) != ("3.0", 1):
+        raise CompatibilityError("missing-calc-evidence expectation identity differs")
+    changes = [(delta.get("path"), delta) for delta in contract["public_deltas"]]
+    for name, deltas in contract["correctness_cases"].items():
+        prefix = "/fixtures/aa_" if name.startswith("aa-") else f"/{name}"
+        changes += [(f"{prefix}{delta.get('path')}", delta) for delta in deltas]
+    for path, delta in changes:
+        if not str(path).startswith("/fixtures/aa_") or not _is_missing_calc_evidence_change(
+            path, delta.get("before"), delta.get("after")
+        ):
+            raise CompatibilityError(
+                f"missing-calc-evidence delta changes more than reviewed: {path}"
+            )
+
+
+def _load_missing_calc_evidence_contract(fixtures: Path) -> dict[str, Any]:
+    """Load the reviewed layer for AA rules whose evidence no export has."""
+    path = fixtures / "aa_calculated_metric_evidence/compatibility.json"
+    contract = json.loads(path.read_text(encoding="utf-8"))
+    _verify_missing_calc_evidence_contract(contract)
+    return contract
+
+
 def _apply_policy_deltas(original: Any, deltas: list[dict[str, Any]]) -> Any:
     """Apply exact reviewed pointer changes without normalizing candidate behavior."""
     expected = copy.deepcopy(original)
@@ -1257,6 +1326,7 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
     exact_percentage = _load_exact_percentage_contract(fixtures)
     report_readability = _load_report_readability_contract(fixtures)
     rule_text = _load_bundled_rule_text_contract(fixtures)
+    calc_evidence = _load_missing_calc_evidence_contract(fixtures)
     if expected["baseline_commit"] != CORRECTNESS_BASELINE_COMMIT:
         raise CompatibilityError("correctness expectation baseline identity differs")
     with tempfile.TemporaryDirectory(prefix="sdr-grader-correctness-") as temporary:
@@ -1296,6 +1366,8 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
             raise CompatibilityError("report-readability case matrix differs")
         if rule_text["correctness_cases"].keys() != baseline.keys():
             raise CompatibilityError("bundled-rule-text case matrix differs")
+        if calc_evidence["correctness_cases"].keys() != baseline.keys():
+            raise CompatibilityError("missing-calc-evidence case matrix differs")
         for name in baseline:
             legacy = expected["cases"][name]
             _verify_correctness_case(name, baseline[name], legacy["candidate"], legacy)
@@ -1312,13 +1384,17 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
             current_expected = _apply_policy_deltas(
                 current_expected, rule_text["correctness_cases"][name]
             )
-            current_expected = _apply_nothing_graded_gate(current_expected)
+            current_expected = _apply_policy_deltas(
+                _apply_nothing_graded_gate(current_expected),
+                calc_evidence["correctness_cases"][name],
+            )
             _require_equal(
                 name,
                 candidate[name],
                 current_expected,
                 f"{name}: candidate differs beyond exact default-AA-admin, "
-                "exact-percentage, report-readability, bundled-rule-text or empty-gate deltas",
+                "exact-percentage, report-readability, bundled-rule-text, empty-gate or "
+                "missing-calc-evidence deltas",
             )
     print(f"v1.2.9 correctness compatibility verified: {len(baseline)} exact outcomes; "
           "all five corrections, both platforms/packs, custom packs, typed errors, "

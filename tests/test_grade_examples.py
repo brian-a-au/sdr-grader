@@ -31,7 +31,7 @@ EXPECTED = {
     ("aa", "messy"): {
         "score": 55,
         "grade": "F",
-        "categories": [44, 60, 80, 78, 100, 0],
+        "categories": [44, 60, 80, 75, 100, 0],
         "findings": [
             "GOV-001",
             "GOV-003",

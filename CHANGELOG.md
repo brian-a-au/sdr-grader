@@ -5,6 +5,18 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- An AA calculated metric that names another one as `metrics/<id>` now refers to it.
+  `aa_auto_sdr` keeps the ID as the formula has it, with or without `metrics/`.
+  Before, SCH-002 and CALC-002 could report such a reference as broken. Grades can
+  go up.
+- CALC-003 is now not assessed for exports of `aa_auto_sdr`, which have no complexity
+  score of a calculated metric. Before, the rule counted as passed. Scores can go
+  down a little when another rule about calculated metrics fails.
+- The attribution of an AA calculated metric is now read from `allocation-model` in
+  its formula, as in CJA. ATTR-003 can then find two metrics that differ only in it.
+- The `launch_required_data_elements` check, which no bundled pack uses, is now not
+  assessed without a usable `launch` input. Before, it passed, also after a typing
+  error in the name of the input.
 - SCH-001, AIR-008 and AIR-009 now treat a derived field as the metric or the
   dimension that it is. Grades of CJA data views with derived fields can go up or
   down.

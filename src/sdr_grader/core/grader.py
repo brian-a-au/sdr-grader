@@ -138,6 +138,7 @@ def grade(
             aa_assessments=resolution.aa_admin_assessments,
             ossie_assessments=resolution.ossie_assessments,
             unmet_needs=resolution.unmet_needs,
+            missing_evidence=resolution.missing_evidence,
             missing_families=impl.missing_families,
             platform=impl.platform,
         ),
@@ -289,6 +290,7 @@ def _build_methodology(
     aa_assessments: dict[str, AAAdminAssessment] | None = None,
     ossie_assessments: dict[str, OssieAssessment] | None = None,
     unmet_needs: dict[str, tuple[str, ...]] | None = None,
+    missing_evidence: dict[str, str] | None = None,
     missing_families: dict[str, str] | None = None,
     platform: str,
 ) -> Methodology:
@@ -337,6 +339,11 @@ def _build_methodology(
         )
     associations: dict[tuple[str, str, str], set[str]] = {}
     skipped = _rules_without_data(unmet_needs or {}, missing_families or {})
+    ids_by_reason: dict[str, list[str]] = {}
+    for rule_id, reason in sorted((missing_evidence or {}).items()):
+        ids_by_reason.setdefault(reason, []).append(rule_id)
+    for reason, ids in sorted(ids_by_reason.items()):
+        skipped.append(SkippedRules(ids=ids, reason=f"Not assessed: {reason}."))
     for rule_id, assessment in sorted((assessments or {}).items()):
         for candidate in assessment.excluded:
             associations.setdefault(candidate, set()).add(rule_id)

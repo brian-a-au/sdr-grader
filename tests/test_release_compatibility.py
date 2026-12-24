@@ -200,6 +200,9 @@ def test_verifier_rejects_other_payload_drift(tmp_path, monkeypatch):
     monkeypatch.setattr(
         module, "_load_bundled_rule_text_contract", lambda *_: {"public_deltas": []}
     )
+    monkeypatch.setattr(
+        module, "_load_missing_calc_evidence_contract", lambda *_: {"public_deltas": []}
+    )
 
     for candidate in (wrong_item, wrong_count, score_drift):
         results = iter((candidate, baseline))
@@ -1193,3 +1196,90 @@ def test_bundled_rule_text_layer_rejects_a_changed_identity():
     module = _load_module()
     with pytest.raises(module.CompatibilityError, match="bundled-rule-text"):
         module._verify_bundled_rule_text_contract(_readability_contract(rubric_version="3.1"))
+
+
+CALC_SKIPPED = {
+    "ids": ["CALC-003"],
+    "reason": "Not assessed: the export has no complexity score of any calculated metric.",
+}
+OTHER_SKIPPED = {"ids": ["AA-001"], "reason": "Not assessed: something else."}
+
+
+def test_missing_calc_evidence_layer_is_checked_in_and_only_for_aa():
+    module = _load_module()
+    fixtures = REPO_ROOT / "tests/fixtures"
+    contract = module._load_missing_calc_evidence_contract(fixtures)
+    legacy = json.loads((fixtures / "correctness_1_3/expectations.json").read_text())
+    assert contract["public_deltas"]
+    assert contract["correctness_cases"].keys() == legacy["cases"].keys()
+
+
+@pytest.mark.parametrize(
+    ("path", "before", "after", "accepted"),
+    [
+        ("/r/methodology/skipped", [OTHER_SKIPPED], [CALC_SKIPPED, OTHER_SKIPPED], True),
+        ("/r/methodology/skipped", [OTHER_SKIPPED], [CALC_SKIPPED], False),
+        ("/r/methodology/skipped", [], [OTHER_SKIPPED], False),
+        ("/r/methodology/skipped", [], [{**CALC_SKIPPED, "reason": "x"}], False),
+        ("/r/categories/3/pct", 78, 75, True),
+        ("/r/categories/3/pct", 75, 78, False),
+        ("/r/categories/2/pct", 78, 75, False),
+        ("/r/categories/3/grade", "A", "F", False),
+        ("/report/overall_pct", 69, 68, True),
+        ("/report/overall_pct", 69, 67, False),
+        ("/report/overall_pct", 68, 69, False),
+        (
+            "/report/tldr_html",
+            "graded <strong>D+</strong> (69%). The grader evaluated 79",
+            "graded <strong>D+</strong> (68%). The grader evaluated 79",
+            True,
+        ),
+        (
+            "/report/tldr_html",
+            "graded <strong>D+</strong> (69%). The grader evaluated 79",
+            "graded <strong>D</strong> (68%). The grader evaluated 79",
+            False,
+        ),
+        ("/r/findings", [], [{}], False),
+        (
+            "/r/methodology/paragraphs/0",
+            "This assessment scores 23 rules across",
+            "This assessment scores 22 rules across",
+            True,
+        ),
+        (
+            "/r/methodology/paragraphs/0",
+            "This assessment scores 23 rules across",
+            "This assessment scores 21 rules across",
+            False,
+        ),
+        (
+            "/r/methodology/paragraphs/0",
+            "This assessment scores 23 rules across",
+            "This assessment scores 22 rules in",
+            False,
+        ),
+    ],
+)
+def test_missing_calc_evidence_layer_accepts_only_the_reviewed_change(
+    path, before, after, accepted
+):
+    module = _load_module()
+    assert module._is_missing_calc_evidence_change(path, before, after) is accepted
+
+
+@pytest.mark.parametrize("group", ["correctness_cases", "public_deltas"])
+def test_missing_calc_evidence_layer_rejects_a_cja_change(group):
+    module = _load_module()
+    contract = module._load_missing_calc_evidence_contract(REPO_ROOT / "tests/fixtures")
+    if group == "public_deltas":
+        moved = [
+            {**delta, "path": delta["path"].replace("/aa_", "/cja_")}
+            for delta in contract["public_deltas"]
+        ]
+        contract["public_deltas"] = moved
+    else:
+        cases = contract["correctness_cases"]
+        cases["cja-messy-strict"] = cases["aa-messy-strict"]
+    with pytest.raises(module.CompatibilityError, match="cja"):
+        module._verify_missing_calc_evidence_contract(contract)

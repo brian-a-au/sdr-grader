@@ -14,6 +14,7 @@ import re
 from typing import Any
 
 from sdr_grader.adapters.coverage import missing_families
+from sdr_grader.core.attribution import allocation_models
 from sdr_grader.core.exceptions import InvalidSnapshotError
 from sdr_grader.core.models import (
     CalculatedMetric,
@@ -113,6 +114,8 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
         "segments": len(segments),
     }
 
+    aliases = _calculated_metric_aliases([*metrics, *dimensions, *segments], calculated_metrics)
+
     impl = Implementation(
         platform="aa",
         instance_id=str(instance_id),
@@ -126,10 +129,38 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
         calculated_metrics=calculated_metrics,
         derived_fields=[],  # CJA-only concept
         raw=snapshot,
+        available_reference_ids=set(aliases),
+        reference_aliases=aliases,
         missing_families=missing_families(snapshot, counts),
+        missing_calc_fields=_missing_calc_fields(snapshot.get("calculated_metrics")),
     )
     validate_segment_identities(impl)
     return impl
+
+
+def _calculated_metric_aliases(
+    others: list[Any], calculated_metrics: list[CalculatedMetric]
+) -> dict[str, str]:
+    """Map the other spelling of each calculated metric to its exported ID.
+
+    A formula can name a nested calculated metric with or without `metrics/`, and
+    aa_auto_sdr keeps the ID as the formula has it. An exported ID always wins.
+    """
+    exported = {item.id for item in (*others, *calculated_metrics)}
+    aliases = {}
+    for metric in calculated_metrics:
+        bare = metric.id.removeprefix("metrics/")
+        other = bare if bare != metric.id else f"metrics/{metric.id}"
+        if other not in exported:
+            aliases[other] = metric.id
+    return aliases
+
+
+def _missing_calc_fields(records: Any) -> frozenset[str]:
+    """aa_auto_sdr writes no complexity score of a calculated metric."""
+    if not records or any("complexity_score" in record for record in records):
+        return frozenset()
+    return frozenset({"complexity_score"})
 
 
 # ---------------------------------------------------------------------------
@@ -296,6 +327,10 @@ def _calc_from_record(record: Any, *, index: int | None = None) -> CalculatedMet
     allocation = record.get("allocation")
     if allocation is not None and not isinstance(allocation, str):
         raise InvalidSnapshotError("calculated metric allocation must be a string or null")
+    attribution_model = record.get("attribution") or record.get("attribution_model")
+    if not attribution_model and not allocation:
+        # aa_auto_sdr writes neither field. It keeps the formula as Adobe returns it.
+        attribution_model, allocation = allocation_models(formula)
 
     return CalculatedMetric(
         id=str(metric_id),
@@ -303,7 +338,7 @@ def _calc_from_record(record: Any, *, index: int | None = None) -> CalculatedMet
         description=description,
         formula=formula if isinstance(formula, dict) else {},
         formula_text=formula_text,
-        attribution_model=record.get("attribution") or record.get("attribution_model"),
+        attribution_model=attribution_model,
         allocation=allocation,
         complexity_score=_safe_float(record.get("complexity_score")),
         references=references,

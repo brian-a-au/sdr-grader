@@ -80,7 +80,7 @@ NEEDS: dict[str, tuple[tuple[str, ...] | _Param, ...]] = {
         ("metrics", "calculated_metrics"),
     ),
     # These read supplementary evidence. The aa_* and ossie_* checks have their own
-    # assessment; the Launch check is silent without its input.
+    # assessment; for the Launch check see missing_evidence().
     "aa_allocation_expiration": (),
     "aa_event_type": (),
     "aa_serialization": (),
@@ -91,6 +91,24 @@ NEEDS: dict[str, tuple[tuple[str, ...] | _Param, ...]] = {
     "ossie_dropped_or_rejected": (),
     "launch_required_data_elements": (),
 }
+
+
+# The field of a calculated metric that a check judges.
+_CALC_FIELDS = {"calc_complexity_threshold": "complexity_score"}
+
+
+def missing_evidence(rule: RuleDefinition, impl: Implementation) -> str | None:
+    """Say which evidence the rule lacks although its components are there."""
+    calc_field = _CALC_FIELDS.get(rule.check)
+    if calc_field in impl.missing_calc_fields:
+        return f"the export has no {calc_field.replace('_', ' ')} of any calculated metric"
+    if rule.check == "launch_required_data_elements":
+        if "launch" not in impl.supplementary_data:
+            return "launch input absent"
+        launch = impl.supplementary_data["launch"]
+        if not isinstance(launch, dict) or not isinstance(launch.get("data_elements"), list):
+            return "launch input has no data_elements list"
+    return None
 
 
 def unmet_need(rule: RuleDefinition, impl: Implementation) -> tuple[str, ...]:
