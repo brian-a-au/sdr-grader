@@ -96,19 +96,23 @@ def _load_from_file(path: Path) -> tuple[dict[str, Any], str]:
     try:
         text = path.read_text(encoding="utf-8-sig")
     except UnicodeError:
-        raise InvalidSnapshotError("snapshot is not valid UTF-8") from None
+        raise InvalidSnapshotError(f"{path}: snapshot is not valid UTF-8") from None
     except (OSError, RuntimeError) as exc:
         raise InvalidSnapshotError(f"could not read {path}: {exc}") from exc
     try:
         snapshot = json.loads(text, object_pairs_hook=unique_object)
     except DuplicateJSONKeyError:
-        raise InvalidSnapshotError("snapshot JSON contains duplicate object keys") from None
+        raise InvalidSnapshotError(
+            f"{path}: snapshot JSON contains duplicate object keys"
+        ) from None
     except json.JSONDecodeError as exc:
         raise InvalidSnapshotError(f"{path}: not valid JSON: {exc}") from exc
     except RecursionError as exc:
         raise InvalidSnapshotError(f"{path}: JSON exceeds nesting limits") from exc
     except ValueError:
-        raise InvalidSnapshotError("snapshot JSON contains an invalid numeric value") from None
+        raise InvalidSnapshotError(
+            f"{path}: snapshot JSON contains an invalid numeric value"
+        ) from None
     return snapshot, str(path)
 
 

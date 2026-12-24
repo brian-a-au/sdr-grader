@@ -123,7 +123,7 @@
             <div class="finding-section-label">{{ block.label }}</div>
             {% if block.body_html %}<p>{{ block.body_html }}</p>{% endif %}
           {% elif block.kind == 'components' %}
-            <div class="finding-section-label">Affected components ({{ block['items'] | length }})</div>
+            <div class="finding-section-label">Affected components ({{ block.label or block['items'] | length }})</div>
 <pre class="components-list">{% for line in block.visible_items %}{{ line }}
 {% endfor %}</pre>
             {% if block.overflow_items %}
@@ -195,7 +195,7 @@
     Adapter: <span class="mono">{{ report.adapter.tool }}@{{ report.adapter.version }}</span>.
     Color pack: {{ color_pack_code }}.
     {{ report.components_evaluated }} components evaluated; {{ report.components_skipped }} components skipped
-    {% if report.components_skipped_reason %}(reason: {{ report.components_skipped_reason }}){% endif %}.
+    {%- if report.components_skipped_reason %} (reason: {{ report.components_skipped_reason }}){% endif %}.
     {% if report.tool_url %}Source: <a href="{{ report.tool_url }}">{{ report.tool_url | replace('https://', '') }}</a>.{% endif %}
   </div>
 

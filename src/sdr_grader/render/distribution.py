@@ -118,9 +118,7 @@ def _require_pct(value: Any, field: str, source: Path) -> int | float:
 def build_distribution(report: Report, data: dict[str, Any]) -> Distribution:
     """Compose Distribution charts from a Report and percentile data."""
     overall = data.get("overall") or {}
-    median = int(overall.get("median", 0))
-    p25 = int(overall.get("p25", 0))
-    p75 = int(overall.get("p75", 100))
+    median, p25, p75 = (_percentile(overall, key) for key in ("median", "p25", "p75"))
     n = int(data.get("n_instances") or 0)
 
     overall_chart = DistributionChart(
@@ -129,17 +127,23 @@ def build_distribution(report: Report, data: dict[str, Any]) -> Distribution:
     )
 
     cat_data = data.get("categories") or {}
-    rows: list[tuple[str, int, int]] = []
+    rows: list[tuple[str, int, int | None]] = []
     for cat in report.categories:
         slug = cat.name.lower().replace(" ", "_")
-        median_pct = int((cat_data.get(slug) or {}).get("median", 0))
+        median_pct = _percentile(cat_data.get(slug) or {}, "median")
         rows.append((CATEGORY_DISPLAY.get(slug, cat.name), cat.pct, median_pct))
 
-    cat_label = (
-        f"Category scores vs median (n = {n} instances)" if n else "Category scores vs median"
-    )
+    cat_label = "Category scores"
+    if any(median_pct is not None for _name, _pct, median_pct in rows):
+        cat_label += f" vs median (n = {n} instances)" if n else " vs median"
     cat_chart = DistributionChart(
         label=cat_label,
         svg=category_comparison_chart(rows),
     )
     return Distribution(charts=[overall_chart, cat_chart])
+
+
+def _percentile(values: dict[str, Any], key: str) -> int | None:
+    """An absent percentile is unknown, not 0."""
+    value = values.get(key)
+    return None if value is None else int(value)

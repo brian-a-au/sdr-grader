@@ -108,7 +108,9 @@ class FindingBlock:
     """One block within a finding's body. `kind` selects the renderer."""
     kind: Literal["paragraph", "section", "components", "code"]
     html: str | None = None         # for kind=paragraph (untrusted plain text)
-    label: str | None = None        # for kind=section (uppercase label)
+    # For kind=section the uppercase label; for kind=components the count to show
+    # in place of the number of items, when the list was cut.
+    label: str | None = None
     body_html: str | None = None    # for kind=section (untrusted plain text)
     items: list[str] | None = None  # for kind=components (each line is a row)
     text: str | None = None         # for kind=code (raw, displayed as <pre>)

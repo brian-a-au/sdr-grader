@@ -200,6 +200,7 @@ def test_verifier_rejects_other_payload_drift(tmp_path, monkeypatch):
     monkeypatch.setattr(
         module, "_load_bundled_rule_text_contract", lambda *_: {"public_deltas": []}
     )
+    monkeypatch.setattr(module, "_apply_chart_label_layer", lambda expected: expected)
     monkeypatch.setattr(
         module, "_load_missing_calc_evidence_contract", lambda *_: {"public_deltas": []}
     )
@@ -1198,6 +1199,23 @@ def test_bundled_rule_text_layer_rejects_a_changed_identity():
         module._verify_bundled_rule_text_contract(_readability_contract(rubric_version="3.1"))
 
 
+def _chart(svg: str) -> dict:
+    return {"bundled": {"report": {"distribution": {"charts": [{"svg": svg}, {"svg": "x"}]}}}}
+
+
+def test_chart_label_layer_moves_only_the_label_of_a_score_of_100():
+    module = _load_module()
+    before = _chart('<text a="1" text-anchor="middle" fill="#1a1a1a">you · 100</text> middle')
+    after = module._apply_chart_label_layer(before)
+    assert after == _chart('<text a="1" text-anchor="end" fill="#1a1a1a">you · 100</text> middle')
+    assert after != before
+
+
+@pytest.mark.parametrize("svg", ["", 'text-anchor="middle" fill="#1a1a1a">you · 90<'])
+def test_chart_label_layer_rejects_another_chart(svg):
+    module = _load_module()
+    with pytest.raises(module.CompatibilityError, match="chart label"):
+        module._apply_chart_label_layer(_chart(svg))
 CALC_SKIPPED = {
     "ids": ["CALC-003"],
     "reason": "Not assessed: the export has no complexity score of any calculated metric.",

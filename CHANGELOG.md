@@ -5,6 +5,18 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- A wrong option, e.g., `--fail-bellow` or `--platform CJA`, now exits with code 1.
+  Before, it exited with code 2, which means a grade below `--fail-below`, so a CI job
+  could take a typing error for a low grade. A script that checks for code 2 after a
+  wrong option needs a change.
+- The HTML report shows how many components a finding affects when it lists only the
+  first 50, e.g., "Affected components (800, first 50 listed)". Before, it said 50.
+- The distribution chart no longer cuts off the label of a score near 0 or 100, and
+  a median that the distribution data does not have is no longer drawn as 0.
+- A trend names the files that it leaves out because their names have no date, in
+  `warning [trend-skipped-files]`. It rejects `--dataview` and `--rsid`, which it
+  ignored before.
+- An error about a snapshot in a folder or a trend now names the file.
 - The `compare` command of the Claude skill no longer lists a finding as resolved
   when its rule was suppressed or not assessed in the current report. It lists such
   findings separately with the reason, and warns when the two reports skip

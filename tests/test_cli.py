@@ -632,7 +632,7 @@ def test_cli_invalid_color_pack_preserves_existing_outputs(tmp_path, capsys):
             ]
         )
 
-    assert exc.value.code == 2
+    assert exc.value.code == RUNTIME_ERROR
     assert html.read_text(encoding="utf-8") == "old html"
     assert json_path.read_text(encoding="utf-8") == "old json"
     diagnostics = capsys.readouterr().err
@@ -1153,7 +1153,7 @@ def test_cli_html_caps_component_lists_but_json_keeps_full_list(tmp_path):
     assert rc == SUCCESS
 
     html = output.read_text(encoding="utf-8")
-    assert "Affected components (50)" in html
+    assert "Affected components (60, first 50 listed)" in html
     assert "… and 10 more (see JSON output)" in html
 
     data = json.loads(json_path.read_text(encoding="utf-8"))
@@ -1236,7 +1236,8 @@ def test_duplicate_json_preserves_output_set(tmp_path, monkeypatch, capsys, rout
     assert "\x1b" not in err
     assert "\x07" not in err
     assert "Traceback" not in err
-    assert len(err) < 200
+    # The message names the file and shows nothing of its content.
+    assert len(err.replace(str(tmp_path), "")) < 120
 
 
 def test_extra_input_over_depth_is_controlled_on_every_interpreter(tmp_path, capsys):

@@ -14,7 +14,7 @@ documentation linked from the [latest release](https://github.com/brian-a-au/sdr
 | Code | Meaning                                   |
 |-----:|-------------------------------------------|
 | 0    | Success — grade meets `--fail-below` (or no threshold set) |
-| 1    | Runtime error (bad input, IO failure, missing tool) |
+| 1    | Runtime error (wrong option, bad input, IO failure, missing tool) |
 | 2    | Graded successfully but below `--fail-below`, or nothing was graded |
 | 3    | Rubric / suppression validation failure   |
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from sdr_grader.core.exceptions import InvalidSnapshotError
+from sdr_grader.core.exceptions import InvalidSnapshotError, UnknownPlatformError
 from sdr_grader.core.grader import grade
 from sdr_grader.core.models import Implementation
 from sdr_grader.input.adapt import adapt_snapshot, input_warnings
@@ -47,10 +47,13 @@ def build_trend_report(
         raise InvalidSnapshotError(f"no .json snapshots found in {directory}")
 
     timestamped_candidates: list[tuple[datetime, Path]] = []
+    skipped_files: list[str] = []
     for path in candidates:
         timestamp = _extract_timestamp(path)
         if timestamp is not None:
             timestamped_candidates.append((timestamp, path))
+        else:
+            skipped_files.append(path.name)
     if not timestamped_candidates:
         raise InvalidSnapshotError(
             f"no snapshots in {directory} have parseable filename timestamps; "
@@ -68,11 +71,14 @@ def build_trend_report(
 
     for timestamp, path in timestamped_candidates:
         snapshot, source = _load_from_file(path)
-        impl = adapt_snapshot(
-            snapshot,
-            source=source,
-            platform_override=platform_override,
-        )
+        try:
+            impl = adapt_snapshot(
+                snapshot,
+                source=source,
+                platform_override=platform_override,
+            )
+        except (InvalidSnapshotError, UnknownPlatformError) as exc:
+            raise type(exc)(f"{path}: {exc}") from exc
         if first_impl is None:
             first_impl = impl
             instance_id = impl.instance_id
@@ -81,18 +87,21 @@ def build_trend_report(
         else:
             if impl.platform != platform:
                 raise InvalidSnapshotError(
-                    f"snapshots in {directory} mix platforms "
+                    f"{path}: snapshots in {directory} mix platforms "
                     f"({platform!r} and {impl.platform!r}); trend reports are "
                     "per-platform."
                 )
             if not same_history_identity(first_impl, impl):
                 raise InvalidSnapshotError(
-                    f"snapshots in {directory} cover multiple instance IDs "
+                    f"{path}: snapshots in {directory} cover multiple instance IDs "
                     f"({instance_id!r} and {impl.instance_id!r}); trend reports "
                     "are per-instance."
                 )
         impl.history_present = history_present
-        report = grade(impl, rubric, suppression=suppression)
+        try:
+            report = grade(impl, rubric, suppression=suppression)
+        except InvalidSnapshotError as exc:
+            raise InvalidSnapshotError(f"{path}: {exc}") from exc
         points.append(
             TrendPoint(
                 timestamp=timestamp,
@@ -111,6 +120,7 @@ def build_trend_report(
         pack=rubric.pack,
         pack_version=rubric.version,
         points=points,
+        skipped_files=tuple(skipped_files),
     )
 
 
