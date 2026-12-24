@@ -3,7 +3,28 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.12.0 — 2026-12-24
+
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.12.0-readiness.md).
+
+1.12.0 corrects how the grader judges names, references and incomplete exports, and
+it removes one rule. Many grades change, so read these points before you update a
+CI job:
+
+- **Grades.** The packs `strict` and `pragmatic` are now version 3.1, without
+  GOV-005. The results of these rules can also change for a complete export:
+  NAME-001, NAME-002, NAME-003, SCH-001, SCH-002, CALC-002, CALC-003, CALC-014,
+  ATTR-003, AIR-008 and AIR-009. Most grades go up. Some go down. Do not compare
+  them with grades of an older version.
+- **Exit code 1** now also stands for a wrong option. It was 2 before.
+- **`--fail-below`** now fails with exit code 2 when nothing was graded.
+- **Incomplete exports.** Rules without data are now not assessed, so a grade of an
+  incomplete export can change in any rule.
+
+No threshold, severity, weight or report schema changes.
+
+### Grades
 
 - The bundled packs `strict` and `pragmatic` are now version 3.1 and no longer have
   GOV-005, which reported components without tags. The rule fired on almost every
@@ -13,36 +34,15 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   - The `missing_tags` check stays available for custom packs.
   - A project file that suppresses GOV-005 or changes its severity keeps working. The
     entry has no effect, and `warning [retired-rule]` says so.
-- A wrong option, e.g., `--fail-bellow` or `--platform CJA`, now exits with code 1.
-  Before, it exited with code 2, which means a grade below `--fail-below`, so a CI job
-  could take a typing error for a low grade. A script that checks for code 2 after a
-  wrong option needs a change.
-- The HTML report shows how many components a finding affects when it lists only the
-  first 50, e.g., "Affected components (800, first 50 listed)". Before, it said 50.
-- The distribution chart no longer cuts off the label of a score near 0 or 100, and
-  a median that the distribution data does not have is no longer drawn as 0.
-- A trend names the files that it leaves out because their names have no date, in
-  `warning [trend-skipped-files]`. It rejects `--dataview` and `--rsid`, which it
-  ignored before.
-- An error about a snapshot in a folder or a trend now names the file.
-- The `compare` command of the Claude skill no longer lists a finding as resolved
-  when its rule was suppressed or not assessed in the current report. It lists such
-  findings separately with the reason, and warns when the two reports skip
-  different rules.
-- The Claude skill no longer stops with a `UnicodeEncodeError` on Windows when a
-  grade has a minus, e.g., B−.
-- An AA calculated metric that names another one as `metrics/<id>` now refers to it.
-  `aa_auto_sdr` keeps the ID as the formula has it, with or without `metrics/`.
-  Before, SCH-002 and CALC-002 could report such a reference as broken. Grades can
-  go up.
-- CALC-003 is now not assessed for exports of `aa_auto_sdr`, which have no complexity
-  score of a calculated metric. Before, the rule counted as passed. Scores can go
-  down a little when another rule about calculated metrics fails.
-- The attribution of an AA calculated metric is now read from `allocation-model` in
-  its formula, as in CJA. ATTR-003 can then find two metrics that differ only in it.
-- The `launch_required_data_elements` check, which no bundled pack uses, is now not
-  assessed without a usable `launch` input. Before, it passed, also after a typing
-  error in the name of the input.
+- NAME-001 no longer reads a naming convention from the CJA components that Adobe
+  supplies, e.g., `variables/adobe_event_depth`. Before, a report could ask for
+  every dimension to be renamed to start with `adobe_`. Grades can go up, and in
+  rare cases down, because the share is now measured over fewer components.
+- NAME-002 accepts the `@AdobeOrg` that Adobe writes into the IDs of CJA segments
+  and calculated metrics. Nobody can rename these IDs. Grades can go up.
+- NAME-003 no longer counts names of one word as a style of their own. "Page" and
+  "Page Name" are both Title Case, and "page" and "page_name" are both snake_case.
+  Before, a schema with one consistent style could fail. Grades can go up.
 - SCH-001, AIR-008 and AIR-009 now treat a derived field as the metric or the
   dimension that it is. Grades of CJA data views with derived fields can go up or
   down.
@@ -51,20 +51,29 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
     of another dimension, and the same for metrics.
   - AIR-009 no longer lists a derived metric as a dimension. It now lists a derived
     field that is used as both, because a metric and a dimension share its name.
-- NAME-003 no longer counts names of one word as a style of their own. "Page" and
-  "Page Name" are both Title Case, and "page" and "page_name" are both snake_case.
-  Before, a schema with one consistent style could fail. Grades can go up.
-- A time that follows the date after a space in a filename, e.g.,
-  `snapshot_2026-04-25 18-30-00.json`, now counts. Before, the time was dropped
-  with no message, so with several snapshots of one day the grader could take the
-  oldest one, and a trend could show them in the wrong order. The graded snapshot
-  and the `--fail-below` result can change for such folders.
-- NAME-001 no longer reads a naming convention from the CJA components that Adobe
-  supplies, e.g., `variables/adobe_event_depth`. Before, a report could ask for
-  every dimension to be renamed to start with `adobe_`. Grades can go up, and in
-  rare cases down, because the share is now measured over fewer components.
-- NAME-002 accepts the `@AdobeOrg` that Adobe writes into the IDs of CJA segments
-  and calculated metrics. Nobody can rename these IDs. Grades can go up.
+- An AA calculated metric that names another one as `metrics/<id>` now refers to it.
+  `aa_auto_sdr` keeps the ID as the formula has it, with or without `metrics/`.
+  Before, SCH-002 and CALC-002 could report such a reference as broken. Grades can
+  go up.
+- The attribution of an AA calculated metric is now read from `allocation-model` in
+  its formula, as in CJA. ATTR-003 can then find two metrics that differ only in it.
+- CALC-003 is now not assessed for exports of `aa_auto_sdr`, which have no complexity
+  score of a calculated metric. Before, the rule counted as passed. Scores can go
+  down a little when another rule about calculated metrics fails.
+- A CJA calculated metric without a definition now refers to the dimensions that
+  its `dimension_references` list names by their full ID, e.g., `variables/page`.
+  Before, the grader ignored this list. The rules that read references can then
+  change: SCH-002, CALC-002, CALC-014 and ATTR-003. `cja_auto_sdr` always writes the definition
+  too, so the grades of its exports stay the same.
+- A CJA component whose owner is an object, e.g., `{"id": 1, "name": "A. Person"}`,
+  now has that owner. `cja_auto_sdr` writes such an object with `--json-typed`,
+  and as text without it. Before, the grader read the object as no owner and took
+  the text as a name, even when it named nobody. This can change
+  GOV-004, which no bundled pack turns on. Grades from the bundled packs stay the
+  same.
+
+### Incomplete exports
+
 - A CJA export in which `cja_auto_sdr` could not fetch the segments, the calculated
   metrics or the derived fields can now be graded. Before, the run stopped with
   "segment record is missing 'segment_id'".
@@ -77,24 +86,45 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   exported. Grades of incomplete exports can go up or down. For a CJA export
   without the derived field inventory, SCH-008 and SCH-009 no longer count as passed. Grades of
   complete exports stay the same.
+
+### Exit codes and input
+
+- A wrong option, e.g., `--fail-bellow` or `--platform CJA`, now exits with code 1.
+  Before, it exited with code 2, which means a grade below `--fail-below`, so a CI job
+  could take a typing error for a low grade. A script that checks for code 2 after a
+  wrong option needs a change.
 - `--fail-below` now fails with exit code 2 when nothing was graded: the snapshot
   holds no components, or no scoring rule could be assessed. A new warning,
   `[nothing-graded]`, gives the reason. Before, such a run scored 100 or close to
   it and passed, e.g., the `ossie-portability` pack without its evidence.
+- A time that follows the date after a space in a filename, e.g.,
+  `snapshot_2026-04-25 18-30-00.json`, now counts. Before, the time was dropped
+  with no message, so with several snapshots of one day the grader could take the
+  oldest one, and a trend could show them in the wrong order. The graded snapshot
+  and the `--fail-below` result can change for such folders.
+
+### Reports, trends and the Claude skill
+
+- A trend names the files that it leaves out because their names have no date, in
+  `warning [trend-skipped-files]`. It rejects `--dataview` and `--rsid`, which it
+  ignored before.
 - A trend report no longer lists a finding as resolved when the latest snapshot
   could not show it, because its rule was skipped or the export lacks a kind of
   component that the rule reads.
-- A CJA component whose owner is an object, e.g., `{"id": 1, "name": "A. Person"}`,
-  now has that owner. `cja_auto_sdr` writes such an object with `--json-typed`,
-  and as text without it. Before, the grader read the object as no owner and took
-  the text as a name, even when it named nobody. This can change
-  GOV-004, which no bundled pack turns on. Grades from the bundled packs stay the
-  same.
-- A CJA calculated metric without a definition now refers to the dimensions that
-  its `dimension_references` list names by their full ID, e.g., `variables/page`.
-  Before, the grader ignored this list. The rules that read references can then
-  change, e.g., SCH-002 and CALC-002. `cja_auto_sdr` always writes the definition
-  too, so the grades of its exports stay the same.
+- An error about a snapshot in a folder or a trend now names the file.
+- The HTML report shows how many components a finding affects when it lists only the
+  first 50, e.g., "Affected components (800, first 50 listed)". Before, it said 50.
+- The distribution chart no longer cuts off the label of a score near 0 or 100, and
+  a median that the distribution data does not have is no longer drawn as 0.
+- The `compare` command of the Claude skill no longer lists a finding as resolved
+  when its rule was suppressed or not assessed in the current report. It lists such
+  findings separately with the reason, and warns when the two reports skip
+  different rules.
+- The Claude skill no longer stops with a `UnicodeEncodeError` on Windows when a
+  grade has a minus, e.g., B−.
+- The `launch_required_data_elements` check, which no bundled pack uses, is now not
+  assessed without a usable `launch` input. Before, it passed, also after a typing
+  error in the name of the input.
 - Messages on the terminal now show a control character as its escape, e.g., `\x1b`.
   Before, a filename, an option or a data view ID that holds such a character could
   change the colors of the terminal or add a line that looks like a message of the
