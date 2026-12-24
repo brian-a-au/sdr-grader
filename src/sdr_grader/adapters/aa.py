@@ -112,7 +112,6 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
         "calculated_metrics": len(calculated_metrics),
         "segments": len(segments),
     }
-    absent = [name for name in counts if snapshot.get(name) is None]
 
     impl = Implementation(
         platform="aa",
@@ -127,7 +126,7 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
         calculated_metrics=calculated_metrics,
         derived_fields=[],  # CJA-only concept
         raw=snapshot,
-        missing_families=missing_families(snapshot, counts, absent=absent),
+        missing_families=missing_families(snapshot, counts),
     )
     validate_segment_identities(impl)
     return impl
