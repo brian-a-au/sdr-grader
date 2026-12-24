@@ -879,6 +879,45 @@ def test_tag_and_reference_parsers_degrade_json_scalars_and_malformed_json():
     assert _parse_ref_list("not-json") == []
 
 
+@pytest.mark.parametrize(
+    ("owner", "expected"),
+    [
+        ({"id": 7, "name": "A. Person"}, "A. Person"),
+        ({"id": 7, "name": ""}, "7"),
+        ({"name": None, "login": " person "}, "person"),
+        ({"imsUserId": "ims", "email": "owner@example.com"}, "owner@example.com"),
+        ({"id": 7, "name": "Unknown User"}, None),
+        ({"name": "N/A", "email": "owner@example.com"}, "owner@example.com"),
+        ({"name": " null ", "id": 7}, "7"),
+        ({"id": float("nan")}, None),
+        ({"id": 0}, None),
+        ({"id": 10**400}, str(10**400)),
+        ({"id": True}, None),
+        ({"name": {"id": "nested"}}, None),
+        ({}, None),
+        (["A. Person"], None),
+    ],
+)
+def test_owner_object_names_its_owner_as_the_exporter_does(owner, expected):
+    from sdr_grader.adapters.cja import _normalize_owner
+
+    assert _normalize_owner(owner) == expected
+
+
+def test_components_with_an_owner_object_are_not_reported_as_unowned():
+    from _rule_test_helpers import ctx
+    from sdr_grader.rules.checks.governance import check_missing_owners
+
+    snapshot = {
+        "metadata": {"Data View ID": "dv"},
+        "metrics": [{"id": "metrics/a", "name": "A", "owner": {"id": 7, "name": "A. Person"}}],
+        "dimensions": [],
+    }
+    assert (
+        check_missing_owners(adapt(snapshot), ctx("GOV-004", category="governance_posture")) == []
+    )
+
+
 def test_component_normalizers_preserve_owner_description_polarity_and_governance():
     from sdr_grader.adapters.cja import (
         _calc_metric_from_record,
