@@ -6,6 +6,7 @@ import re
 from collections import Counter
 from typing import Any
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -245,6 +246,62 @@ def test_casing_consistency_fires_on_mixed_styles():
     )
     assert len(findings) == 1
     assert findings[0].id == "NAME-003"
+
+
+def _check_casing(names: list[str]):
+    dims = [_component(index, name=name) for index, name in enumerate(names)]
+    ctx = _ctx("NAME-003", target="dimensions", min_consistency=0.60)
+    return check_casing_consistency(_impl(dimensions=dims), ctx)
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        ["Page", "Browser", "City", "SKU", "Page Name", "Browser Type", "Site Section"],
+        ["page", "browser", "city", "country", "page_name", "browser_type", "site_section"],
+        ["page", "browser", "city", "country", "pageName", "browserType", "siteSection"],
+        ["page", "browser", "city", "country", "page-name", "browser-type", "site-section"],
+        ["page", "browser", "city", "country", "page name", "browser type", "site section"],
+        ["Page", "Browser", "City", "Country", "PageName", "BrowserType", "SiteSection"],
+        ["URL", "SKU", "CITY", "COUNTRY", "PAGE_NAME", "UTM_SOURCE", "UTM_MEDIUM"],
+        ["Page", "Browser", "City", "Country", "Language"],
+    ],
+)
+def test_casing_consistency_counts_one_word_with_the_style_that_it_fits(names):
+    """ "Page" next to "Page Name" is one style, not two."""
+    assert _check_casing(names) == []
+
+
+def test_casing_consistency_lists_one_word_names_only_when_they_do_not_fit():
+    names = ["Page", "city", "page_name", "browser_type", "site_section", "Site Area", "User Type"]
+    (finding,) = _check_casing([*names, "Visit Depth"])
+    assert "50% of dimensions use Title Case" in finding.body[0].html
+    items = [item for block in finding.body for item in block.items or []]
+    assert [item.split("name=")[1] for item in items] == [
+        "'city'", "'page_name'", "'browser_type'", "'site_section'"
+    ]  # fmt: skip
+
+
+def test_casing_consistency_needs_a_name_that_shows_a_style():
+    """Lowercase words among names without any style, e.g., schema paths, prove nothing."""
+    paths = ["web.webPageDetails.name", "web.webReferrer.URL", "commerce.order.id", "device.model"]
+    assert _check_casing(["page", "browser", *paths]) == []
+
+
+_NAME_PARTS = st.sampled_from(["page", "Page", "SKU", "page_name", "Page Name", "a.b", "12", "x-y"])
+
+
+@given(names=st.lists(_NAME_PARTS, min_size=5, max_size=12))
+def test_casing_consistency_never_judges_harder_than_one_style_per_name(names):
+    counts = Counter(style for name in names if (style := _classify_casing(name)))
+    if not counts or max(counts.values()) / len(names) >= 0.60:
+        assert _check_casing(names) == []
+
+
+def test_casing_consistency_does_not_depend_on_the_order_of_the_names():
+    names = ["Page Name", "Site Area", "User Type", "page_name", "browser_type", "site_section"]
+    first, second = _check_casing(names), _check_casing(names[::-1])
+    assert first[0].body[0].html == second[0].body[0].html
 
 
 def test_casing_consistency_skips_small_or_unclassifiable_pools():
