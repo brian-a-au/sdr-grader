@@ -3,10 +3,10 @@
 **Status: unverified — no candidate-specific beta exit decision is recorded.**
 
 Current preparation: 1.12.0, not yet published. Its release record is
-[1.12.0](releases/1.12.0-readiness.md), with the beta round and the publication
-receipts pending.
-The [draft protocol](releases/1.12.0-readiness.md#beta-protocol) of that round needs the
-owner's approval.
+[1.12.0](releases/1.12.0-readiness.md), with the publication receipts pending.
+The owner set the beta round on the exact release files aside for 1.12.0, because beta
+testers already use the repository. The
+[release record](releases/1.12.0-readiness.md#rules-set-aside) gives the decision.
 The latest published release is [1.11.3](releases/1.11.3-readiness.md).
 1.8.1 was tagged and never published.
 Candidate-specific beta evidence for it is pending. Earlier release records are
