@@ -68,6 +68,10 @@ A list of suppression entries. Each entry must have:
   rejected rather than converted to whole-rule suppressions. Whole-rule suppression
   is the only enforcement today. Tracked for a future release.
 
+An entry for a rule that left the bundled packs, e.g., `GOV-005`, has no effect.
+The grader prints `warning [retired-rule]` and goes on. An entry for a rule that never
+existed is an error, because it is probably a typing error.
+
 Suppression must leave at least one applicable rule in a category with a
 positive weight. If every applicable rule in the weighted categories is
 suppressed, nothing would be scored, so this is a configuration error and

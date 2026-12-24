@@ -1,0 +1,508 @@
+{
+  "correctness_cases": {
+    "aa-clean-pragmatic": [],
+    "aa-clean-strict": [],
+    "aa-messy-pragmatic": [
+      {
+        "after": 50,
+        "before": 40,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": "C−",
+        "before": "D+",
+        "path": "/report/grade"
+      },
+      {
+        "after": 71,
+        "before": 68,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": [
+          {
+            "impact_pts": 5,
+            "priority_weight": 5,
+            "refs": [
+              "SCH-002",
+              "CALC-002"
+            ],
+            "text": "Verify each scored unresolved ID in the source platform and export the relevant inventory for the correct data view or report suite. If the reference is confirmed invalid, restore the component or update its consumers."
+          },
+          {
+            "impact_pts": 3,
+            "priority_weight": 3,
+            "refs": [
+              "GOV-001"
+            ],
+            "text": "Establish a snapshot directory in version control and schedule regular runs of cja_auto_sdr / aa_auto_sdr to populate it."
+          },
+          {
+            "impact_pts": 1,
+            "priority_weight": 1,
+            "refs": [
+              "NAME-004"
+            ],
+            "text": "Pick one term per concept, document it, and rename existing components to align. The losing synonyms should be deprecated, not silently kept around."
+          },
+          {
+            "impact_pts": 1,
+            "priority_weight": 1,
+            "refs": [
+              "SEG-002"
+            ],
+            "text": "Decompose the segment into composed sub-segments, one per container level, and combine them at the surface segment."
+          }
+        ],
+        "before": [
+          {
+            "impact_pts": 5,
+            "priority_weight": 5,
+            "refs": [
+              "SCH-002",
+              "CALC-002"
+            ],
+            "text": "Verify each scored unresolved ID in the source platform and export the relevant inventory for the correct data view or report suite. If the reference is confirmed invalid, restore the component or update its consumers."
+          },
+          {
+            "impact_pts": 3,
+            "priority_weight": 3,
+            "refs": [
+              "GOV-001"
+            ],
+            "text": "Establish a snapshot directory in version control and schedule regular runs of cja_auto_sdr / aa_auto_sdr to populate it."
+          },
+          {
+            "impact_pts": 1,
+            "priority_weight": 1,
+            "refs": [
+              "GOV-005"
+            ],
+            "text": "Adopt a small, documented tag taxonomy and apply it via the platform API."
+          },
+          {
+            "impact_pts": 1,
+            "priority_weight": 1,
+            "refs": [
+              "NAME-004"
+            ],
+            "text": "Pick one term per concept, document it, and rename existing components to align. The losing synonyms should be deprecated, not silently kept around."
+          },
+          {
+            "impact_pts": 1,
+            "priority_weight": 1,
+            "refs": [
+              "SEG-002"
+            ],
+            "text": "Decompose the segment into composed sub-segments, one per container level, and combine them at the surface segment."
+          }
+        ],
+        "path": "/report/remediations"
+      },
+      {
+        "after": "This implementation graded <strong>C−</strong> (71%). The grader evaluated 79 components in this report suite using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>D+</strong> (68%). The grader evaluated 79 components in this report suite using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (40%); 2 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "aa-messy-strict": [
+      {
+        "after": "This implementation graded <strong>F</strong> (55%). The grader evaluated 79 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 2 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>F</strong> (55%). The grader evaluated 79 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 3 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "attribution-decay-pragmatic": [],
+    "attribution-decay-strict": [],
+    "attribution-explicit-pragmatic": [],
+    "attribution-explicit-strict": [],
+    "attribution-unrelated-pragmatic": [],
+    "attribution-unrelated-strict": [],
+    "boolean-aa-false-pragmatic": [],
+    "boolean-aa-false-strict": [
+      {
+        "after": 50,
+        "before": 57,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": 88,
+        "before": 89,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>B+</strong> (89%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (57%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "boolean-aa-invalid-pragmatic": [],
+    "boolean-aa-invalid-strict": [],
+    "boolean-aa-text-false-pragmatic": [],
+    "boolean-aa-text-false-strict": [
+      {
+        "after": 50,
+        "before": 57,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": 88,
+        "before": 89,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>B+</strong> (89%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (57%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "boolean-cja-false-pragmatic": [],
+    "boolean-cja-false-strict": [
+      {
+        "after": 50,
+        "before": 57,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": 88,
+        "before": 89,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>B+</strong> (89%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (57%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "boolean-cja-invalid-pragmatic": [],
+    "boolean-cja-invalid-strict": [],
+    "boolean-cja-text-false-pragmatic": [],
+    "boolean-cja-text-false-strict": [
+      {
+        "after": 50,
+        "before": 57,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": 88,
+        "before": 89,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>B+</strong> (89%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (57%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "chronology-at-pragmatic": [],
+    "chronology-at-strict": [
+      {
+        "after": 50,
+        "before": 57,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": 88,
+        "before": 89,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>B+</strong> (89%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (57%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "chronology-latest-pragmatic": [],
+    "chronology-latest-strict": [],
+    "chronology-trend-pragmatic": [],
+    "chronology-trend-strict": [
+      {
+        "after": 50,
+        "before": 57,
+        "path": "/report/points/0/report/categories/5/pct"
+      },
+      {
+        "after": 88,
+        "before": 89,
+        "path": "/report/points/0/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>B+</strong> (89%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (57%); 1 of 3 rules in that category fired.",
+        "path": "/report/points/0/report/tldr_html"
+      }
+    ],
+    "cja-clean-pragmatic": [],
+    "cja-clean-strict": [],
+    "cja-messy-pragmatic": [
+      {
+        "after": 50,
+        "before": 40,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": 62,
+        "before": 60,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>D−</strong> (62%). The grader evaluated 542 components in this data view using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>calc metric maint</strong> (14%); 4 of 5 rules in that category fired.",
+        "before": "This implementation graded <strong>D−</strong> (60%). The grader evaluated 542 components in this data view using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>calc metric maint</strong> (14%); 4 of 5 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "cja-messy-strict": [
+      {
+        "after": "This implementation graded <strong>F</strong> (47%). The grader evaluated 542 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 2 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>F</strong> (47%). The grader evaluated 542 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 3 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "custom-GOV-001-0": [],
+    "custom-GOV-002-0": [],
+    "custom-GOV-002-1": [],
+    "custom-GOV-002-2": [],
+    "custom-GOV-006-0": [],
+    "custom-GOV-006-1": [],
+    "custom-GOV-006-2": [],
+    "duplicates-aa-False-pragmatic": [],
+    "duplicates-aa-False-strict": [],
+    "duplicates-aa-True-pragmatic": [],
+    "duplicates-aa-True-strict": [],
+    "duplicates-cja-False-pragmatic": [],
+    "duplicates-cja-False-strict": [],
+    "duplicates-cja-True-pragmatic": [],
+    "duplicates-cja-True-strict": [],
+    "enabled-false-pragmatic": [],
+    "enabled-false-strict": [],
+    "enabled-invalid-pragmatic": [],
+    "enabled-invalid-strict": [],
+    "enabled-text-false-pragmatic": [],
+    "enabled-text-false-strict": [],
+    "history-aa-false-pragmatic": [
+      {
+        "after": "F",
+        "before": "D−",
+        "path": "/report/categories/5/grade"
+      },
+      {
+        "after": 50,
+        "before": 60,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": "B+",
+        "before": "A−",
+        "path": "/report/grade"
+      },
+      {
+        "after": 88,
+        "before": 90,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>A−</strong> (90%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (60%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "history-aa-false-strict": [
+      {
+        "after": 50,
+        "before": 57,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": 88,
+        "before": 89,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>B+</strong> (89%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (57%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "history-aa-invalid-pragmatic": [],
+    "history-aa-invalid-strict": [],
+    "history-aa-text-false-pragmatic": [
+      {
+        "after": "F",
+        "before": "D−",
+        "path": "/report/categories/5/grade"
+      },
+      {
+        "after": 50,
+        "before": 60,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": "B+",
+        "before": "A−",
+        "path": "/report/grade"
+      },
+      {
+        "after": 88,
+        "before": 90,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>A−</strong> (90%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (60%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "history-aa-text-false-strict": [
+      {
+        "after": 50,
+        "before": 57,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": 88,
+        "before": 89,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>B+</strong> (89%). The grader evaluated 0 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (57%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "history-cja-false-pragmatic": [
+      {
+        "after": "F",
+        "before": "D−",
+        "path": "/report/categories/5/grade"
+      },
+      {
+        "after": 50,
+        "before": 60,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": "B+",
+        "before": "A−",
+        "path": "/report/grade"
+      },
+      {
+        "after": 88,
+        "before": 90,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this data view using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>A−</strong> (90%). The grader evaluated 0 components in this data view using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (60%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "history-cja-false-strict": [
+      {
+        "after": 50,
+        "before": 57,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": 88,
+        "before": 89,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>B+</strong> (89%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (57%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "history-cja-invalid-pragmatic": [],
+    "history-cja-invalid-strict": [],
+    "history-cja-text-false-pragmatic": [
+      {
+        "after": "F",
+        "before": "D−",
+        "path": "/report/categories/5/grade"
+      },
+      {
+        "after": 50,
+        "before": 60,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": "B+",
+        "before": "A−",
+        "path": "/report/grade"
+      },
+      {
+        "after": 88,
+        "before": 90,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this data view using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>A−</strong> (90%). The grader evaluated 0 components in this data view using the <span class=\"mono\">pragmatic@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (60%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ],
+    "history-cja-text-false-strict": [
+      {
+        "after": 50,
+        "before": 57,
+        "path": "/report/categories/5/pct"
+      },
+      {
+        "after": 88,
+        "before": 89,
+        "path": "/report/overall_pct"
+      },
+      {
+        "after": "This implementation graded <strong>B+</strong> (88%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (50%); 1 of 2 rules in that category fired.",
+        "before": "This implementation graded <strong>B+</strong> (89%). The grader evaluated 0 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (57%); 1 of 3 rules in that category fired.",
+        "path": "/report/tldr_html"
+      }
+    ]
+  },
+  "full_evidence_overall_pct": {
+    "pragmatic": 67,
+    "strict": 54
+  },
+  "normalization": "Pack 3.1 no longer has GOV-005, which reported components without tags. The verifier derives the new version, the missing finding and the counts of rules. The deltas record only the score of the governance category and what follows from it: the overall score, the letters, the summary sentence and the list of remediations.",
+  "prior_rubric_version": "3.0",
+  "public_deltas": [
+    {
+      "after": "This implementation graded <strong>F</strong> (55%). The grader evaluated 79 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 2 of 2 rules in that category fired.",
+      "before": "This implementation graded <strong>F</strong> (55%). The grader evaluated 79 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 3 of 3 rules in that category fired.",
+      "path": "/fixtures/aa_snapshot_messy.json/fail_below_a_report/tldr_html"
+    },
+    {
+      "after": "This implementation graded <strong>F</strong> (55%). The grader evaluated 79 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 2 of 2 rules in that category fired.",
+      "before": "This implementation graded <strong>F</strong> (55%). The grader evaluated 79 components in this report suite using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 3 of 3 rules in that category fired.",
+      "path": "/fixtures/aa_snapshot_messy.json/report/tldr_html"
+    },
+    {
+      "after": "This implementation graded <strong>F</strong> (47%). The grader evaluated 542 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 2 of 2 rules in that category fired.",
+      "before": "This implementation graded <strong>F</strong> (47%). The grader evaluated 542 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 3 of 3 rules in that category fired.",
+      "path": "/fixtures/cja_snapshot_messy.json/fail_below_a_report/tldr_html"
+    },
+    {
+      "after": "This implementation graded <strong>F</strong> (47%). The grader evaluated 542 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 2 of 2 rules in that category fired.",
+      "before": "This implementation graded <strong>F</strong> (47%). The grader evaluated 542 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>governance posture</strong> (0%); 3 of 3 rules in that category fired.",
+      "path": "/fixtures/cja_snapshot_messy.json/report/tldr_html"
+    },
+    {
+      "after": 50,
+      "before": 43,
+      "path": "/trend/report/points/1/report/categories/5/pct"
+    },
+    {
+      "after": 59,
+      "before": 58,
+      "path": "/trend/report/points/1/report/overall_pct"
+    },
+    {
+      "after": "This implementation graded <strong>F</strong> (59%). The grader evaluated 542 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>calc metric maint</strong> (11%); 4 of 5 rules in that category fired.",
+      "before": "This implementation graded <strong>F</strong> (58%). The grader evaluated 542 components in this data view using the <span class=\"mono\">strict@3.1</span> rubric pack. The largest gap is in <strong>calc metric maint</strong> (11%); 4 of 5 rules in that category fired.",
+      "path": "/trend/report/points/1/report/tldr_html"
+    }
+  ],
+  "rubric_version": "3.1",
+  "schema_version": 1
+}

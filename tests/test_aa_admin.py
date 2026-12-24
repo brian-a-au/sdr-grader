@@ -253,7 +253,7 @@ def test_default_packs_execute_complete_aa_evidence_and_grade_findings(name):
     )
     impl = implementation(snapshot, evidence)
     rubric = load_rubric(PACK.parent / name)
-    assert len(resolve_rule_inventory(impl, rubric).effective_rules) == 27
+    assert len(resolve_rule_inventory(impl, rubric).effective_rules) == 26
     report = grade(impl, rubric)
     aa_findings = {finding.id for finding in report.findings if finding.id.startswith("AA-")}
     assert aa_findings == {"AA-001", "AA-002", "AA-003", "AA-004"}

@@ -650,6 +650,10 @@ def verify_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") -> None:
             expected_candidate,
             _load_missing_calc_evidence_contract(fixture_root)["public_deltas"],
         )
+        retired = _load_retired_rule_contract(fixture_root)
+        expected_candidate = _apply_policy_deltas(
+            _drop_retired_rule(expected_candidate, retired), retired["public_deltas"]
+        )
         _require_equal(
             "public",
             candidate,
@@ -657,7 +661,8 @@ def verify_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") -> None:
             "public matrix differs beyond exact reference-policy deltas, the "
             "reviewed default-AA-admin layer, the exact-percentage layer, the "
             "report-readability layer, the bundled-rule-text layer, the "
-            "missing-calc-evidence layer or the chart-label layer",
+            "missing-calc-evidence layer, the chart-label layer or the "
+            "retired-tag-rule layer",
         )
 
 
@@ -1243,6 +1248,113 @@ def _apply_nothing_graded_gate(expected: dict[str, Any]) -> dict[str, Any]:
     return {**expected, "exit": 2}
 
 
+_RETIRED_RULE = "GOV-005"
+_FIRED_RULES = re.compile(r"(?<=; )\d+(?= fired against this snapshot)")
+
+
+def _drop_retired_rule(original: Any, contract: dict[str, Any]) -> Any:
+    """Apply what follows by rule from the removal of GOV-005 in pack 3.1.
+
+    The version, the finding and the counts of rules change in a known way. The
+    scores and the list of remediations are recorded values in the contract.
+    """
+    old, new = contract["prior_rubric_version"], contract["rubric_version"]
+    expected = copy.deepcopy(original)
+
+    def less_one(pattern: re.Pattern[str], text: str) -> str:
+        if len(pattern.findall(text)) != 1:
+            raise CompatibilityError("retired-tag-rule methodology precondition differs")
+        return pattern.sub(lambda match: str(int(match.group()) - 1), text)
+
+    def transform(value: Any) -> None:
+        children = value.values() if isinstance(value, dict) else value
+        if not isinstance(value, (dict, list)):
+            return
+        for child in children:
+            transform(child)
+        rubric = value.get("rubric") if isinstance(value, dict) else None
+        if not isinstance(rubric, dict) or rubric.get("version") != old:
+            return
+        if rubric.get("pack") not in ("strict", "pragmatic"):
+            return
+        rubric["version"] = new
+        marker = f"{rubric['pack']}@"
+        value["tldr_html"] = value["tldr_html"].replace(marker + old, marker + new)
+        kept = [finding for finding in value["findings"] if finding["id"] != _RETIRED_RULE]
+        paragraphs = value["methodology"]["paragraphs"]
+        if isinstance(paragraphs, list):  # the public matrix does not compare this text
+            text = less_one(_SCORED_RULES, paragraphs[0].replace(marker + old, marker + new))
+            fired = len(kept) != len(value["findings"])
+            paragraphs[0] = less_one(_FIRED_RULES, text) if fired else text
+        value["findings"] = kept
+
+    transform(expected)
+    return expected
+
+
+def _is_retired_rule_change(path: Any, before: Any, after: Any) -> bool:
+    """True for a score that the governance category moves, or for the next remediation."""
+    if not isinstance(path, str):
+        return False
+    if path.endswith("/categories/5/pct"):
+        return type(before) is type(after) is int and 0 <= after <= 100
+    if path.endswith(("/categories/5/grade", "/report/grade")):
+        return isinstance(before, str) and isinstance(after, str) and before != after
+    if path.endswith("/overall_pct"):
+        return type(before) is type(after) is int and 0 < abs(before - after) <= 5
+    if path.endswith("/tldr_html"):
+        return (
+            isinstance(before, str)
+            and isinstance(after, str)
+            and _without_scores(before) == _without_scores(after)
+        )
+    if path.endswith("/remediations"):
+        return _is_remediation_list_without_retired_rule(before, after)
+    return False
+
+
+def _without_scores(text: str) -> str:
+    text = re.sub(r"graded <strong>[^<]+</strong> \(\d+%\)", "graded", text)
+    return re.sub(
+        r"governance posture</strong> \(\d+%\); \d of \d rules", "governance posture", text
+    )
+
+
+def _is_remediation_list_without_retired_rule(before: Any, after: Any) -> bool:
+    """The entry of the retired rule is gone, and the next one can take the last place."""
+    if not isinstance(before, list) or not isinstance(after, list):
+        return False
+    if any(_RETIRED_RULE in entry["refs"] for entry in after):
+        return False
+    kept = [entry for entry in before if _RETIRED_RULE not in entry["refs"]]
+    return (
+        len(before) == len(kept) + 1
+        and after[: len(kept)] == kept
+        and len(kept) <= len(after) <= TOP_REMEDIATIONS
+    )
+
+
+def _load_retired_rule_contract(fixtures: Path) -> dict[str, Any]:
+    """Load the reviewed layer for pack 3.1, which no longer has GOV-005."""
+    path = fixtures / "retired_tag_rule/compatibility.json"
+    contract = json.loads(path.read_text(encoding="utf-8"))
+    _verify_retired_rule_contract(contract)
+    return contract
+
+
+def _verify_retired_rule_contract(contract: dict[str, Any]) -> None:
+    keys = ("rubric_version", "prior_rubric_version", "schema_version")
+    if tuple(contract.get(key) for key in keys) != ("3.1", "3.0", 1):
+        raise CompatibilityError("retired-tag-rule expectation identity differs")
+    for deltas in [contract["public_deltas"], *contract["correctness_cases"].values()]:
+        for delta in deltas:
+            change = (delta.get("path"), delta.get("before"), delta.get("after"))
+            if not _is_retired_rule_change(*change):
+                raise CompatibilityError(
+                    f"retired-tag-rule delta changes more than reviewed: {change[0]}"
+                )
+
+
 _CENTERED_LABEL = 'text-anchor="middle" fill="#1a1a1a">you · 100<'
 
 
@@ -1342,6 +1454,10 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
     report_readability = _load_report_readability_contract(fixtures)
     rule_text = _load_bundled_rule_text_contract(fixtures)
     calc_evidence = _load_missing_calc_evidence_contract(fixtures)
+    retired = _load_retired_rule_contract(fixtures)
+    for pack, score in retired["full_evidence_overall_pct"].items():
+        # Without GOV-005 the governance category moves the overall score.
+        default_aa_admin["full_evidence"]["expected_scores"][pack]["overall_pct"] = score
     if expected["baseline_commit"] != CORRECTNESS_BASELINE_COMMIT:
         raise CompatibilityError("correctness expectation baseline identity differs")
     with tempfile.TemporaryDirectory(prefix="sdr-grader-correctness-") as temporary:
@@ -1383,6 +1499,8 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
             raise CompatibilityError("bundled-rule-text case matrix differs")
         if calc_evidence["correctness_cases"].keys() != baseline.keys():
             raise CompatibilityError("missing-calc-evidence case matrix differs")
+        if retired["correctness_cases"].keys() != baseline.keys():
+            raise CompatibilityError("retired-tag-rule case matrix differs")
         for name in baseline:
             legacy = expected["cases"][name]
             _verify_correctness_case(name, baseline[name], legacy["candidate"], legacy)
@@ -1403,13 +1521,17 @@ def verify_correctness_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") 
                 _apply_nothing_graded_gate(current_expected),
                 calc_evidence["correctness_cases"][name],
             )
+            current_expected = _apply_policy_deltas(
+                _drop_retired_rule(current_expected, retired),
+                retired["correctness_cases"][name],
+            )
             _require_equal(
                 name,
                 candidate[name],
                 current_expected,
                 f"{name}: candidate differs beyond exact default-AA-admin, "
-                "exact-percentage, report-readability, bundled-rule-text, empty-gate or "
-                "missing-calc-evidence deltas",
+                "exact-percentage, report-readability, bundled-rule-text, empty-gate, "
+                "missing-calc-evidence or retired-tag-rule deltas",
             )
     print(f"v1.2.9 correctness compatibility verified: {len(baseline)} exact outcomes; "
           "all five corrections, both platforms/packs, custom packs, typed errors, "

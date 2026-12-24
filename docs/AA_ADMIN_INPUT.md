@@ -1,8 +1,8 @@
 # AA administration evidence
 
-The default `strict@3.0` and `pragmatic@3.0` packs include four AA-only rules
+The default `strict@3.1` and `pragmatic@3.1` packs include four AA-only rules
 comparing administration settings with separately declared business expectations.
-AA has 27 applicable checks in their 31-rule catalog. CJA also has 27 applicable
+AA has 26 applicable checks in their 30-rule catalog. CJA also has 26 applicable
 checks; the four CJA-only rules remain CJA-only. The grader remains an offline
 linter and never authenticates to Adobe.
 

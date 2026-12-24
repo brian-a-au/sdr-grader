@@ -20,6 +20,9 @@ from sdr_grader.rules.rubric import VALID_SEVERITIES, Rubric, _validate_identifi
 from sdr_grader.rules.yaml_io import describe_value, load_config_yaml
 
 DEFAULT_SUPPRESSION_FILENAME = ".sdr-grader.yaml"
+# Rules that left the bundled packs. A project file that still names one keeps
+# working: the entry has nothing to act on, and the command line says so.
+RETIRED_RULE_IDS = frozenset({"GOV-005"})
 PROJECT_CONFIG_KEYS = frozenset({"suppress", "severity_overrides", "category_weights"})
 SUPPRESS_ENTRY_KEYS = frozenset({"rule", "reason", "components"})
 
@@ -162,7 +165,7 @@ def apply_to_rubric(rubric: Rubric, suppression: Suppression) -> Rubric:
     inventory. Category weights are re-normalized so they continue to sum to
     1.0.
     """
-    rule_ids = {rule.id for rule in rubric.rules}
+    rule_ids = {rule.id for rule in rubric.rules} | RETIRED_RULE_IDS
     unknown_suppressed = sorted({entry.rule_id for entry in suppression.suppressed} - rule_ids)
     if unknown_suppressed:
         raise RubricValidationError(f"unknown suppressed rule ID: {unknown_suppressed[0]}")
@@ -188,6 +191,13 @@ def apply_to_rubric(rubric: Rubric, suppression: Suppression) -> Rubric:
         )
     new_weights = _renormalize(new_weights)
     return replace(rubric, rules=new_rules, category_weights=new_weights)
+
+
+def retired_entries(rubric: Rubric, suppression: Suppression) -> list[str]:
+    """Return the retired rules that a project file names and the pack does not have."""
+    named = {entry.rule_id for entry in suppression.suppressed}
+    named |= set(suppression.severity_overrides)
+    return sorted(named & RETIRED_RULE_IDS - {rule.id for rule in rubric.rules})
 
 
 def apply_to_findings(findings: list[Finding], suppression: Suppression) -> list[Finding]:

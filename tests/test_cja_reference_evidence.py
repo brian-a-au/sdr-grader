@@ -69,7 +69,7 @@ def test_full_records_and_canonical_cli_equivalence(tmp_path, pack, reference):
     assert ("CALC-002" in ids) == (reference == "metrics/deleted")
     if pack == "strict":
         assert (reports[0]["overall_pct"], reports[0]["grade"], exits[0]) == (
-            (78, "C+", 0) if reference == "metrics/visits" else (71, "C−", 2)
+            (75, "C", 0) if reference == "metrics/visits" else (68, "D+", 2)
         )
 
 
@@ -380,7 +380,7 @@ def test_multi_item_csv_json_and_native_lists_produce_identical_reports():
         impl = adapt(snapshot(summary=summary))
         assert impl.calculated_metrics[0].references == ["metrics/deleted", "metrics/visits"]
         report = grade(impl, rubric)
-        assert (report.overall_pct, report.grade) == (71, "C−")
+        assert (report.overall_pct, report.grade) == (68, "D+")
         reports.append(report_to_dict(report))
         htmls.append(render(report))
     assert all(report == reports[0] for report in reports)

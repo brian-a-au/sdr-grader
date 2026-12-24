@@ -257,14 +257,14 @@ def test_a_rule_with_some_of_its_components_is_still_assessed():
     report = _report(snapshot)
     skipped = {rule for ids in _not_assessed(report).values() for rule in ids}
     assert {"NAME-001", "NAME-003", "SCH-002"} <= skipped
-    assert not {"SCH-001", "SCH-003", "NAME-002", "NAME-004", "GOV-005"} & skipped
-    assert "GOV-005" in {one.id for one in report.findings}
+    assert not {"SCH-001", "SCH-003", "NAME-002", "NAME-004"} & skipped
+    assert "SCH-003" in {one.id for one in report.findings}
 
 
 def test_aa_rules_do_not_wait_for_derived_fields_which_aa_does_not_have():
     snapshot = _aa(coverage=_coverage(metrics="excluded", dimensions="excluded"))
     reasons = _not_assessed(_report(snapshot))
-    assert "GOV-005" in reasons["Not assessed: the export has no metrics or dimensions."]
+    assert "SCH-003" in reasons["Not assessed: the export has no metrics or dimensions."]
 
 
 def test_a_missing_segment_inventory_makes_no_segment_reference_broken():

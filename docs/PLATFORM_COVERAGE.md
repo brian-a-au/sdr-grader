@@ -14,9 +14,9 @@ guidance. The package metadata's Python 3.11-or-newer requirement is an
 installation constraint, not a claim that every later Python or operating
 system combination has been verified.
 
-Default packs `strict@3.0` and `pragmatic@3.0` each contain 31 rule
-definitions: 23 shared, four CJA-only, and four AA-only. Each platform has
-27 applicable checks. Platform-inapplicable rules are excluded from execution
+Default packs `strict@3.1` and `pragmatic@3.1` each contain 30 rule
+definitions: 22 shared, four CJA-only, and four AA-only. Each platform has
+26 applicable checks. Platform-inapplicable rules are excluded from execution
 and scoring. Applicable rules with incomplete required evidence may also be
 excluded and disclosed as not assessed; availability is not proof of assessment.
 
@@ -39,15 +39,15 @@ parameters may differ. The existing six category weights are unchanged.
 
 | Platform | Applicable rules | Excluded IDs |
 |---|---:|---|
-| CJA | 27 | AA-001, AA-002, AA-003, AA-004 |
-| AA | 27 | SCH-007, SCH-008, SCH-009, ATTR-004 |
+| CJA | 26 | AA-001, AA-002, AA-003, AA-004 |
+| AA | 26 | SCH-007, SCH-008, SCH-009, ATTR-004 |
 
 **Private evidence boundary.** The 108-entry private cohort contains 100 CJA
 Data Views and 8 AA report suites and is used for compatibility regression.
 Zero entries are currently admitted to calibration, so bundled thresholds are
 maintainer judgment rather than a grading-calibration claim. CJA-informed
 thresholds apply to AA only where the underlying field shape is equivalent
-(descriptions, tags, complexity, nesting); see the audit for the per-rule
+(descriptions, complexity, nesting); see the audit for the per-rule
 rationale and [`CALIBRATION_CORPUS.md`](CALIBRATION_CORPUS.md) for admission
 requirements.
 
@@ -84,7 +84,7 @@ Use `--extra-input aa_admin=FILE` with the default strict pack or `--pack pragma
 The standalone `--pack aa-admin` remains available for a four-rule-only report.
 It assesses only declared targets; missing or unsupported evidence excludes the
 entire affected rule from its denominator and reports it as not assessed.
-Pack 3.0 includes AA-001/AA-004 in attribution coverage and AA-002/AA-003 in
+Pack 3.1 includes AA-001/AA-004 in attribution coverage and AA-002/AA-003 in
 schema hygiene. Complete evidence activates their scoring contribution; absent
 evidence preserves the earlier numeric scores and discloses the missing checks.
 Grades with different rubric versions or evidence scopes are not interchangeable.
@@ -96,9 +96,9 @@ runtime event-ID delivery, deduplication, or merchandising product binding.
 bugs there (broken references, naming inconsistency, segment
 complexity, and documentation/governance gaps). It
 is not a full audit of every AA configuration choice. The same boundary applies
-to CJA: 27 applicable checks describes the available platform-specific inventory,
-not complete platform certification. “27 of 27 assessed” is appropriate only for
-a report whose effective inventory actually contains all 27 checks. Missing
+to CJA: 26 applicable checks describes the available platform-specific inventory,
+not complete platform certification. “26 of 26 assessed” is appropriate only for
+a report whose effective inventory actually contains all 26 checks. Missing
 required inputs must remain visible, never converted into passing results.
 
 ## Reference grading policy 2.1
@@ -107,7 +107,7 @@ AA and CJA use the same narrow exemption in SCH-002 and CALC-002 under both
 bundled packs. Explicitly typed, unresolved calculated-metric segment references
 remain unverified and unscored. Other reference kinds, unknown or ambiguous
 identities, and references from segment consumers retain existing checks.
-The reference-policy exemption is retained in the 31-ID catalog; platform applicability, suppression, and
+The reference-policy exemption is retained in the 30-ID catalog; platform applicability, suppression, and
 excluded-only policy states determine the effective count for a snapshot.
 The reference-policy behavior itself needs no exporter upgrade or re-export;
 the AA admin additions have their separate evidence contract above. See

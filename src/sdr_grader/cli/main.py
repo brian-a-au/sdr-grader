@@ -46,6 +46,7 @@ from sdr_grader.rules.rubric import load_rubric
 from sdr_grader.rules.suppression import (
     DEFAULT_SUPPRESSION_FILENAME,
     load_suppression,
+    retired_entries,
 )
 
 BUNDLED_PACKS_DIR = Path(__file__).resolve().parent.parent / "rules" / "packs"
@@ -98,6 +99,13 @@ def main(argv: list[str] | None = None) -> int:
     except RubricValidationError as exc:
         print(f"rubric error: {exc}", file=sys.stderr)
         return RUBRIC_VALIDATION_FAILURE
+
+    for rule_id in retired_entries(rubric, suppression):
+        print(
+            f"warning [retired-rule]: {rule_id} is no longer in the bundled packs and has "
+            f"no effect in {suppression_path.name}; remove it there",
+            file=sys.stderr,
+        )
 
     # Check the label before any work, so a wrong one leaves no report behind.
     min_pct = None
