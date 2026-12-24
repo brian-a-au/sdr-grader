@@ -656,9 +656,8 @@ def verify_compatibility(repo_root: Path = ROOT, *, uv: str = "uv") -> None:
             expected_candidate,
             "public matrix differs beyond exact reference-policy deltas, the "
             "reviewed default-AA-admin layer, the exact-percentage layer, the "
-            "report-readability layer, the bundled-rule-text layer or the "
-            "chart-label layer",
-            "missing-calc-evidence layer",
+            "report-readability layer, the bundled-rule-text layer, the "
+            "missing-calc-evidence layer or the chart-label layer",
         )
 
 
