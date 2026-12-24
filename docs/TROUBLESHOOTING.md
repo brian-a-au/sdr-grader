@@ -123,12 +123,23 @@ These `--profile` errors come from sdr-grader, before the generator starts:
   It starts with a letter or a digit, and it is 64 characters or fewer. An
   empty name, e.g., `--profile ""`, also gives this error.
 
+## Incomplete export
+
+`warning [export-incomplete]` names the kinds of component that the snapshot does
+not hold. Both exporters write this into the snapshot.
+
+- **"could not fetch"**: Adobe did not return them, e.g., because the account may
+  not read segments. Check the log of the exporter and export again.
+- **"has no"**: the run left them out, e.g., with `--metrics-only`.
+
+A kind that was exported and is empty gives no warning.
+
 ## Incomplete CJA inventory
 
 For a file or pipeline created directly by `cja_auto_sdr`, use
 `--include-all-inventory`. Without it, calculated metrics and segments can be
-absent or empty, so their rules have no input and stay silent. Regenerate, then
-grade the new JSON:
+absent or empty, so their rules have no input and stay silent. The grader then
+prints `warning [export-incomplete]`. Regenerate, then grade the new JSON:
 
 ```bash
 cja_auto_sdr dv_prod_web --include-all-inventory --format json --output snapshot.json

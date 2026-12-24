@@ -34,8 +34,8 @@ from sdr_grader.core.exceptions import (
 from sdr_grader.core.grader import grade
 from sdr_grader.core.interrupts import interrupt_on_termination
 from sdr_grader.core.structure_limits import validate_snapshot_structure
+from sdr_grader.input.adapt import InputWarning, input_warnings
 from sdr_grader.input.adapt import adapt_snapshot as _adapt_snapshot
-from sdr_grader.input.adapt import input_warnings
 from sdr_grader.input.json_io import DuplicateJSONKeyError, unique_object
 from sdr_grader.input.loader import STDIN_TOKEN, list_snapshot_candidates, load_snapshot
 from sdr_grader.input.shell_out import require_profile_name, shell_aa, shell_cja
@@ -157,7 +157,6 @@ def main(argv: list[str] | None = None) -> int:
         impl.platform,
         impl.adapter_version,
     )
-    _emit_input_warnings(input_warnings(impl))
 
     if args.snapshot and Path(args.snapshot).is_dir():
         from sdr_grader.input.history import matching_snapshot_sibling_exists
@@ -183,6 +182,8 @@ def main(argv: list[str] | None = None) -> int:
     except RubricValidationError as exc:
         print(f"rubric error: {exc}", file=sys.stderr)
         return RUBRIC_VALIDATION_FAILURE
+    # These are about the grade, so they wait until there is one.
+    _emit_input_warnings(input_warnings(impl))
     report = _maybe_attach_distribution(report, args)
     if report is None:
         return RUNTIME_ERROR
@@ -657,9 +658,9 @@ def _grade_to_min_pct(grade_label: str, rubric) -> float | None:
     return None
 
 
-def _emit_input_warnings(warnings: list[str]) -> None:
+def _emit_input_warnings(warnings: list[InputWarning]) -> None:
     for warning in warnings:
-        print(f"warning [aa-fetch-status]: {warning}", file=sys.stderr)
+        print(f"warning [{warning.code}]: {warning.text}", file=sys.stderr)
 
 
 def _emit_generator_version_warning(
