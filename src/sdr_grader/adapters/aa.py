@@ -13,6 +13,7 @@ import math
 import re
 from typing import Any
 
+from sdr_grader.adapters.coverage import missing_families
 from sdr_grader.core.exceptions import InvalidSnapshotError
 from sdr_grader.core.models import (
     CalculatedMetric,
@@ -105,6 +106,13 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
         for index, record in enumerate(_optional_list(snapshot, "segments"))
     ]
 
+    counts = {
+        "metrics": len(metrics),
+        "dimensions": len(dimensions),
+        "calculated_metrics": len(calculated_metrics),
+        "segments": len(segments),
+    }
+
     impl = Implementation(
         platform="aa",
         instance_id=str(instance_id),
@@ -118,6 +126,7 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
         calculated_metrics=calculated_metrics,
         derived_fields=[],  # CJA-only concept
         raw=snapshot,
+        missing_families=missing_families(snapshot, counts),
     )
     validate_segment_identities(impl)
     return impl

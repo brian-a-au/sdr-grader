@@ -42,6 +42,12 @@ fails if the declaration and the code disagree. Add the new rows to the
 param table in [Rubric format](RUBRIC_FORMAT.md#rule-params); a test keeps
 that table in sync with the registry.
 
+Say which kinds of component the check reads in `NEEDS` in `rules/needs.py`. A rule
+is not assessed when an export lacks what its check needs, so the check itself
+does not have to handle that.
+`tests/test_missing_families.py::test_every_check_says_which_components_it_needs`
+fails for a check that is not in the table.
+
 ## Properties
 
 A check function must be:

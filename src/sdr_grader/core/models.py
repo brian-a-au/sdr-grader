@@ -119,3 +119,7 @@ class Implementation:
     # Adapter-proven aliases -> exported canonical IDs. Resolution must keep
     # namespaces distinct unless the adapter explicitly establishes an alias.
     reference_aliases: dict[str, str] = field(default_factory=dict)
+    # Families that the export does not hold, e.g., {"segments": "failed"}, with
+    # "failed" (Adobe did not return it) or "left_out" (the run did not ask for
+    # it). Their lists are empty, but that says nothing about the platform.
+    missing_families: dict[str, str] = field(default_factory=dict)

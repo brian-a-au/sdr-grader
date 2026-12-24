@@ -164,7 +164,7 @@ Live snapshots have two separate optional prerequisites:
   instructions, then configure its
   [Adobe credentials](https://github.com/brian-a-au/cja_auto_sdr#3-configure-credentials).
   Generate with `--include-all-inventory`; without the complete CJA inventory,
-  calculated-metric and segment inputs are empty and those rules stay silent.
+  the rules about calculated metrics and segments are not assessed.
 - **AA:** install `aa_auto_sdr` using its
   [Installation](https://github.com/brian-a-au/aa_auto_sdr#install-from-pypi-recommended)
   instructions, then configure its

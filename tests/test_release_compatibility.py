@@ -1110,6 +1110,27 @@ REAL_TEXT_LIST = [
 ]
 
 
+@pytest.mark.parametrize(
+    ("exit_code", "report", "expected"),
+    [
+        (0, {"components_evaluated": 0}, 2),
+        (0, {"components_evaluated": 1}, 0),
+        (2, {"components_evaluated": 0}, 2),
+        (1, None, 1),
+        (0, {"points": [{"report": {"components_evaluated": n}} for n in (3, 0)]}, 2),
+        (0, {"points": [{"report": {"components_evaluated": n}} for n in (0, 3)]}, 0),
+    ],
+)
+def test_nothing_graded_gate_changes_only_the_exit_code_of_an_empty_report(
+    exit_code, report, expected
+):
+    module = _load_module()
+    outcome = {"kind": "report", "exit": exit_code, "report": report}
+    before = json.dumps(outcome)
+    assert module._apply_nothing_graded_gate(outcome) == {**outcome, "exit": expected}
+    assert json.dumps(outcome) == before
+
+
 def test_bundled_rule_text_layer_is_checked_in_with_its_identity():
     module = _load_module()
     fixtures = REPO_ROOT / "tests/fixtures"

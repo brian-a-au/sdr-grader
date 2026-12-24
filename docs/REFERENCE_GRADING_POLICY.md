@@ -79,7 +79,8 @@ calculated-metric consumers. Segment-consumer references never receive this exem
 Severity, category weights, rounding, and grade bands are unchanged. An empty
 category keeps its arithmetic default of 100; summary and methodology identify
 it as unassessed, not verified. If no scoring rules are assessed, the summary
-starts “No scoring rules were assessed”; numeric and threshold defaults remain.
+starts “No scoring rules were assessed” and the numeric default remains, but
+`--fail-below` fails, because a score without an assessed rule is no result.
 Inventory component counts do not treat excluded relationships as skipped components.
 
 Schema-1 `methodology.paragraphs` contains a policy explanation and one diagnostic

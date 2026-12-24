@@ -22,8 +22,9 @@ class TrendPoint:
     timestamp: datetime
     source: str           # filesystem path or label
     report: Report        # full single-snapshot Report
-    # Generator-reported input gaps (e.g. a degraded AA fetch), for the CLI.
-    input_warnings: tuple[str, ...] = ()
+    # Generator-reported input gaps (e.g. a degraded AA fetch), for the CLI. Each
+    # is an InputWarning, a plain (code, text) pair to keep this module neutral.
+    input_warnings: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
