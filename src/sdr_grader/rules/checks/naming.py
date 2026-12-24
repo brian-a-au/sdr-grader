@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from markupsafe import Markup
 
+from sdr_grader.core.reference_policy import is_platform_built_in
 from sdr_grader.render import Finding, FindingBlock
 from sdr_grader.rules.checks._helpers import (
     all_components,
@@ -38,12 +39,21 @@ _PREFIX_RE = re.compile(r"^([a-z]{1,5}[_-])", re.IGNORECASE)
 def check_prefix_consistency(
     impl: Implementation, ctx: RuleContext
 ) -> list[Finding]:
-    """Fire when a component group's prefix consistency falls below threshold."""
+    """Fire when a component group's prefix consistency falls below threshold.
+
+    Adobe chose the IDs of the CJA components that every data view has, e.g.,
+    ``variables/adobe_event_depth``. They show no convention of the customer,
+    who cannot rename them either.
+    """
     target = ctx.params.get("target", "dimensions")
     tag_filter = ctx.params.get("tag_filter")
     threshold = float(ctx.params.get("min_consistency", 0.80))
 
-    pool = _filter_pool(impl, target, tag_filter)
+    pool = [
+        c
+        for c in _filter_pool(impl, target, tag_filter)
+        if not is_platform_built_in(impl.platform, c.id)
+    ]
     if len(pool) < 5:
         return []  # too small to call
 
@@ -93,6 +103,9 @@ def check_prefix_consistency(
 
 
 _DEFAULT_ID_PATTERN = r"^[A-Za-z0-9_/.\-]+$"
+# Adobe writes the organization into the IDs of CJA segments and calculated
+# metrics, e.g., `s300000001_66b1f0@AdobeOrg_5f2c`. Nobody can rename them.
+_ADOBE_ORG = "@AdobeOrg"
 
 
 @register_check("regex_match_id", params={"pattern": REGEX, "targets": TARGETS})
@@ -113,8 +126,9 @@ def check_regex_match_id(
     for target in targets:
         items = getattr(impl, target, None) or []
         for item in items:
+            matched = pattern.match(item.id) or pattern.match(item.id.replace(_ADOBE_ORG, ""))
             # `$` also matches before a final newline, so name that case.
-            if item.id.endswith("\n") or not pattern.match(item.id):
+            if item.id.endswith("\n") or not matched:
                 violators.append((item.id, target))
 
     if not violators:
