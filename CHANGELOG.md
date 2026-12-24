@@ -6,8 +6,9 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 ## Unreleased changes
 
 - A CJA component whose owner is an object, e.g., `{"id": 1, "name": "A. Person"}`,
-  now has that owner. `cja_auto_sdr` writes such an object with `--json-typed`.
-  Before, the grader read it as having no owner. This can change
+  now has that owner. `cja_auto_sdr` writes such an object with `--json-typed`,
+  and as text without it. Before, the grader read the object as no owner and took
+  the text as a name, even when it named nobody. This can change
   GOV-004, which no bundled pack turns on. Grades from the bundled packs stay the
   same.
 

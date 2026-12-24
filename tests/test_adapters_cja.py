@@ -896,6 +896,17 @@ def test_tag_and_reference_parsers_degrade_json_scalars_and_malformed_json():
         ({"name": {"id": "nested"}}, None),
         ({}, None),
         (["A. Person"], None),
+        # An export without --json-typed holds the object as JSON text.
+        (json.dumps({"id": 7, "name": "A. Person"}, indent=2), "A. Person"),
+        ('{"name": "N/A", "email": "owner@example.com"}', "owner@example.com"),
+        ('{"name": "Unknown User", "id": 7}', None),
+        ("{}", None),
+        # Text that is not one readable object is taken as a name.
+        ("{A. Person}", "{A. Person}"),
+        ('{"name": "A", "name": "B"}', '{"name": "A", "name": "B"}'),
+        ('{"name": "\\udfff"}', '{"name": "\\udfff"}'),
+        ('{"id": ' * 200 + "1" + "}" * 200, '{"id": ' * 200 + "1" + "}" * 200),
+        ('{"id": ' + "1" * 5000 + "}", '{"id": ' + "1" * 5000 + "}"),
     ],
 )
 def test_owner_object_names_its_owner_as_the_exporter_does(owner, expected):
