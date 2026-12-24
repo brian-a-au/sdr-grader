@@ -40,7 +40,6 @@ EXPECTED = {
             "NAME-004",
             "SCH-003",
             "SEG-002",
-            "GOV-005",
         ],
     },
     ("cja", "clean"): {
@@ -64,7 +63,6 @@ EXPECTED = {
             "SEG-002",
             "SEG-007",
             "CALC-003",
-            "GOV-005",
         ],
     },
 }
@@ -168,10 +166,10 @@ def test_runtime_trend_semantics_are_locked(tmp_path):
     trend = build_trend_report(tmp_path, load_rubric(STRICT_PACK))
 
     assert [(point.report.overall_pct, point.report.grade) for point in trend.points] == [
-        (58, "F"),
-        (58, "F"),
-        (58, "F"),
-        (58, "F"),
+        (59, "F"),
+        (59, "F"),
+        (59, "F"),
+        (59, "F"),
     ]
     assert [finding.id for finding in trend.first.report.findings] == [
         "CALC-014",
@@ -183,7 +181,6 @@ def test_runtime_trend_semantics_are_locked(tmp_path):
         "SEG-002",
         "SEG-007",
         "CALC-003",
-        "GOV-005",
     ]
     assert [finding.id for finding in trend.latest.report.findings] == [
         finding.id for finding in trend.first.report.findings
@@ -219,26 +216,26 @@ def test_generators_are_deterministic_and_semantically_current(tmp_path):
         for key, report in first_reports.items()
     } == {
         ("cja", "clean"): (100, "A", 0),
-        ("cja", "messy"): (47, "F", 11),
+        ("cja", "messy"): (47, "F", 10),
         ("aa", "clean"): (100, "A", 0),
-        ("aa", "messy"): (55, "F", 8),
+        ("aa", "messy"): (55, "F", 7),
     }
     assert all(report.rubric.pack == "strict" for report in second_reports.values())
-    assert all(report.rubric.version == "3.0" for report in second_reports.values())
+    assert all(report.rubric.version == "3.1" for report in second_reports.values())
     assert [(point.report.overall_pct, point.report.grade) for point in first_trend.points] == [
-        (58, "F"),
         (59, "F"),
-        (59, "F"),
-        (59, "F"),
+        (61, "D−"),
+        (61, "D−"),
+        (61, "D−"),
     ]
     assert [finding.id for finding in first_trend.latest.report.findings] == [
         finding.id for finding in first_trend.first.report.findings if finding.id != "SCH-003"
     ]
     assert [(point.report.overall_pct, point.report.grade) for point in second_trend.points] == [
-        (58, "F"),
         (59, "F"),
-        (59, "F"),
-        (59, "F"),
+        (61, "D−"),
+        (61, "D−"),
+        (61, "D−"),
     ]
 
 

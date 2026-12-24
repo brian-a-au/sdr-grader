@@ -330,7 +330,7 @@ soak evidence. Missing or stale evidence means **Hold**, including for a public
 preview.
 
 - **Scoped public preview:** provisional, versioned maintainer-judgment grades;
-  the default packs contain 31 rule definitions, with 27 applicable to each
+  the default packs contain 30 rule definitions, with 26 applicable to each
   platform. AA assesses all 27 only when the required administration evidence
   is complete; absent that evidence, 23 are assessed and four are explicitly
   unassessed. These are snapshot checks, not a complete platform audit.

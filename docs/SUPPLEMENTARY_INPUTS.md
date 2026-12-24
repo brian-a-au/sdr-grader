@@ -25,7 +25,7 @@ from the scoring denominator: a rule without a finding counts as passed. Add
 the check to `missing_evidence()` in `rules/needs.py`, as for the Launch check, and
 the rule is not assessed without a usable input.
 
-The AA administration checks in default packs `strict@3.0` and `pragmatic@3.0`
+The AA administration checks in default packs `strict@3.1` and `pragmatic@3.1`
 (also available alone as `aa-admin@1.0`) provide that gating: missing,
 unsupported, or incomplete evidence excludes the affected rule and records a
 methodology explanation in HTML and JSON. See [AA administration evidence](AA_ADMIN_INPUT.md)

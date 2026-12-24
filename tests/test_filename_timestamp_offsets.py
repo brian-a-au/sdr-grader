@@ -144,8 +144,8 @@ def test_offset_chronology_corrects_trend_and_latest_gate(tmp_path):
                                  "tags": ["core"]}], "dimensions": []}
         (tmp_path / f"snapshot_{token}.json").write_text(json.dumps(snapshot))
     trend = build_trend_report(tmp_path, load_rubric(ROOT / "src/sdr_grader/rules/packs/strict"))
-    assert [p.report.overall_pct for p in trend.points] == [89, 100]
-    assert trend.points[-1].report.overall_pct - trend.points[0].report.overall_pct == 11
+    assert [p.report.overall_pct for p in trend.points] == [88, 100]
+    assert trend.points[-1].report.overall_pct - trend.points[0].report.overall_pct == 12
     assert main([str(tmp_path), "--trend", "--fail-below", "A",
                  "--output", str(tmp_path / "trend.html"), "--quiet"]) == 0
     assert "100" in (tmp_path / "trend.html").read_text()

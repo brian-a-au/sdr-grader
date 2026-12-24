@@ -1,7 +1,7 @@
-# Rubric audit — bundled pack 3.0
+# Rubric audit — bundled pack 3.1
 
-This premise audit is synchronized to the YAML shipped in both bundled `3.0`
-packs. `strict` and `pragmatic` contain the same 31 rule IDs in the same six
+This premise audit is synchronized to the YAML shipped in both bundled `3.1`
+packs. `strict` and `pragmatic` contain the same 30 rule IDs in the same six
 categories; their parameters and severities may differ. The YAML and registered
 check functions are the runtime authorities when this narrative drifts.
 
@@ -109,13 +109,18 @@ segments. A threshold that can fire would report the same implementations as
 `strict`. These are counts, not calibration evidence. A change needs the
 calibration process and a full tier release.
 
-## Governance (3 bundled rules)
+## Governance (2 bundled rules)
 
 | Rule | Disposition | Runtime-aligned note |
 |---|---|---|
 | GOV-001 | Limited, explicit evidence | Uses normalized `Implementation.history_present`; directory/trend input can establish history while a lone snapshot often cannot. |
 | GOV-003 | Limited, explicit evidence | Uses documented SDR metadata or documented supplementary input to decide whether implementation documentation exists. |
-| GOV-005 | Solid | Measures missing tags across normalized metric, dimension, and derived-field `Component.tags`. |
+
+`GOV-005` (missing tags) left the bundled packs in 3.1. It fired on almost every
+implementation, because few teams tag the metrics and dimensions of a data view or
+report suite, and Adobe tags some of its own. A rule that fires everywhere does not
+tell implementations apart; `ATTR-001` and `ATTR-002` left for the same reason. The
+`missing_tags` check stays registered for custom packs.
 
 `GOV-002` (snapshot age), `GOV-004` (missing owners), and the pack-1.0 absolute
 sharing-count rules are not bundled. The model still has real owner, approval,
@@ -135,9 +140,9 @@ evidence. See [AA administration evidence](AA_ADMIN_INPUT.md).
 The remaining gaps are live exporter/tenant verification, runtime event-ID
 delivery and deduplication, runtime merchandising product binding, and independent
 validation of the business expectations themselves. Synthetic tests and settings
-agreement do not establish those outcomes. AA and CJA each have 27 applicable
-checks in the 31-ID catalog; effective counts depend on available evidence.
-Default pack 3.0 retains prior reference-policy exemptions and category weights,
+agreement do not establish those outcomes. AA and CJA each have 26 applicable
+checks in the 30-ID catalog; effective counts depend on available evidence.
+Default pack 3.1 retains prior reference-policy exemptions and category weights,
 but changes scoring when AA administration evidence is assessed.
 
 ## Sources

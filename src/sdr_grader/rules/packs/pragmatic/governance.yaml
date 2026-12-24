@@ -34,18 +34,4 @@ rules:
 
   # GOV-004 unwired: see strict pack note.
 
-  - id: GOV-005
-    name: Components missing tags
-    severity: low
-    platforms: [cja, aa]
-    check: missing_tags
-    params:
-      # Maintainer-selected near the historical compatibility-cohort p90.
-      threshold: 0.30
-    rationale: |
-      Tags are the cheapest way to keep schema browsing tractable as the
-      data view grows; without them, finding components by purpose
-      requires reading every name.
-    remediation: |
-      Adopt a small, documented tag taxonomy and apply it via the
-      platform API.
+  # GOV-005 left the pack in 3.1: see strict pack note.

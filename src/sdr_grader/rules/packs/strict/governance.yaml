@@ -47,18 +47,7 @@ rules:
   # their own ownership data can wire the check via a custom pack +
   # --extra-input.
 
-  - id: GOV-005
-    name: Components missing tags
-    severity: low
-    platforms: [cja, aa]
-    check: missing_tags
-    params:
-      # Maintainer-selected near the historical compatibility-cohort p75.
-      threshold: 0.15
-    rationale: |
-      Tags are the cheapest way to keep schema browsing tractable as the
-      data view grows; without them, finding components by purpose
-      requires reading every name.
-    remediation: |
-      Adopt a small, documented tag taxonomy and apply it via the
-      platform API.
+  # GOV-005 (missing_tags) left the default packs in 3.1. Few teams tag the
+  # metrics and dimensions of a data view or report suite, and Adobe tags some
+  # of its own. The rule fired on almost every implementation, so it did not
+  # tell them apart. The check stays registered for custom packs.

@@ -201,6 +201,8 @@ def test_verifier_rejects_other_payload_drift(tmp_path, monkeypatch):
         module, "_load_bundled_rule_text_contract", lambda *_: {"public_deltas": []}
     )
     monkeypatch.setattr(module, "_apply_chart_label_layer", lambda expected: expected)
+    monkeypatch.setattr(module, "_load_retired_rule_contract", lambda *_: {"public_deltas": []})
+    monkeypatch.setattr(module, "_drop_retired_rule", lambda expected, _contract: expected)
     monkeypatch.setattr(
         module, "_load_missing_calc_evidence_contract", lambda *_: {"public_deltas": []}
     )
@@ -1301,3 +1303,90 @@ def test_missing_calc_evidence_layer_rejects_a_cja_change(group):
         cases["cja-messy-strict"] = cases["aa-messy-strict"]
     with pytest.raises(module.CompatibilityError, match="cja"):
         module._verify_missing_calc_evidence_contract(contract)
+
+
+RETIRED = {"rubric_version": "3.1", "prior_rubric_version": "3.0"}
+
+
+def _pack_report(pack: str, version: str, rules: int, fired: int, ids: list[str]) -> dict:
+    text = f"the {pack}@{version} rubric pack. This assessment scores {rules} rules across 6 "
+    return {
+        "rubric": {"pack": pack, "version": version},
+        "tldr_html": f"using the {pack}@{version} rubric pack",
+        "methodology": {"paragraphs": [f"{text}categories; {fired} fired against this snapshot."]},
+        "findings": [{"id": rule_id} for rule_id in ids],
+    }
+
+
+def test_retired_rule_step_derives_the_version_the_finding_and_the_counts():
+    module = _load_module()
+    before = {
+        "report": _pack_report("strict", "3.0", 27, 2, ["GOV-001", "GOV-005"]),
+        "points": [{"report": _pack_report("pragmatic", "3.0", 27, 1, ["GOV-001"])}],
+        "other": _pack_report("custom", "3.0", 27, 1, ["GOV-005"]),
+    }
+    original = json.dumps(before)
+    assert module._drop_retired_rule(before, RETIRED) == {
+        "report": _pack_report("strict", "3.1", 26, 1, ["GOV-001"]),
+        "points": [{"report": _pack_report("pragmatic", "3.1", 26, 1, ["GOV-001"])}],
+        "other": before["other"],
+    }
+    assert json.dumps(before) == original
+
+
+def _fix(text: str, *refs: str) -> dict:
+    return _remediation(text, list(refs), 1)
+
+
+@pytest.mark.parametrize(
+    ("path", "before", "after", "accepted"),
+    [
+        ("/report/categories/5/pct", 57, 50, True),
+        ("/report/categories/4/pct", 57, 50, False),
+        ("/report/categories/5/grade", "D−", "F", True),
+        ("/report/overall_pct", 89, 88, True),
+        ("/report/overall_pct", 89, 80, False),
+        ("/report/grade", "A−", "B+", True),
+        ("/exit", 0, 2, False),
+        ("/report/findings", [{"id": "GOV-001"}], [], False),
+        ("/report/rubric/version", "3.0", "3.1", False),
+        (
+            "/report/tldr_html",
+            "graded <strong>A−</strong> (90%). The grader evaluated 5",
+            "graded <strong>B+</strong> (88%). The grader evaluated 5",
+            True,
+        ),
+        (
+            "/report/tldr_html",
+            "graded <strong>A−</strong> (90%). The grader evaluated 5",
+            "graded <strong>B+</strong> (88%). The grader evaluated 6",
+            False,
+        ),
+        ("/report/remediations", [_fix("a", "X"), _fix("t", "GOV-005")], [_fix("a", "X")], True),
+        (
+            "/report/remediations",
+            [_fix("a", "X"), _fix("t", "GOV-005")],
+            [_fix("a", "X"), _fix("b", "Y")],
+            True,
+        ),
+        ("/report/remediations", [_fix("a", "X"), _fix("t", "GOV-005")], [_fix("b", "Y")], False),
+        ("/report/remediations", [_fix("a", "X")], [], False),
+    ],
+)
+def test_retired_rule_layer_accepts_only_the_reviewed_change(path, before, after, accepted):
+    module = _load_module()
+    assert module._is_retired_rule_change(path, before, after) is accepted
+
+
+def test_retired_rule_layer_is_checked_in_with_its_identity():
+    module = _load_module()
+    fixtures = REPO_ROOT / "tests/fixtures"
+    contract = module._load_retired_rule_contract(fixtures)
+    legacy = json.loads((fixtures / "correctness_1_3/expectations.json").read_text())
+    assert contract["correctness_cases"].keys() == legacy["cases"].keys()
+    assert contract["full_evidence_overall_pct"].keys() == {"strict", "pragmatic"}
+    with pytest.raises(module.CompatibilityError, match="retired-tag-rule"):
+        module._verify_retired_rule_contract({**contract, "rubric_version": "3.2"})
+    bad = [{"path": "/report/findings", "before": [1], "after": []}]
+    with pytest.raises(module.CompatibilityError, match="retired-tag-rule"):
+        module._verify_retired_rule_contract({**contract, "public_deltas": bad})

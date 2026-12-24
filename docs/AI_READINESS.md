@@ -45,7 +45,7 @@ All nine rules apply to both platforms.
 | AIR-009 | Name clarity | `cross_kind_name_collisions` | Too many dimensions and metrics share a name across kinds |
 
 AIR-001, AIR-002, AIR-003 and AIR-008 reuse checks from the default packs
-with the `strict@3.0` parameters, except that AIR-008 also sets
+with the `strict@3.1` parameters, except that AIR-008 also sets
 `ignore_builtin_only`. The other five checks are new in this pack.
 Every parameter is listed in the
 [rule params table](RUBRIC_FORMAT.md#rule-params).
@@ -128,7 +128,7 @@ other. Two dimensions that share a name are AIR-008's business, not AIR-009's.
 No implementation is admitted to grading calibration (see
 [`CALIBRATION_CORPUS.md`](CALIBRATION_CORPUS.md)), so no threshold, severity
 or category weight in this pack is calibrated. The reused rules keep their
-`strict@3.0` values. The new rules use conservative defaults, each marked
+`strict@3.1` values. The new rules use conservative defaults, each marked
 `PROVISIONAL` in the pack's YAML. Treat a finding as a prompt to review the
 listed components, not as a verdict.
 

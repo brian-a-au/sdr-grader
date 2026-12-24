@@ -487,7 +487,7 @@ def test_rubric_audit_inventory_matches_both_shipped_pack_definitions():
     inventories: list[dict[str, set[str]]] = []
     for pack_name in ("strict", "pragmatic"):
         rubric = load_rubric(REPO_ROOT / "src" / "sdr_grader" / "rules" / "packs" / pack_name)
-        assert rubric.version == "3.0"
+        assert rubric.version == "3.1"
         by_category: dict[str, set[str]] = {}
         for rule in rubric.rules:
             by_category.setdefault(rule.category, set()).add(rule.id)

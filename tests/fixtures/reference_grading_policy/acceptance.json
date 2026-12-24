@@ -1,10 +1,10 @@
 {
   "aa-excluded_only-strict": {
-    "score": 78,
-    "grade": "C+",
+    "score": 75,
+    "grade": "C",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 20,
+    "effective_rules": 19,
     "weights": {
       "schema_hygiene": {
         "denominator": 6,
@@ -17,11 +17,11 @@
     }
   },
   "aa-excluded_only-pragmatic": {
-    "score": 90,
-    "grade": "A\u2212",
+    "score": 88,
+    "grade": "B+",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 20,
+    "effective_rules": 19,
     "weights": {
       "schema_hygiene": {
         "denominator": 5,
@@ -34,14 +34,14 @@
     }
   },
   "aa-mixed-strict": {
-    "score": 69,
-    "grade": "D+",
+    "score": 65,
+    "grade": "D",
     "fail_below_A_exit": 2,
     "reference_findings": [
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 22,
+    "effective_rules": 21,
     "weights": {
       "schema_hygiene": {
         "denominator": 9,
@@ -54,14 +54,14 @@
     }
   },
   "aa-mixed-pragmatic": {
-    "score": 78,
-    "grade": "C+",
+    "score": 75,
+    "grade": "C",
     "fail_below_A_exit": 2,
     "reference_findings": [
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 22,
+    "effective_rules": 21,
     "weights": {
       "schema_hygiene": {
         "denominator": 8,
@@ -74,11 +74,11 @@
     }
   },
   "aa-resolved-strict": {
-    "score": 78,
-    "grade": "C+",
+    "score": 75,
+    "grade": "C",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 22,
+    "effective_rules": 21,
     "weights": {
       "schema_hygiene": {
         "denominator": 9,
@@ -91,11 +91,11 @@
     }
   },
   "aa-resolved-pragmatic": {
-    "score": 90,
-    "grade": "A\u2212",
+    "score": 88,
+    "grade": "B+",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 22,
+    "effective_rules": 21,
     "weights": {
       "schema_hygiene": {
         "denominator": 8,
@@ -108,14 +108,14 @@
     }
   },
   "aa-legacy-strict": {
-    "score": 69,
-    "grade": "D+",
+    "score": 65,
+    "grade": "D",
     "fail_below_A_exit": 2,
     "reference_findings": [
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 22,
+    "effective_rules": 21,
     "weights": {
       "schema_hygiene": {
         "denominator": 9,
@@ -128,14 +128,14 @@
     }
   },
   "aa-legacy-pragmatic": {
-    "score": 78,
-    "grade": "C+",
+    "score": 75,
+    "grade": "C",
     "fail_below_A_exit": 2,
     "reference_findings": [
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 22,
+    "effective_rules": 21,
     "weights": {
       "schema_hygiene": {
         "denominator": 8,
@@ -148,11 +148,11 @@
     }
   },
   "cja-excluded_only-strict": {
-    "score": 78,
-    "grade": "C+",
+    "score": 75,
+    "grade": "C",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 25,
+    "effective_rules": 24,
     "weights": {
       "schema_hygiene": {
         "denominator": 14,
@@ -165,11 +165,11 @@
     }
   },
   "cja-excluded_only-pragmatic": {
-    "score": 90,
-    "grade": "A\u2212",
+    "score": 88,
+    "grade": "B+",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 25,
+    "effective_rules": 24,
     "weights": {
       "schema_hygiene": {
         "denominator": 10,
@@ -182,14 +182,14 @@
     }
   },
   "cja-mixed-strict": {
-    "score": 71,
-    "grade": "C\u2212",
+    "score": 68,
+    "grade": "D+",
     "fail_below_A_exit": 2,
     "reference_findings": [
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 27,
+    "effective_rules": 26,
     "weights": {
       "schema_hygiene": {
         "denominator": 17,
@@ -202,14 +202,14 @@
     }
   },
   "cja-mixed-pragmatic": {
-    "score": 81,
-    "grade": "B\u2212",
+    "score": 78,
+    "grade": "C+",
     "fail_below_A_exit": 2,
     "reference_findings": [
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 27,
+    "effective_rules": 26,
     "weights": {
       "schema_hygiene": {
         "denominator": 13,
@@ -222,11 +222,11 @@
     }
   },
   "cja-resolved-strict": {
-    "score": 78,
-    "grade": "C+",
+    "score": 75,
+    "grade": "C",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 27,
+    "effective_rules": 26,
     "weights": {
       "schema_hygiene": {
         "denominator": 17,
@@ -239,11 +239,11 @@
     }
   },
   "cja-resolved-pragmatic": {
-    "score": 90,
-    "grade": "A\u2212",
+    "score": 88,
+    "grade": "B+",
     "fail_below_A_exit": 2,
     "reference_findings": [],
-    "effective_rules": 27,
+    "effective_rules": 26,
     "weights": {
       "schema_hygiene": {
         "denominator": 13,
@@ -256,14 +256,14 @@
     }
   },
   "cja-legacy-strict": {
-    "score": 71,
-    "grade": "C\u2212",
+    "score": 68,
+    "grade": "D+",
     "fail_below_A_exit": 2,
     "reference_findings": [
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 27,
+    "effective_rules": 26,
     "weights": {
       "schema_hygiene": {
         "denominator": 17,
@@ -276,14 +276,14 @@
     }
   },
   "cja-legacy-pragmatic": {
-    "score": 81,
-    "grade": "B\u2212",
+    "score": 78,
+    "grade": "C+",
     "fail_below_A_exit": 2,
     "reference_findings": [
       "CALC-002",
       "SCH-002"
     ],
-    "effective_rules": 27,
+    "effective_rules": 26,
     "weights": {
       "schema_hygiene": {
         "denominator": 13,

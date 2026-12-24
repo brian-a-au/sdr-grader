@@ -358,7 +358,7 @@ def test_grader_with_suppression_skips_suppressed_findings(tmp_path):
     suppressed_report = grade(impl, rubric, suppression=suppression)
     assert all(f.id != "SCH-003" for f in suppressed_report.findings)
     assert (
-        "scores 26 rules across 6 active categories"
+        "scores 25 rules across 6 active categories"
         in (suppressed_report.methodology.paragraphs[0])
     )
     # Suppression appears in methodology skipped section.

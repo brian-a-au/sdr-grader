@@ -5,6 +5,14 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased changes
 
+- The bundled packs `strict` and `pragmatic` are now version 3.1 and no longer have
+  GOV-005, which reported components without tags. The rule fired on almost every
+  implementation, so it did not tell them apart. Most grades go up a little or stay
+  the same. An implementation that passed the rule can lose a few points, because a
+  passed rule no longer counts for it. Do not compare grades of pack 3.0 and 3.1.
+  - The `missing_tags` check stays available for custom packs.
+  - A project file that suppresses GOV-005 or changes its severity keeps working. The
+    entry has no effect, and `warning [retired-rule]` says so.
 - A wrong option, e.g., `--fail-bellow` or `--platform CJA`, now exits with code 1.
   Before, it exited with code 2, which means a grade below `--fail-below`, so a CI job
   could take a typing error for a low grade. A script that checks for code 2 after a
