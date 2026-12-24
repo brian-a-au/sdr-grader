@@ -339,6 +339,16 @@ shared helpers must be mirrored to the sibling repository in the same cycle:
   `id`. The visualizer also reads `name`, between the two. The grader does not,
   because a label that is read as an ID would be scored as a broken reference.
 
+Both projects also run the same made-up snapshots, in `tests/parity_cases/`. Each
+case gives the links and the main fields that an adapter must read, and `differs`
+gives the answer of one tool with the reason. The original is in `sdr-visualizer`,
+and `SOURCE.json` has the hash of each copied file. Change a case there first, then
+copy the folder here and update the hashes. The
+[adapter guide of sdr-visualizer](https://github.com/brian-a-au/sdr-visualizer/blob/main/docs/ADAPTER_GUIDE.md#shared-parity-cases)
+says how to write a case, and how its script compares both adapters at two commits.
+That script loads `tests/parity_observer.py` from this repository, so keep the shape
+of its result.
+
 Directory input, history evidence, and trend discovery share the loader-owned
 `list_snapshot_candidates` helper so they consume the same complete, sorted
 `*.json` candidate set. Output-destination collision policy is visualizer-only
