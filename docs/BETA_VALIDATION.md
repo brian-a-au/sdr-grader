@@ -2,6 +2,8 @@
 
 **Status: unverified — no candidate-specific beta exit decision is recorded.**
 
+Current preparation: 1.12.1, not yet published. Its release record is
+[1.12.1](releases/1.12.1-readiness.md), with the publication receipts pending.
 The owner set the beta round on the exact release files aside for 1.12.0, because beta
 testers already use the repository. The
 [release record](releases/1.12.0-readiness.md#rules-set-aside) gives the decision.
