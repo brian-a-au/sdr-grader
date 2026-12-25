@@ -204,6 +204,7 @@ def test_generators_are_deterministic_and_semantically_current(tmp_path):
     for relative in [
         "grades/grade-aa-clean.html",
         "grades/grade-aa-messy.html",
+        "grades/grade-cja-ai-readiness.html",
         "grades/grade-cja-clean.html",
         "grades/grade-cja-messy.html",
         "trend.html",
@@ -219,9 +220,17 @@ def test_generators_are_deterministic_and_semantically_current(tmp_path):
         ("cja", "messy"): (47, "F", 10),
         ("aa", "clean"): (100, "A", 0),
         ("aa", "messy"): (55, "F", 7),
+        ("cja", "ai-readiness"): (82, "B−", 1),
     }
-    assert all(report.rubric.pack == "strict" for report in second_reports.values())
-    assert all(report.rubric.version == "3.1" for report in second_reports.values())
+    assert {
+        key: (report.rubric.pack, report.rubric.version) for key, report in second_reports.items()
+    } == {
+        ("cja", "clean"): ("strict", "3.1"),
+        ("cja", "messy"): ("strict", "3.1"),
+        ("aa", "clean"): ("strict", "3.1"),
+        ("aa", "messy"): ("strict", "3.1"),
+        ("cja", "ai-readiness"): ("ai-readiness", "1.0"),
+    }
     assert [(point.report.overall_pct, point.report.grade) for point in first_trend.points] == [
         (59, "F"),
         (61, "D−"),

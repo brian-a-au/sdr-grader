@@ -192,7 +192,7 @@ says whether it applied.
 | Owner's live check with a real generator | No | When code that starts a generator changed | Yes, when code that starts a generator changed |
 | Strict plugin and clean local marketplace smoke | No | When plugin or skill files changed | Yes |
 | Remote Claude marketplace install after publication | No | When plugin or skill files changed | Yes |
-| GitHub Pages shows the tag and the six synthetic examples | No | When rendering, templates or examples changed | Yes |
+| GitHub Pages shows the tag and every synthetic example | No | When rendering, templates or examples changed | Yes |
 | Calibration-cohort attestation | No | No | Yes |
 | Candidate-bound run of `scripts/calibrate_thresholds.py` on the admitted cohort | No | No | When a threshold, severity or weight of an existing rule changed, or a new rule was added |
 | Owner's security review of the diff | No | When a security-relevant path changed | Yes, as the human security review |
@@ -303,7 +303,7 @@ and add this table:
 | Shared code or a shared contract with `sdr-visualizer` changed | yes or no | Sibling `sdr-visualizer` parity and color-pack comparator |
 | Code that starts a generator changed | yes or no | Owner's live check with a real generator |
 | Plugin or skill files changed | yes or no | Strict plugin and clean local marketplace smoke, and the remote Claude marketplace install after publication |
-| Rendering, templates or examples changed | yes or no | GitHub Pages shows the tag and the six synthetic examples |
+| Rendering, templates or examples changed | yes or no | GitHub Pages shows the tag and every synthetic example |
 | A security-relevant path changed | yes or no | Owner's security review of the diff, with the paths and the result |
 | The packaging changed | yes or no | Immutable candidate verification record |
 ```
@@ -591,7 +591,7 @@ change other than the planned reviewer on `pypi`, invalidates it.
       3.11/3.12 installs match the candidate.
 - [ ] Remote Claude marketplace install and summary/findings/show/compare
       operations pass.
-- [ ] GitHub Pages shows this published tag and all six synthetic examples
+- [ ] GitHub Pages shows this published tag and every synthetic example
       generated from it; check the landing page and report links after deploy.
 
 ### Announcement approval

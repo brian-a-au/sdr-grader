@@ -15,6 +15,25 @@ PACK_VERSION_PATTERN = re.compile(
     r'^version:\s*["\']?([^"\'#\s]+)',
     re.MULTILINE,
 )
+# The pack of each grade example that the strict pack did not make.
+EXAMPLE_PACKS = {"grade-cja-ai-readiness.html": "ai-readiness"}
+
+
+def _pack_version(root: Path, pack_name: str) -> str | None:
+    """Return the version of a bundled pack, or print an error and return None."""
+    pack_path = (
+        root / "src" / "sdr_grader" / "rules" / "packs" / pack_name / "_meta.yaml"
+    )
+    try:
+        pack_text = pack_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"error: could not read {pack_name} pack metadata: {exc}")
+        return None
+    match = PACK_VERSION_PATTERN.search(pack_text)
+    if not match:
+        print(f"error: no version in {pack_name} pack metadata")
+        return None
+    return match.group(1)
 
 
 def main(root: Path = ROOT, *, tag: str | None = None) -> int:
@@ -117,25 +136,10 @@ def main(root: Path = ROOT, *, tag: str | None = None) -> int:
 
     pack_versions: dict[str, str] = {}
     for pack_name in ("strict", "pragmatic"):
-        pack_path = (
-            root
-            / "src"
-            / "sdr_grader"
-            / "rules"
-            / "packs"
-            / pack_name
-            / "_meta.yaml"
-        )
-        try:
-            pack_text = pack_path.read_text(encoding="utf-8")
-        except OSError as exc:
-            print(f"error: could not read {pack_name} pack metadata: {exc}")
+        version = _pack_version(root, pack_name)
+        if version is None:
             return 1
-        match = PACK_VERSION_PATTERN.search(pack_text)
-        if not match:
-            print(f"error: no version in {pack_name} pack metadata")
-            return 1
-        pack_versions[pack_name] = match.group(1)
+        pack_versions[pack_name] = version
     if len(set(pack_versions.values())) != 1:
         details = ", ".join(
             f"{name}={version!r}"
@@ -150,8 +154,14 @@ def main(root: Path = ROOT, *, tag: str | None = None) -> int:
         print("error: no generated grade report examples found")
         return 1
     package_marker = f"sdr-grader v{package}"
-    pack_marker = f"@{pack_version}"
     for report_path in report_examples:
+        report_pack = EXAMPLE_PACKS.get(report_path.name, "strict")
+        report_pack_version = pack_versions.get(report_pack) or _pack_version(
+            root, report_pack
+        )
+        if report_pack_version is None:
+            return 1
+        pack_marker = f"{report_pack}@{report_pack_version}"
         try:
             report_text = report_path.read_text(encoding="utf-8")
         except OSError as exc:

@@ -2,6 +2,8 @@
 
 Produces one HTML per (platform, fixture) pair so the examples/ directory
 shows deterministic grades of representative synthetic CJA and AA snapshots.
+These use the strict pack. One more report grades the messy CJA fixture with the
+ai-readiness pack, to show that another pack answers another question.
 The demo_report fixture used by examples/templated-report.html is a
 separate contract — it tests the renderer in isolation against
 fabricated content.
@@ -25,7 +27,9 @@ from sdr_grader.core.grader import grade  # noqa: E402
 from sdr_grader.render import Report, cap_component_items, render  # noqa: E402
 from sdr_grader.rules.rubric import Rubric, load_rubric  # noqa: E402
 
-STRICT_PACK = REPO_ROOT / "src" / "sdr_grader" / "rules" / "packs" / "strict"
+PACKS = REPO_ROOT / "src" / "sdr_grader" / "rules" / "packs"
+STRICT_PACK = PACKS / "strict"
+AI_READINESS_PACK = PACKS / "ai-readiness"
 FIXTURES = REPO_ROOT / "tests" / "fixtures"
 EXAMPLES = REPO_ROOT / "examples"
 
@@ -66,6 +70,12 @@ def generate_all(output_dir: Path) -> dict[tuple[str, str], Report]:
                 output_dir / f"grade-{platform}-{kind}.html",
                 rubric=rubric,
             )
+    reports[("cja", "ai-readiness")] = render_fixture(
+        "cja",
+        FIXTURES / "cja_snapshot_messy.json",
+        output_dir / "grade-cja-ai-readiness.html",
+        rubric=load_rubric(AI_READINESS_PACK),
+    )
     return reports
 
 

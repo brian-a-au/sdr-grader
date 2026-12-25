@@ -3,6 +3,11 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+- A new example report grades a synthetic CJA snapshot with the `ai-readiness` pack.
+  The examples page shows it from this release on.
+
 ## 1.12.2 — 2026-12-25
 
 Published December 25, 2026 as a scoped public preview. Announcement remains
