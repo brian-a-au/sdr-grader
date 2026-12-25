@@ -5,8 +5,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.12.1 — 2026-12-25
 
-A scoped public preview. Announcement remains on HOLD; see the
-[release record](docs/releases/1.12.1-readiness.md).
+Published December 25, 2026 as a scoped public preview. Announcement remains
+on HOLD; see the [release record](docs/releases/1.12.1-readiness.md).
 
 1.12.1 makes the grader faster. No grade, report, message or exit code changes.
 
