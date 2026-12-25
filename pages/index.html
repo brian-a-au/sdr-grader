@@ -3,32 +3,64 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>sdr-grader — example CJA and AA grading reports</title>
+  <title>sdr-grader — grade CJA and AA implementations</title>
+  <meta name="description" content="Grade Adobe Customer Journey Analytics and Adobe Analytics SDR snapshots with a deterministic rubric. Try it with a sample snapshot, or open example reports." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="sdr-grader" />
+  <meta property="og:description" content="Grade Adobe Customer Journey Analytics and Adobe Analytics SDR snapshots with a deterministic rubric." />
+  <meta property="og:url" content="https://brian-a-au.github.io/sdr-grader/" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231a1a1a'/%3E%3Cpath d='M8 17l6 6 11-14' fill='none' stroke='%23fafaf7' stroke-width='4'/%3E%3C/svg%3E" />
   <style>
     body { font-family: Georgia, serif; max-width: 680px; margin: 80px auto; padding: 0 24px; color: #1a1a1a; background: #fafaf7; line-height: 1.6; }
     a { color: #1a1a1a; }
     .sub { color: #62625e; font-size: 0.92em; }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #ecece7; padding: 0.15em 0.35em; }
+    pre { background: #ecece7; padding: 14px 16px; overflow-x: auto; line-height: 1.5; }
+    pre code { padding: 0; font-size: 0.85em; }
+    @media (max-width: 600px) { body { margin: 40px auto; } }
   </style>
 </head>
 <body>
   <h1>sdr-grader</h1>
   <p>Grade Adobe Customer Journey Analytics and Adobe Analytics SDR snapshots with a deterministic rubric. Each report is a self-contained HTML file.</p>
   <p class="sub">Public preview: grades use provisional maintainer-judgment thresholds and are review aids, not certification. Checks assess supplied configuration, not runtime collection correctness. Review findings against your implementation before changing production configuration.</p>
-  <p><code>uv tool install sdr-grader</code></p>
+  <h2>Try it</h2>
+  <p>This grades a synthetic CJA snapshot. It needs no Adobe credentials. Install with <a href="https://docs.astral.sh/uv/">uv</a>, download the sample and grade it:</p>
+  <pre tabindex="0" role="region" aria-label="Commands to try sdr-grader"><code>uv tool install sdr-grader
+curl -fL -o cja_snapshot_clean.json https://raw.githubusercontent.com/brian-a-au/sdr-grader/__RELEASE_TAG__/tests/fixtures/cja_snapshot_clean.json
+sdr-grader cja_snapshot_clean.json --output grade.html --json grade.json --quiet</code></pre>
+  <p>Then open <code>grade.html</code> in a browser. The <a href="https://github.com/brian-a-au/sdr-grader/blob/__RELEASE_TAG__/README.md#first-local-grade">README</a> has the commands for Windows.</p>
+  <h2>Grade your own implementation</h2>
+  <p>sdr-grader reads the JSON snapshot that one of these tools exports. The export needs Adobe credentials. Grading a saved file makes no network requests.</p>
+  <ul>
+    <li><a href="https://github.com/brian-a-au/cja_auto_sdr#install-from-pypi-recommended">cja_auto_sdr</a> — Customer Journey Analytics. Add <code>--include-all-inventory</code>, or the rules about calculated metrics and segments are not assessed.</li>
+    <li><a href="https://github.com/brian-a-au/aa_auto_sdr#install-from-pypi-recommended">aa_auto_sdr</a> — Adobe Analytics</li>
+  </ul>
+  <p>The README shows the <a href="https://github.com/brian-a-au/sdr-grader/blob/__RELEASE_TAG__/README.md#using-sdr-grader">export and grade commands</a> for both.</p>
+  <h2>Example reports</h2>
   <p class="sub">These synthetic examples were generated from the latest published release, <a href="https://github.com/brian-a-au/sdr-grader/releases/tag/__RELEASE_TAG__">__RELEASE_TAG__</a>. This site updates when a new release is published.</p>
-  <h2>Grade examples</h2>
+  <h3>Grades</h3>
   <ul>
     <li><a href="grade-cja-clean.html">CJA clean report</a> — no findings</li>
     <li><a href="grade-cja-messy.html">CJA diagnostic report</a> — findings and remediation</li>
     <li><a href="grade-aa-clean.html">AA clean report</a> — no findings</li>
     <li><a href="grade-aa-messy.html">AA diagnostic report</a> — findings and remediation</li>
   </ul>
-  <h2>Other examples</h2>
+  <h3>Other examples</h3>
   <ul>
     <li><a href="trend-example.html">Trend report</a> — grades across snapshots</li>
     <li><a href="templated-report.html">Renderer sample</a> — fabricated report content</li>
   </ul>
+  <h2>Guides</h2>
+  <ul>
+    <li><a href="https://github.com/brian-a-au/sdr-grader/blob/__RELEASE_TAG__/docs/CI_INTEGRATION.md">CI integration</a> — fail a build below a grade</li>
+    <li><a href="https://github.com/brian-a-au/sdr-grader/blob/__RELEASE_TAG__/docs/CUSTOMIZATION.md">Customization</a> — suppress findings or write your own rules</li>
+    <li><a href="https://github.com/brian-a-au/sdr-grader/blob/__RELEASE_TAG__/docs/TREND_REPORTS.md">Trend reports</a> — grade a folder of dated snapshots</li>
+    <li><a href="https://github.com/brian-a-au/sdr-grader/blob/__RELEASE_TAG__/docs/PLATFORM_COVERAGE.md">Platform coverage</a> — what is checked for CJA and AA</li>
+    <li><a href="https://github.com/brian-a-au/sdr-grader/blob/__RELEASE_TAG__/docs/TROUBLESHOOTING.md">Troubleshooting</a></li>
+  </ul>
+  <h2>Related tool</h2>
+  <p><a href="https://brian-a-au.github.io/sdr-visualizer/">sdr-visualizer</a> turns the same snapshots into a searchable catalog and reference graph.</p>
   <h2>Project links</h2>
   <ul>
     <li><a href="https://github.com/brian-a-au/sdr-grader">Repository and documentation</a></li>

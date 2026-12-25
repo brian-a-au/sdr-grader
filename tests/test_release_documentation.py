@@ -724,6 +724,23 @@ def test_pages_preview_caveat_preserves_six_synthetic_example_links():
     }
 
 
+def test_pages_quickstart_matches_the_readme_and_pins_the_release():
+    document = (REPO_ROOT / "pages/index.html").read_text(encoding="utf-8")
+    commands = re.search(r"<pre[^>]*><code>(.*?)</code></pre>", document, re.DOTALL)
+    assert commands is not None
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    first_run = readme.split("## First local grade", 1)[1].split("## ", 1)[0]
+    for command in commands.group(1).replace("__RELEASE_TAG__", RELEASE_TAG).splitlines():
+        assert command in first_run.splitlines()
+
+    # The deploy fills in the tag, so a link must not name a version itself.
+    assert re.findall(r"/v\d+\.\d+\.\d+", document) == []
+    guides = re.findall(r"/blob/__RELEASE_TAG__/([\w./-]+\.md)", document)
+    assert "docs/CI_INTEGRATION.md" in guides
+    for guide in guides:
+        assert (REPO_ROOT / guide).is_file(), guide
+
+
 def test_published_patch_records_are_not_marked_unpublished() -> None:
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     section = changelog.split("## 1.12.2", 1)[1].split("\n## ", 1)[0]
