@@ -3,6 +3,12 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+- `cja_auto_sdr` 3.18.0 and `aa_auto_sdr` 1.29.1 are now the newest tested
+  versions. Snapshots from these versions no longer print a "newer than tested"
+  warning. No grade changes.
+
 ## 1.12.1 — 2026-12-25
 
 Published December 25, 2026 as a scoped public preview. Announcement remains

@@ -576,11 +576,12 @@ def test_equal_older_or_unparseable_versions_do_not_warn():
 
 
 def test_tuple_length_mismatch_versions_compare_correctly():
-    # (3, 18) > (3, 17, 0), while the shorter (3, 17) sorts below the
+    # (3, 19) > (3, 18, 0), while the shorter (3, 18) sorts below the
     # longer tested tuple. This pins Python tuple ordering as the contract.
     from sdr_grader.adapters.cja import generator_version_warning
 
-    assert generator_version_warning("3.18") is not None
+    assert generator_version_warning("3.19") is not None
+    assert generator_version_warning("3.18") is None
     assert generator_version_warning("3.17") is None
     assert generator_version_warning("3.16") is None
     assert generator_version_warning("3.15") is None
