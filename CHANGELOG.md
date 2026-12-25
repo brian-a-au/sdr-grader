@@ -5,8 +5,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.12.2 — 2026-12-25
 
-A scoped public preview. Announcement remains on HOLD; see the
-[release record](docs/releases/1.12.2-readiness.md).
+Published December 25, 2026 as a scoped public preview. Announcement remains
+on HOLD; see the [release record](docs/releases/1.12.2-readiness.md).
 
 1.12.2 raises the tested exporter versions. No grade changes. No threshold,
 severity, weight, rule set or pack version changes.
