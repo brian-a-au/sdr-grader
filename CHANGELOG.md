@@ -3,7 +3,13 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.12.2 — 2026-12-25
+
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.12.2-readiness.md).
+
+1.12.2 raises the tested exporter versions. No grade changes. No threshold,
+severity, weight, rule set or pack version changes.
 
 - `cja_auto_sdr` 3.18.0 and `aa_auto_sdr` 1.29.1 are now the newest tested
   versions. Snapshots from these versions no longer print a "newer than tested"
