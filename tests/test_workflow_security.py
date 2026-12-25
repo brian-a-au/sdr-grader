@@ -1399,3 +1399,49 @@ def test_pages_deploy_waits_for_a_separate_build_job():
     assert deploy["permissions"] == {"pages": "write", "id-token": "write"}
     assert "environment" not in build
     assert deploy["environment"]["name"] == "github-pages"
+
+
+def _assemble_site(tmp_path: Path, reports: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run the assembly step of the Pages workflow for a release with ``reports``."""
+    steps = yaml.safe_load(_workflow_text("pages.yml"))["jobs"]["build"]["steps"]
+    script = next(step["run"] for step in steps if step.get("name") == "Assemble site")
+    (tmp_path / "examples").mkdir()
+    for report in reports:
+        (tmp_path / "examples" / report).write_text("report", encoding="utf-8")
+    runner_temp = tmp_path / "runner"
+    runner_temp.mkdir()
+    page = (REPO_ROOT / "pages" / "index.html").read_text(encoding="utf-8")
+    (runner_temp / "pages-index.html").write_text(page, encoding="utf-8")
+    return subprocess.run(
+        ["bash", "-c", script],
+        cwd=tmp_path,
+        env={**os.environ, "RELEASE_TAG": "v9.9.9", "RUNNER_TEMP": str(runner_temp)},
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_pages_links_a_new_report_only_when_the_release_has_it(tmp_path):
+    reports = sorted(path.name for path in (REPO_ROOT / "examples").glob("*.html"))
+    new = "grade-cja-ai-readiness.html"
+
+    for name, released in (
+        ("current", reports),
+        ("older", [report for report in reports if report != new]),
+    ):
+        folder = tmp_path / name
+        folder.mkdir()
+        result = _assemble_site(folder, released)
+        assert result.returncode == 0, result.stderr
+        page = (folder / "_site" / "index.html").read_text(encoding="utf-8")
+        assert sorted(re.findall(r'href="([^"/:]+\.html)"', page)) == released
+        assert (new in result.stdout) == (name == "older")
+        assert "__RELEASE_TAG__" not in page
+        # Only the line of the missing report is gone.
+        source = (REPO_ROOT / "pages" / "index.html").read_text(encoding="utf-8")
+        assert len(source.splitlines()) - len(page.splitlines()) == len(reports) - len(released)
+
+
+def test_pages_stops_when_the_release_has_a_report_without_a_link(tmp_path):
+    reports = [path.name for path in (REPO_ROOT / "examples").glob("*.html")]
+    assert _assemble_site(tmp_path, [*reports, "unlinked.html"]).returncode != 0

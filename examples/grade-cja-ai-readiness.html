@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en" data-color-pack="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>SDR-2026-0425-DV-MESSY-PROD-WEB — Production Web Analytics</title>
+<style>/* ---------- Reset & base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: "Charter", "Iowan Old Style", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--sdr-text-primary);
+  background: var(--sdr-surface-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.ui {
+  font-family: "Söhne", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.mono {
+  font-family: "JetBrains Mono", "SF Mono", "Menlo", "Consolas", monospace;
+}
+
+/* ---------- Layout ---------- */
+.page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 56px 48px 96px;
+}
+@media (max-width: 720px) {
+  .page { padding: 32px 20px 64px; }
+}
+
+/* ---------- Eyebrow + Title ---------- */
+.eyebrow {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sdr-text-muted);
+  margin-bottom: 12px;
+}
+h1 {
+  font-family: "Charter", "Iowan Old Style", Georgia, serif;
+  font-weight: 500;
+  font-size: 36px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0 0 24px 0;
+}
+
+/* ---------- Metadata strip ---------- */
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  padding: 16px 0;
+  border-top: 1px solid var(--sdr-report-text-secondary);
+  border-bottom: 1px solid var(--sdr-border-default);
+  margin-bottom: 40px;
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 13px;
+}
+.meta-strip .item { display: flex; flex-direction: column; gap: 2px; }
+.meta-strip .label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sdr-text-muted);
+  font-weight: 500;
+}
+.meta-strip .value { font-size: 14px; color: var(--sdr-text-primary); font-weight: 500; }
+
+/* ---------- On this page ---------- */
+nav.toc {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--sdr-text-muted);
+  margin-bottom: 56px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--sdr-surface-emphasis);
+}
+nav.toc .label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-right: 14px;
+  color: var(--sdr-text-muted);
+}
+nav.toc a {
+  color: var(--sdr-text-primary);
+  text-decoration: none;
+  margin-right: 18px;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s;
+}
+nav.toc a:hover { border-bottom-color: var(--sdr-text-primary); }
+
+/* ---------- TL;DR ---------- */
+.tldr {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sdr-text-muted);
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+.verdict {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 32px;
+  align-items: start;
+  margin-bottom: 56px;
+}
+@media (max-width: 600px) {
+  .verdict { grid-template-columns: 1fr; gap: 16px; }
+}
+.grade-mark {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 24px;
+  border-right: 1px solid var(--sdr-border-default);
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+}
+@media (max-width: 600px) {
+  .grade-mark { border-right: 0; padding-right: 0; }
+}
+.grade-mark .label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sdr-text-muted);
+  font-weight: 500;
+}
+.grade-mark .letter {
+  font-family: "Charter", "Iowan Old Style", Georgia, serif;
+  font-size: 72px;
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: var(--sdr-text-primary);
+}
+.grade-mark.warn .letter { color: var(--sdr-report-severity-high); }
+.grade-mark.crit .letter { color: var(--sdr-report-severity-critical); }
+.grade-mark .overall { font-size: 13px; color: var(--sdr-text-muted); font-weight: 500; }
+.tldr-body {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--sdr-report-text-secondary);
+  margin: 0;
+  max-width: 640px;
+}
+.tldr-body strong { color: var(--sdr-text-primary); font-weight: 500; }
+
+/* ---------- Section headings ---------- */
+h2 {
+  font-family: "Charter", Georgia, serif;
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.005em;
+  margin: 0 0 4px 0;
+  padding-top: 24px;
+}
+.section-rule { height: 1px; background: var(--sdr-report-text-secondary); margin: 0 0 28px 0; }
+section { margin-bottom: 56px; }
+
+/* ---------- Category grid ---------- */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1px;
+  background: var(--sdr-border-default);
+  border: 1px solid var(--sdr-border-default);
+  margin-bottom: 8px;
+}
+.cat {
+  background: var(--sdr-surface-page);
+  padding: 18px 20px;
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+}
+.cat .name {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sdr-text-muted);
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.cat .score { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.cat .pct {
+  font-family: "Charter", Georgia, serif;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--sdr-text-primary);
+}
+.cat .sub { font-size: 13px; color: var(--sdr-text-muted); font-weight: 500; }
+.cat .bar { height: 3px; background: var(--sdr-surface-emphasis); position: relative; overflow: hidden; }
+.cat .bar > span { display: block; height: 100%; background: var(--sdr-chart-primary); }
+.cat .bar.warn > span { background: var(--sdr-report-severity-high); }
+.cat .bar.crit > span { background: var(--sdr-report-severity-critical); }
+
+/* ---------- Remediations ---------- */
+ol.remediations { list-style: none; counter-reset: rem; padding: 0; margin: 0; }
+ol.remediations li {
+  counter-increment: rem;
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--sdr-surface-emphasis);
+}
+ol.remediations li:last-child { border-bottom: 0; }
+ol.remediations li::before {
+  content: counter(rem, decimal-leading-zero);
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 11px;
+  color: var(--sdr-text-muted);
+  letter-spacing: 0.06em;
+}
+ol.remediations .text { font-size: 16px; line-height: 1.5; color: var(--sdr-text-primary); }
+ol.remediations .text .ref {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 11px;
+  color: var(--sdr-text-muted);
+  letter-spacing: 0.04em;
+  margin-left: 6px;
+}
+ol.remediations .text .ref a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--sdr-border-default);
+}
+ol.remediations .text .ref a:hover { color: var(--sdr-text-primary); border-bottom-color: var(--sdr-text-primary); }
+ol.remediations .priority-weight {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--sdr-report-change-added);
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+/* ---------- Findings ---------- */
+.finding {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--sdr-surface-emphasis);
+  content-visibility: auto;
+  /* 320px ≈ median finding height; `auto` self-corrects after first render */
+  contain-intrinsic-size: auto 320px;
+}
+.finding:first-of-type { border-top: 1px solid var(--sdr-surface-emphasis); }
+.finding { scroll-margin-top: 24px; }
+.finding:target {
+  box-shadow: inset 2px 0 0 var(--sdr-text-primary);
+  padding-left: 18px;
+}
+.finding-tally {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--sdr-text-muted);
+  margin: -12px 0 20px 0;
+}
+.finding-tally .tally { font-weight: 600; }
+.finding-tally .tally.crit { color: var(--sdr-report-severity-critical); }
+.finding-tally .tally.high { color: var(--sdr-report-severity-high); }
+.finding-tally .tally.med { color: var(--sdr-report-severity-medium); }
+.finding-tally .tally.low { color: var(--sdr-report-severity-low); }
+.finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.finding-id {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--sdr-text-muted);
+  font-weight: 500;
+}
+.sev {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+.sev.crit { color: var(--sdr-report-severity-critical); }
+.sev.high { color: var(--sdr-report-severity-high); }
+.sev.med { color: var(--sdr-report-severity-medium); }
+.sev.low { color: var(--sdr-report-severity-low); }
+.finding-cat { color: var(--sdr-text-muted); font-size: 11px; letter-spacing: 0.06em; }
+.finding-title {
+  font-family: "Charter", Georgia, serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  margin: 0 0 12px 0;
+  color: var(--sdr-text-primary);
+}
+.finding-body { font-size: 15px; line-height: 1.6; color: var(--sdr-report-text-secondary); max-width: 640px; }
+.finding-body p { margin: 0 0 12px 0; }
+.finding-body p:last-child { margin-bottom: 0; }
+.finding-section-label {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sdr-text-muted);
+  font-weight: 500;
+  margin: 16px 0 6px 0;
+}
+.components-list {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  color: var(--sdr-report-text-secondary);
+  line-height: 1.7;
+  background: var(--sdr-report-surface-code);
+  padding: 12px 16px;
+  border-left: 2px solid var(--sdr-report-border-code);
+  margin: 0;
+  white-space: pre;
+  overflow-x: auto;
+}
+.components-more { margin: 0; }
+.components-more > summary {
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--sdr-text-muted);
+  cursor: pointer;
+  padding: 6px 0 6px 18px;
+  border-left: 2px solid var(--sdr-report-border-code);
+  background: var(--sdr-report-surface-code);
+}
+.components-more > summary:hover { color: var(--sdr-text-primary); }
+.components-more[open] > summary { padding-bottom: 0; }
+pre.code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  background: var(--sdr-report-surface-code);
+  padding: 14px 16px;
+  border-left: 2px solid var(--sdr-report-border-code);
+  overflow-x: auto;
+  margin: 8px 0 0 0;
+  color: var(--sdr-report-text-secondary);
+}
+.finding-actions {
+  margin-top: 14px;
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--sdr-text-muted);
+}
+.finding-actions a {
+  color: var(--sdr-text-muted);
+  text-decoration: none;
+  border-bottom: 1px solid var(--sdr-border-default);
+  margin-right: 18px;
+  padding-bottom: 1px;
+}
+.finding-actions a:hover { color: var(--sdr-text-primary); border-bottom-color: var(--sdr-text-primary); }
+
+/* ---------- Distribution ---------- */
+.dist {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px 48px;
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 13px;
+}
+@media (max-width: 600px) { .dist { grid-template-columns: 1fr; } }
+.dist .row { display: flex; flex-direction: column; gap: 10px; }
+.dist .label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sdr-text-muted);
+  font-weight: 500;
+}
+.dist svg { display: block; }
+
+/* ---------- Skipped ---------- */
+.skipped {
+  background: var(--sdr-report-surface-code);
+  padding: 18px 22px;
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--sdr-report-severity-low);
+  border-left: 2px solid var(--sdr-report-border-code);
+}
+.skipped strong { font-weight: 500; color: var(--sdr-text-primary); }
+.skipped ul { margin: 8px 0 0 0; padding-left: 18px; }
+.skipped li { margin-bottom: 4px; }
+
+/* ---------- Provenance ---------- */
+.provenance {
+  margin-top: 80px;
+  padding-top: 24px;
+  border-top: 1px solid var(--sdr-border-default);
+  font-family: "Söhne", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--sdr-text-muted);
+}
+.provenance a { color: var(--sdr-text-muted); text-decoration: underline; text-decoration-color: var(--sdr-border-default); }
+.provenance a:hover { color: var(--sdr-text-primary); }
+
+/* ---------- Print ---------- */
+@media print {
+  body {
+    color: var(--sdr-print-foreground);
+    background: var(--sdr-print-background);
+  }
+  .page { max-width: none; padding: 0.6in; }
+  .finding {
+    break-inside: avoid;
+    content-visibility: visible;
+    border-color: var(--sdr-print-border);
+  }
+  .cat { break-inside: avoid; background: var(--sdr-print-background); }
+  .meta-strip,
+  .category-grid,
+  .provenance,
+  .trend-table th,
+  .trend-table td { border-color: var(--sdr-print-border); }
+  .category-grid { background: var(--sdr-print-border); }
+  .section-rule { background: var(--sdr-print-border); }
+  .sev { color: var(--sdr-print-foreground); }
+  nav.toc { display: none; }
+  .finding-actions { display: none; }
+  .grade-mark { border-color: var(--sdr-print-border); }
+  .grade-mark .letter,
+  .finding-tally .tally { color: var(--sdr-print-foreground); }
+  .finding:target { box-shadow: none; padding-left: 0; }
+  .components-more > summary { display: none; }
+  .components-more::details-content { content-visibility: visible; display: block; }
+}
+
+:root {
+  --sdr-surface-page: #FAFAF7;
+  --sdr-surface-panel: #FFFFFF;
+  --sdr-surface-subtle: #F5F3EB;
+  --sdr-surface-emphasis: #ECE9E0;
+  --sdr-text-primary: #1A1A1A;
+  --sdr-text-muted: #6B6B66;
+  --sdr-text-inverse: #FFFFFF;
+  --sdr-border-default: #D8D6CF;
+  --sdr-border-strong: #8A8A82;
+  --sdr-focus-ring: #3A5E5E;
+  --sdr-accent-primary: #4A6F6F;
+  --sdr-accent-secondary: #6A4F30;
+  --sdr-component-metric: #2A2A2A;
+  --sdr-component-dimension: #4A6F6F;
+  --sdr-component-derived-field: #5E6B78;
+  --sdr-component-segment: #8A6A4A;
+  --sdr-component-calculated-metric: #806A00;
+  --sdr-severity-critical: #8C4A3F;
+  --sdr-severity-high: #9C4F10;
+  --sdr-severity-medium: #806A00;
+  --sdr-severity-low: #3D6B4F;
+  --sdr-change-added: #3D6B4F;
+  --sdr-change-modified: #806A00;
+  --sdr-change-removed: #8C4A3F;
+  --sdr-chart-primary: #1A1A1A;
+  --sdr-chart-secondary: #4A6F6F;
+  --sdr-chart-grid: #8A8A82;
+  --sdr-chart-axis: #6B6B66;
+  --sdr-print-foreground: #1A1A1A;
+  --sdr-print-background: #FFFFFF;
+  --sdr-print-border: #8A8A82;
+}
+:root {
+  --sdr-report-text-secondary: #2A2A2A;
+  --sdr-report-severity-critical: #8B2A1F;
+  --sdr-report-severity-high: #9C4F10;
+  --sdr-report-severity-medium: #6B6B1A;
+  --sdr-report-severity-low: #4A4A4A;
+  --sdr-report-change-added: #2A5934;
+  --sdr-report-surface-code: #F3F1E8;
+  --sdr-report-border-code: #C9C5B6;
+  --sdr-report-trend-up: #355C2C;
+  --sdr-report-trend-down: #8B2A1F;
+  --sdr-report-trend-flat: #6B6B66;
+  --sdr-report-trend-card: #F3F1EA;
+  --sdr-report-chart-grid: #D8D6CF;
+  --sdr-report-chart-secondary: #8A8A82;
+}
+</style>
+</head>
+<body>
+<main class="page">
+
+
+  <div class="eyebrow">SDR-2026-0425-DV-MESSY-PROD-WEB</div>
+  <h1>Production Web Analytics</h1>
+
+
+  <div class="meta-strip">
+    <div class="item">
+      <span class="label">Components</span>
+      <span class="value">542 evaluated</span>
+    </div>
+    <div class="item">
+      <span class="label">Adapter</span>
+      <span class="value">CJA · 3.5.17</span>
+    </div>
+    <div class="item">
+      <span class="label">Rubric</span>
+      <span class="value">ai-readiness@1.0</span>
+    </div>
+    <div class="item">
+      <span class="label">Snapshot captured</span>
+      <span class="value">Apr 25 2026 · 09:14 UTC</span>
+    </div>
+  </div>
+
+
+  <nav class="toc">
+    <span class="label">On this page</span>
+    <a href="#tldr">Summary</a>
+    <a href="#categories">Category scores</a>
+    <a href="#remediations">Top remediations</a>
+    <a href="#findings">All findings</a>
+
+    <a href="#methodology">Methodology</a>
+  </nav>
+
+
+  <section id="tldr">
+    <div class="tldr">Summary</div>
+    <div class="verdict">
+      <div class="grade-mark">
+        <span class="label">Grade</span>
+        <span class="letter">B−</span>
+        <span class="overall">82% overall</span>
+      </div>
+      <p class="tldr-body">This implementation graded <strong>B−</strong> (82%). The grader evaluated 542 components in this data view using the <span class="mono">ai-readiness@1.0</span> rubric pack. The largest gap is in <strong>description coverage</strong> (50%); 1 of 3 rules in that category fired.</p>
+    </div>
+  </section>
+
+
+  <section id="categories">
+    <h2>Category scores</h2>
+    <div class="section-rule"></div>
+
+    <div class="category-grid">
+
+      <div class="cat">
+        <div class="name">description coverage</div>
+        <div class="score">
+          <span class="pct">50%</span>
+          <span class="sub">F</span>
+        </div>
+        <div class="bar crit">
+          <span style="width:50%"></span>
+        </div>
+      </div>
+
+      <div class="cat">
+        <div class="name">description quality</div>
+        <div class="score">
+          <span class="pct">100%</span>
+          <span class="sub">A</span>
+        </div>
+        <div class="bar">
+          <span style="width:100%"></span>
+        </div>
+      </div>
+
+      <div class="cat">
+        <div class="name">name clarity</div>
+        <div class="score">
+          <span class="pct">100%</span>
+          <span class="sub">A</span>
+        </div>
+        <div class="bar">
+          <span style="width:100%"></span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+  <section id="remediations">
+    <h2>Top remediations</h2>
+    <div class="section-rule"></div>
+
+    <ol class="remediations">
+
+      <li>
+        <span class="text">
+          List the metrics and dimensions without descriptions and write one for each, starting with the components used most.
+          <span class="ref"><a href="#finding-air-001">AIR-001</a></span>
+        </span>
+        <span class="priority-weight">Priority weight 3</span>
+      </li>
+
+    </ol>
+  </section>
+
+
+  <section id="findings">
+    <h2>All findings</h2>
+    <div class="section-rule"></div>
+
+    <p class="finding-tally"><span class="tally med">1 Medium</span></p>
+
+
+
+    <article class="finding" id="finding-air-001">
+      <div class="finding-head">
+        <span class="finding-id">AIR-001</span>
+        <span class="sev med">Medium</span>
+        <span class="finding-cat">description coverage</span>
+      </div>
+      <h3 class="finding-title">120 components lack descriptions</h3>
+      <div class="finding-body">
+
+
+            <p>120 dimensions in this data view have empty <span class="mono">description</span> fields. Descriptions are the primary way new analysts and AI agents understand what a component measures; missing descriptions force readers to infer intent from names alone, which is frequently wrong.</p>
+
+
+
+            <div class="finding-section-label">Distribution</div>
+            <p>Dimensions: 120 of 203 missing (59.1%). The rubric threshold is 56%.</p>
+
+
+
+            <div class="finding-section-label">How to remediate</div>
+            <p>List the metrics and dimensions without descriptions and write one for each, starting with the components used most.</p>
+
+
+      </div>
+
+    </article>
+
+  </section>
+
+
+
+
+
+  <section id="methodology">
+    <h2>Methodology</h2>
+    <div class="section-rule"></div>
+
+    <div class="finding-body" style="max-width: 720px;">
+
+        <p>This grade was produced by <span class="mono">sdr-grader</span> using the <span class="mono">ai-readiness@1.0</span> rubric pack. This assessment scores 9 rules across 3 active categories; 1 fired against this snapshot. Each rule contributes to a category subtotal weighted by severity (critical: 4, high: 3, medium: 2, low: 1). Category subtotals roll up to the overall score using the category weights defined in the rubric pack.</p>
+
+        <p>Letter grades map from percentages using the pack's grade scale: A&nbsp;93+, A−&nbsp;90+, B+&nbsp;87+, B&nbsp;83+, B−&nbsp;80+, C+&nbsp;77+, C&nbsp;73+, C−&nbsp;70+, D+&nbsp;67+, D&nbsp;63+, D−&nbsp;60+, F&nbsp;below&nbsp;60.</p>
+
+        <p>The grader is rule-based and deterministic — the same input always produces the same grade. Findings carry stable rule IDs that can be checked against the rubric documentation and rule definitions in the sdr-grader repository. Rules can be suppressed or reweighted via a project-level <span class="mono">.sdr-grader.yaml</span>.</p>
+
+
+
+    </div>
+  </section>
+
+
+  <div class="provenance">
+    Generated by <a href="https://github.com/brian-a-au/sdr-grader">sdr-grader v1.12.2</a>
+    against snapshot <span class="mono">2026-04-25T09:14:00Z</span>.
+    Rubric: <span class="mono">ai-readiness@1.0</span>.
+    Adapter: <span class="mono">cja_auto_sdr@3.5.17</span>.
+    Color pack: default.
+    542 components evaluated; 0 components skipped.
+    Source: <a href="https://github.com/brian-a-au/sdr-grader">github.com/brian-a-au/sdr-grader</a>.
+  </div>
+
+</main>
+</body>
+</html>

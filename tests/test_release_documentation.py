@@ -707,7 +707,7 @@ def test_public_bug_form_requires_synthetic_or_private_first_exact_byte_review()
     assert "only\nsynthetic data" in reproduction["attributes"]["description"]
 
 
-def test_pages_preview_caveat_preserves_six_synthetic_example_links():
+def test_pages_preview_caveat_preserves_synthetic_example_links():
     document = (REPO_ROOT / "pages/index.html").read_text(encoding="utf-8")
     assert "Public preview" in document
     assert "provisional maintainer-judgment thresholds" in document
@@ -719,9 +719,13 @@ def test_pages_preview_caveat_preserves_six_synthetic_example_links():
         "grade-cja-messy.html",
         "grade-aa-clean.html",
         "grade-aa-messy.html",
+        "grade-cja-ai-readiness.html",
         "templated-report.html",
         "trend-example.html",
     }
+    # The deploy leaves out a link to a report that the release does not have.
+    # So a wrong name must fail here, or the link would silently stay out.
+    assert set(examples) == {path.name for path in (REPO_ROOT / "examples").glob("*.html")}
 
 
 def test_pages_quickstart_matches_the_readme_and_pins_the_release():
@@ -789,7 +793,7 @@ TIER_TABLE = {
     "Owner's live check with a real generator": ("no", "when", "yes"),
     "Strict plugin and clean local marketplace smoke": ("no", "when", "yes"),
     "Remote Claude marketplace install after publication": ("no", "when", "yes"),
-    "GitHub Pages shows the tag and the six synthetic examples": ("no", "when", "yes"),
+    "GitHub Pages shows the tag and every synthetic example": ("no", "when", "yes"),
     "Calibration-cohort attestation": ("no", "no", "yes"),
     "Candidate-bound run of `scripts/calibrate_thresholds.py` on the admitted cohort": (
         "no",
@@ -916,7 +920,7 @@ FULL_TIER_ITEMS = (
     "Push the signed tag on that exact commit; the tag run publishes the exact bytes that it built; do not rebuild or substitute a local pair.",
     "PyPI bytes, GitHub release bytes, attestations, and clean Python 3.11/3.12 installs match the candidate.",
     "Remote Claude marketplace install and summary/findings/show/compare operations pass.",
-    "GitHub Pages shows this published tag and all six synthetic examples generated from it; check the landing page and report links after deploy.",
+    "GitHub Pages shows this published tag and every synthetic example generated from it; check the landing page and report links after deploy.",
     "Release commit, annotated tag object, and artifact digests: `________`",
     "Frozen monitor revision and candidate configuration digest: `________`",
     "Start checkpoint: `________`",

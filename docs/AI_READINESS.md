@@ -16,6 +16,9 @@ score answers a different question, so do not compare it with a default pack
 score. Like every bundled pack it is deterministic: the same snapshot and pack
 version give the same report, byte for byte.
 
+See `examples/grade-cja-ai-readiness.html` for a report on a synthetic snapshot.
+`examples/grade-cja-messy.html` grades the same snapshot with `strict`.
+
 ## What it does not grade
 
 Adobe components have no synonyms field, so this pack does not grade synonyms.

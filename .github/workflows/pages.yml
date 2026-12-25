@@ -83,7 +83,21 @@ jobs:
           cp examples/*.html _site/
           sed "s/__RELEASE_TAG__/${RELEASE_TAG}/g" "${RUNNER_TEMP}/pages-index.html" > _site/index.html
           test -s _site/index.html
-          test "$(find _site -maxdepth 1 -name '*.html' | wc -l)" -eq 7
+          linked_reports() {
+            grep -oE 'href="[^"/:#]+\.html"' _site/index.html | cut -d'"' -f2 | sort -u
+          }
+          # The page comes from main and the reports come from the release. A
+          # report that is newer than the release is not there yet, so its line
+          # stays out until the next release.
+          for report in $(linked_reports); do
+            if [[ ! -f "_site/${report}" ]]; then
+              echo "::notice::${report} is not in ${RELEASE_TAG} yet, so the page does not link it."
+              grep -vF "href=\"${report}\"" _site/index.html > "${RUNNER_TEMP}/index.html"
+              mv "${RUNNER_TEMP}/index.html" _site/index.html
+            fi
+          done
+          # The page links every report of the release, and nothing else.
+          diff <(linked_reports) <(cd _site && find . -name '*.html' ! -name index.html | cut -c3- | sort)
 
       - name: Upload site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
