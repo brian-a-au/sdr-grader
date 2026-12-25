@@ -203,3 +203,42 @@ def test_cja_built_ins_resolve_without_an_inventory_row(platform):
 def test_a_missing_customer_dimension_stays_unresolved():
     value = impl(segments=[segment("s", references=["variables/mobile_app_name"])])
     assert len(check_broken_references(value, ctx("SCH-002"))) == 1
+
+
+@pytest.mark.parametrize("pass_inventory", [True, False])
+def test_references_are_assessed_once_per_rule(monkeypatch, pass_inventory):
+    from sdr_grader.core import grader
+    from sdr_grader.rules import engine
+    from sdr_grader.rules.checks import calc_metrics, schema_hygiene
+
+    calls = []
+
+    def counting(model, *, check_name, params):
+        calls.append(check_name)
+        return assess(model, check_name=check_name, params=params)
+
+    assess = engine.assess_references
+    for module in (engine, calc_metrics, schema_hygiene):
+        monkeypatch.setattr(module, "assess_references", counting)
+    model = impl(calc=[calc("cm", references=["metrics/missing"])])
+    rubric = load_rubric(PACKS / "strict")
+
+    if pass_inventory:
+        grader.grade(model, rubric)
+    else:
+        run_rules(model, rubric)
+
+    assert sorted(calls) == ["broken_references", "calc_formula_broken_refs"]
+
+
+def test_rules_that_share_a_check_keep_their_own_params():
+    rubric = load_rubric(PACKS / "strict")
+    rule = next(rule for rule in rubric.rules if rule.check == "broken_references")
+    scoring = replace(rule, id="REF-SCORES", params={FLAG: False})
+    excluding = replace(rule, id="REF-EXCLUDES", params={FLAG: True})
+    # The resolved reference keeps the excluding rule assessed.
+    model = impl(metrics=[component(1, cid="known")], calc=[typed_calc(["known", "missing-segment"])])
+
+    findings = run_rules(model, replace(rubric, rules=[excluding, scoring]))
+
+    assert [finding.id for finding in findings] == ["REF-SCORES"]

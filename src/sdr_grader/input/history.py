@@ -9,7 +9,7 @@ from sdr_grader.core.exceptions import (
     UnknownPlatformError,
 )
 from sdr_grader.core.models import Implementation
-from sdr_grader.input.adapt import adapt_snapshot
+from sdr_grader.input.adapt import adapt_snapshot, belongs_to_another_instance
 from sdr_grader.input.loader import _load_from_file, list_snapshot_candidates
 
 
@@ -41,7 +41,14 @@ def matching_snapshot_sibling_exists(
         try:
             if candidate.resolve() == selected_path:
                 continue
-            sibling = _adapt_file(candidate, platform_override=platform_override)
+            snapshot, source = _load_from_file(candidate)
+            if belongs_to_another_instance(
+                snapshot, selected, platform_override=platform_override
+            ):
+                continue
+            sibling = adapt_snapshot(
+                snapshot, source=source, platform_override=platform_override
+            )
         except (
             AttributeError,
             InvalidSnapshotError,
@@ -55,16 +62,3 @@ def matching_snapshot_sibling_exists(
         if same_history_identity(selected, sibling):
             return True
     return False
-
-
-def _adapt_file(
-    path: Path,
-    *,
-    platform_override: str | None,
-) -> Implementation:
-    snapshot, source = _load_from_file(path)
-    return adapt_snapshot(
-        snapshot,
-        source=source,
-        platform_override=platform_override,
-    )

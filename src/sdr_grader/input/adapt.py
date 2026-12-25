@@ -39,6 +39,28 @@ def adapt_snapshot(
     )
 
 
+def belongs_to_another_instance(
+    snapshot: Any, selected: Implementation, *, platform_override: str | None
+) -> bool:
+    """Return whether the snapshot's own ID already rules out the selected instance.
+
+    Much cheaper than ``adapt_snapshot``. False means "adapt it to find out".
+    """
+    from sdr_grader.adapters import aa, cja
+    from sdr_grader.input.detect import detect_platform
+
+    if not isinstance(snapshot, dict):
+        return False
+    platform = platform_override or detect_platform(snapshot)
+    adapter = {"cja": cja, "aa": aa}.get(platform)
+    if adapter is None:
+        return False
+    instance_id = adapter.exported_instance_id(snapshot)
+    if not instance_id or not isinstance(instance_id, str):
+        return False
+    return (platform, instance_id) != (selected.platform, selected.instance_id)
+
+
 class InputWarning(NamedTuple):
     """One gap in the snapshot, with the code that the command line prints."""
 

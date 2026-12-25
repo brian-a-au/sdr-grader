@@ -98,6 +98,7 @@ def grade(
         rule_inventory=rule_inventory,
         aa_admin_assessments=resolution.aa_admin_assessments,
         ossie_assessments=resolution.ossie_assessments,
+        reference_assessments=assessments,
     )
     findings = apply_to_findings(raw_findings, suppression) if suppression else raw_findings
     result = compute_grade(rubric, findings, rule_inventory=rule_inventory)

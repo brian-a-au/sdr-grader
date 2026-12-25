@@ -960,3 +960,60 @@ def test_governance_override_diagnostic_matches_published_runtime_text(tmp_path,
     with pytest.raises(RubricValidationError) as exc:
         _load_with_params(tmp_path, {key: {"invalid": True}}, check=check)
     assert str(exc.value) == f"params.{key}: expected boolean or true/false string (or null)"
+
+
+BUNDLED_YAML = sorted((REPO_ROOT / "src" / "sdr_grader" / "rules" / "packs").rglob("*.yaml"))
+
+
+@pytest.mark.parametrize("path", BUNDLED_YAML, ids=lambda path: f"{path.parent.name}/{path.stem}")
+def test_bundled_yaml_is_the_same_from_both_parsers(path):
+    from sdr_grader.rules import yaml_io
+
+    text = path.read_text(encoding="utf-8")
+
+    assert yaml_io._loader_for(path) is yaml_io._BundledLoader
+    # repr also compares key order and tells 1 from 1.0 and True.
+    assert repr(yaml.load(text, Loader=yaml_io._BundledLoader)) == repr(
+        yaml.load(text, Loader=yaml_io._ConfigLoader)
+    )
+
+
+def test_custom_pack_keeps_the_strict_parser(tmp_path):
+    """libyaml accepts a tab after the colon; the verdict must not depend on it."""
+    _write_structured_pack(tmp_path)
+    (tmp_path / "_meta.yaml").write_text("pack:\tcustom\n", encoding="utf-8")
+
+    with pytest.raises(RubricValidationError, match=r"_meta\.yaml: invalid YAML syntax"):
+        load_rubric(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("text", "error"),
+    [("a: &x 1\nb: *x\n", "_AliasError"), ("[" * 65 + "]" * 65, "_DepthError")],
+)
+def test_bundled_loader_keeps_the_alias_and_depth_limits(text, error):
+    from sdr_grader.rules import yaml_io
+
+    with pytest.raises(getattr(yaml_io, error)):
+        yaml.load(text, Loader=yaml_io._BundledLoader)
+
+
+def test_bundled_packs_load_without_libyaml(monkeypatch):
+    import sys
+
+    from sdr_grader.rules import yaml_io
+
+    monkeypatch.setitem(sys.modules, "yaml.cyaml", None)
+
+    assert yaml_io._bundled_loader() is yaml_io._ConfigLoader
+
+
+def test_loader_choice_survives_an_unresolvable_path(monkeypatch):
+    from sdr_grader.rules import yaml_io
+
+    def fail_resolve(_path, *_args, **_kwargs):
+        raise FileNotFoundError("the working directory is gone")
+
+    monkeypatch.setattr(Path, "resolve", fail_resolve)
+
+    assert yaml_io._loader_for(BUNDLED_YAML[0]) is yaml_io._ConfigLoader

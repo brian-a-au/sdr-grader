@@ -46,9 +46,7 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
     metrics_raw = _require_list(snapshot, "metrics")
     dimensions_raw = _require_list(snapshot, "dimensions")
 
-    instance_id = (
-        metadata.get("Data View ID") or metadata.get("data_view_id") or metadata.get("dataViewId")
-    )
+    instance_id = exported_instance_id(snapshot)
     if not instance_id:
         raise InvalidSnapshotError(
             "snapshot metadata is missing 'Data View ID'; not a CJA snapshot?"
@@ -147,6 +145,16 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
     )
     validate_segment_identities(impl)
     return impl
+
+
+def exported_instance_id(snapshot: dict[str, Any]) -> Any:
+    """Return the data view ID as exported, or a falsy value without one."""
+    metadata = snapshot.get("metadata")
+    if not isinstance(metadata, dict):
+        return None
+    return (
+        metadata.get("Data View ID") or metadata.get("data_view_id") or metadata.get("dataViewId")
+    )
 
 
 def _available_reference_ids(dimensions: list[Component]) -> set[str]:
