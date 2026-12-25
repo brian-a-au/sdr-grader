@@ -3,9 +3,12 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.12.1 — 2026-12-25
 
-These changes make the grader faster. No grade, report or message changes.
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.12.1-readiness.md).
+
+1.12.1 makes the grader faster. No grade, report, message or exit code changes.
 
 - A snapshot folder that holds many data views or report suites is graded about twice
   as fast with 12 files. The search for snapshot history no longer reads the components
