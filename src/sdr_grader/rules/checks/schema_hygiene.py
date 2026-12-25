@@ -177,7 +177,9 @@ def check_broken_references(
     impl: Implementation, ctx: RuleContext
 ) -> list[Finding]:
     """Report references unresolved by the exported inventory and known aliases."""
-    assessment = assess_references(impl, check_name="broken_references", params=ctx.params)
+    assessment = ctx.reference_assessment or assess_references(
+        impl, check_name="broken_references", params=ctx.params
+    )
     broken = assessment.unresolved_scoring
 
     if not broken:

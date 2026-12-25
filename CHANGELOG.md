@@ -3,6 +3,20 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+These changes make the grader faster. No grade, report or message changes.
+
+- A snapshot folder that holds many data views or report suites is graded about twice
+  as fast with 12 files. The search for snapshot history no longer reads the components
+  of files whose ID belongs to another instance.
+- CALC-014 compares far fewer pairs of calculated metrics when many of them share
+  references. With 4,000 such metrics a run takes about half the time.
+- The size and depth check of a snapshot is three to four times as fast, and each broken
+  reference rule reads the references once instead of twice.
+- The bundled packs load with the C parser of PyYAML when it is installed. Custom packs
+  and suppression files keep the Python parser, which is stricter about tabs.
+
 ## 1.12.0 — 2026-12-24
 
 Published December 24, 2026 as a scoped public preview. Announcement remains

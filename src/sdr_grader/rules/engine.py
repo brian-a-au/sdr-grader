@@ -43,6 +43,7 @@ class RuleContext:
     remediation: str = ""
     aa_admin_assessment: AAAdminAssessment | None = None
     ossie_assessment: OssieAssessment | None = None
+    reference_assessment: ReferenceAssessment | None = None
 
 
 RuleInventory = tuple[RuleDefinition, ...]
@@ -134,6 +135,7 @@ def run_rules(
     rule_inventory: Sequence[RuleDefinition] | None = None,
     aa_admin_assessments: dict[str, AAAdminAssessment] | None = None,
     ossie_assessments: dict[str, OssieAssessment] | None = None,
+    reference_assessments: dict[str, ReferenceAssessment] | None = None,
 ) -> list[Finding]:
     """Execute one resolved rule inventory for the implementation."""
     if rule_inventory is None:
@@ -141,6 +143,7 @@ def run_rules(
         rules = resolution.effective_rules
         aa_admin_assessments = resolution.aa_admin_assessments
         ossie_assessments = resolution.ossie_assessments
+        reference_assessments = resolution.reference_assessments
     else:
         rules = rule_inventory
     findings: list[Finding] = []
@@ -149,6 +152,7 @@ def run_rules(
             rule,
             (aa_admin_assessments or {}).get(rule.id),
             (ossie_assessments or {}).get(rule.id),
+            (reference_assessments or {}).get(rule.id),
         )
         check = get_check(rule.check)
         produced = check(impl, ctx)
@@ -172,6 +176,7 @@ def _build_context(
     rule: RuleDefinition,
     assessment: AAAdminAssessment | None = None,
     ossie_assessment: OssieAssessment | None = None,
+    reference_assessment: ReferenceAssessment | None = None,
 ) -> RuleContext:
     return RuleContext(
         rule_id=rule.id,
@@ -184,4 +189,5 @@ def _build_context(
         remediation=rule.remediation,
         aa_admin_assessment=assessment,
         ossie_assessment=ossie_assessment,
+        reference_assessment=reference_assessment,
     )

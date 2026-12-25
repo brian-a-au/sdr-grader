@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from bisect import bisect_right
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
@@ -61,7 +62,9 @@ def check_calc_metrics_missing_descriptions(
 
 @register_check("calc_formula_broken_refs", params={POLICY_PARAM: LITERAL_BOOLEAN})
 def check_calc_formula_broken_refs(impl: Implementation, ctx: RuleContext) -> list[Finding]:
-    assessment = assess_references(impl, check_name="calc_formula_broken_refs", params=ctx.params)
+    assessment = ctx.reference_assessment or assess_references(
+        impl, check_name="calc_formula_broken_refs", params=ctx.params
+    )
     broken = [(ref.consumer_id, ref.target_id) for ref in assessment.unresolved_scoring]
 
     if not broken:
@@ -290,6 +293,7 @@ def _near_duplicate_candidates(
 ) -> Iterator[tuple[int, int]]:
     """Return deterministic candidate pairs that can meet ``threshold``.
 
+    The sets must be distinct; the caller merges metrics with equal sets first.
     A non-positive threshold intentionally falls back to all pairs because
     disjoint sets meet that threshold under the historical implementation.
     """
@@ -305,22 +309,38 @@ def _near_duplicate_candidates(
     def prefix_len(size: int) -> int:
         return max(1, min(size, size - math.ceil(threshold * size - 1e-9) + 1))
 
-    postings: dict[str, list[int]] = defaultdict(list)
+    # For each reference, group the sets by size and by its position in the set,
+    # so one bound decides for the whole group. Indexes in a group ascend.
+    postings: dict[str, dict[tuple[int, int], list[int]]] = defaultdict(dict)
     for index, refs in enumerate(ordered):
-        for ref in refs[: prefix_len(len(refs))]:
-            postings[ref].append(index)
+        size = len(refs)
+        for position, ref in enumerate(refs[: prefix_len(size)]):
+            if freq[ref] > 1:  # a reference of one set makes no pair
+                postings[ref].setdefault((size, position), []).append(index)
     for left, refs in enumerate(ordered):
         size = len(refs)
-        rights = {
-            right
-            for ref in refs[: prefix_len(size)]
-            for right in postings[ref]
-            if right > left
-            and threshold * size - 1e-9 <= len(ordered[right])
-            and threshold * len(ordered[right]) - 1e-9 <= size
-        }
+        rights: set[int] = set()
+        for position, ref in enumerate(refs[: prefix_len(size)]):
+            if freq[ref] == 1:
+                continue
+            for (other_size, other_position), members in postings[ref].items():
+                if members[-1] <= left:
+                    continue
+                # If this is the first reference that both sets share, they can
+                # share only what follows it in both.
+                shared = size - position
+                if other_size - other_position < shared:
+                    shared = other_size - other_position
+                if shared == size == other_size:
+                    shared -= 1  # the sets are distinct
+                if shared / (size + other_size - shared) >= threshold:
+                    if members[0] > left:
+                        rights.update(members)
+                    else:
+                        rights.update(members[bisect_right(members, left) :])
         yield from ((left, right) for right in sorted(rights))
 
 
 def _jaccard(left: frozenset[str], right: frozenset[str]) -> float:
-    return len(left & right) / len(left | right)
+    shared = len(left & right)
+    return shared / (len(left) + len(right) - shared)

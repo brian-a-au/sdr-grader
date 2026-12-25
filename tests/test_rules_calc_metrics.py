@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import random
 
 import pytest
@@ -342,3 +343,10 @@ def test_shared_reference_scales_subquadratically():
     count = sum(1 for _ in _near_duplicate_candidates(sets, 0.85))
     # Each set's rarest token is unique (prefix length 1), so no pairs are generated.
     assert count == 0
+
+
+def test_equal_sized_sets_that_cannot_be_similar_enough_are_never_paired():
+    # Two distinct sets of 6 share at most 5 of 7 references (0.71).
+    pool = [f"metrics/m{i}" for i in range(12)]
+    sets = [frozenset(refs) for refs in itertools.combinations(pool, 6)]
+    assert list(_near_duplicate_candidates(sets, 0.85)) == []

@@ -64,7 +64,7 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
         raise InvalidSnapshotError(
             f"AA snapshot 'report_suite' must be an object; got {type(rs).__name__}"
         )
-    instance_id = rs.get("rsid") or rs.get("RSID")
+    instance_id = exported_instance_id(snapshot)
     if not instance_id:
         raise InvalidSnapshotError("AA snapshot 'report_suite' missing 'rsid'")
     instance_name = _present(rs.get("name")) or instance_id
@@ -136,6 +136,12 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
     )
     validate_segment_identities(impl)
     return impl
+
+
+def exported_instance_id(snapshot: dict[str, Any]) -> Any:
+    """Return the report suite ID as exported, or a falsy value without one."""
+    rs = snapshot["report_suite"] if "report_suite" in snapshot else snapshot.get("reportSuite")
+    return (rs.get("rsid") or rs.get("RSID")) if isinstance(rs, dict) else None
 
 
 def _calculated_metric_aliases(

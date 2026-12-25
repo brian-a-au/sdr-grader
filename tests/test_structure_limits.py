@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import tracemalloc
+from collections import OrderedDict
+
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from sdr_grader.core import structure_limits
 from sdr_grader.core.exceptions import InvalidSnapshotError
@@ -46,7 +51,9 @@ def test_snapshot_depth_boundary_accepts_100_and_rejects_101():
 def test_snapshot_node_boundary_accepts_the_limit_and_rejects_next():
     validate_snapshot_structure([0] * (MAX_STRUCTURE_NODES - 1), label="test snapshot")
 
-    with pytest.raises(InvalidSnapshotError, match=rf"test snapshot.*{MAX_STRUCTURE_NODES:,} nodes"):
+    with pytest.raises(
+        InvalidSnapshotError, match=rf"test snapshot.*{MAX_STRUCTURE_NODES:,} nodes"
+    ):
         validate_snapshot_structure([0] * MAX_STRUCTURE_NODES, label="test snapshot")
 
 
@@ -135,3 +142,67 @@ def test_surrogate_scan_skips_ascii_strings_and_keys(monkeypatch, validate):
     validate({"ascii-key": ["plain", "café"], "東京": "value"}, label="test snapshot")
 
     assert sorted(counting.searched) == ["café", "東京"]
+
+
+_TEXT = st.sampled_from(["a", "b", "é", "😀", "\ud800", "x\udfff"])
+_VALUES = st.recursive(
+    st.none() | st.booleans() | st.integers() | st.floats() | _TEXT,
+    lambda children: (
+        st.lists(children, max_size=4)
+        | st.dictionaries(_TEXT | st.integers(), children, max_size=4)
+        | st.dictionaries(_TEXT, children, max_size=3).map(OrderedDict)
+        | st.tuples(children, children)
+    ),
+    max_leaves=20,
+)
+
+
+def _outcome(value, max_depth, max_nodes):
+    try:
+        structure_limits._validate_structure(
+            value, label="test snapshot", max_depth=max_depth, max_nodes=max_nodes
+        )
+    except InvalidSnapshotError as exc:
+        return str(exc)
+    return None
+
+
+@given(_VALUES, st.integers(0, 6), st.integers(1, 25))
+def test_quick_pass_never_changes_the_outcome(value, max_depth, max_nodes):
+    actual = _outcome(value, max_depth, max_nodes)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(structure_limits, "_is_plainly_valid", lambda *_args, **_kwargs: False)
+        assert actual == _outcome(value, max_depth, max_nodes)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        # Two problems at once: the error is the one that the full walk meets first.
+        ([[["deep"]], "\ud800"], "contains a Unicode surrogate code point"),
+        (["\ud800", [["deep"]]], "exceeds the maximum structure depth of 2"),
+    ],
+)
+def test_first_of_two_problems_is_reported(value, expected):
+    assert _outcome(value, 2, 100) == f"test snapshot {expected}"
+
+
+@pytest.mark.parametrize("value", [OrderedDict(a=1), {1: "a"}, [("a",)]])
+def test_values_that_json_cannot_decode_to_get_the_full_walk(value):
+    assert not structure_limits._is_plainly_valid(value, max_depth=100, max_nodes=100)
+
+
+def test_quick_pass_opens_no_container_beyond_the_budget():
+    # The shared list would add two billion entries to the next level.
+    shared = [0] * 2_000
+    wide = [[shared] * 990 for _ in range(1_000)]
+    tracemalloc.start()
+    try:
+        before = tracemalloc.get_traced_memory()[0]
+        tracemalloc.reset_peak()
+        assert not structure_limits._is_plainly_valid(wide, max_depth=100, max_nodes=1_000_000)
+        growth = tracemalloc.get_traced_memory()[1] - before
+    finally:
+        tracemalloc.stop()
+
+    assert growth < 30_000_000

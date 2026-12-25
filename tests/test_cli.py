@@ -834,6 +834,52 @@ def test_directory_nonmatching_sibling_does_not_supply_history(
     assert "No snapshot history detected" in output.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("platform_override", [None, "cja"])
+def test_directory_history_adapts_only_siblings_of_the_same_instance(
+    tmp_path, monkeypatch, platform_override
+):
+    from sdr_grader.adapters.cja import adapt
+    from sdr_grader.input import history
+
+    snapshots = tmp_path / "snapshots"
+    snapshots.mkdir()
+    selected_path = _write_directory_snapshot(snapshots, "snapshot_2026-04-01.json")
+    _write_directory_snapshot(snapshots, "snapshot_2026-01-01.json", instance_id="other")
+    _write_directory_snapshot(snapshots, "snapshot_2026-02-01.json", platform="aa")
+    same = _write_directory_snapshot(snapshots, "snapshot_2026-03-01.json")
+    selected = adapt(json.loads(selected_path.read_text(encoding="utf-8")))
+    adapted = []
+
+    def recording_adapt(snapshot, *, source, platform_override):
+        adapted.append(source)
+        return adapt_snapshot(snapshot, source=source, platform_override=platform_override)
+
+    adapt_snapshot = history.adapt_snapshot
+    monkeypatch.setattr(history, "adapt_snapshot", recording_adapt)
+
+    assert history.matching_snapshot_sibling_exists(
+        snapshots,
+        selected_source=selected_path,
+        selected=selected,
+        platform_override=platform_override,
+    )
+    # Forced to CJA, the AA file has no data view ID, so the adapter still decides.
+    skipped_aa = [] if platform_override is None else [str(snapshots / "snapshot_2026-02-01.json")]
+    assert adapted == [*skipped_aa, str(same)]
+
+
+@pytest.mark.parametrize("exported_id", [7, "7"])
+def test_directory_history_compares_ids_as_the_adapter_normalizes_them(tmp_path, exported_id):
+    snapshots = tmp_path / "snapshots"
+    snapshots.mkdir()
+    for name, instance_id in (("a_2026-01-01.json", exported_id), ("a_2026-02-01.json", "7")):
+        _write_directory_snapshot(snapshots, name, instance_id=instance_id)
+    output = tmp_path / "report.html"
+
+    assert main([str(snapshots), "--output", str(output), "--quiet"]) == SUCCESS
+    assert "No snapshot history detected" not in output.read_text(encoding="utf-8")
+
+
 def test_directory_history_ignores_unknown_internal_platform_override(tmp_path):
     from sdr_grader.adapters.cja import adapt
     from sdr_grader.input.history import matching_snapshot_sibling_exists

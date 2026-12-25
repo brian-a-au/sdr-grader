@@ -6,11 +6,14 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from yaml.composer import ComposerError
+from yaml.composer import Composer, ComposerError
+from yaml.constructor import SafeConstructor
+from yaml.resolver import Resolver
 
 from sdr_grader.core.exceptions import RubricValidationError
 
 MAX_YAML_DEPTH = 64
+_BUNDLED_PACKS = Path(__file__).resolve().parent / "packs"
 _MAX_REPR = 80
 
 
@@ -22,10 +25,10 @@ class _DepthError(ComposerError):
     pass
 
 
-class _ConfigLoader(yaml.SafeLoader):
-    def __init__(self, stream: Any) -> None:
-        super().__init__(stream)
-        self._depth = 0
+class _BoundedComposer(Composer):
+    """Reject aliases and deep nesting while the nodes are composed."""
+
+    _depth = 0
 
     def compose_node(self, parent: Any, index: Any) -> Any:
         if self.check_event(yaml.AliasEvent):
@@ -44,13 +47,50 @@ class _ConfigLoader(yaml.SafeLoader):
             self._depth -= 1
 
 
+class _ConfigLoader(_BoundedComposer, yaml.SafeLoader):
+    pass
+
+
+def _bundled_loader() -> type:
+    """Return a loader that parses with libyaml, or the usual one without it."""
+    try:
+        from yaml.cyaml import CParser
+    except ImportError:
+        return _ConfigLoader
+
+    class _BundledLoader(_BoundedComposer, CParser, SafeConstructor, Resolver):
+        def __init__(self, stream: Any) -> None:
+            CParser.__init__(self, stream)
+            Composer.__init__(self)
+            SafeConstructor.__init__(self)
+            Resolver.__init__(self)
+
+    return _BundledLoader
+
+
+_BundledLoader = _bundled_loader()
+
+
+def _loader_for(path: Path) -> type:
+    """Use the fast parser for the packs that ship with the grader only.
+
+    libyaml accepts some text that the Python parser rejects, e.g. ``key:<tab>value``,
+    so with it a custom pack could be valid on one machine and not on another.
+    """
+    try:
+        bundled = path.resolve().parent.parent == _BUNDLED_PACKS
+    except (OSError, RuntimeError):  # e.g. the working directory was deleted
+        bundled = False
+    return _BundledLoader if bundled else _ConfigLoader
+
+
 def load_config_yaml(path: Path) -> Any:
     """Load a config YAML file; every failure is a RubricValidationError."""
     name = path.name
     try:
         with path.open(encoding="utf-8") as handle:
             try:
-                loaded = yaml.load(handle, Loader=_ConfigLoader)  # noqa: S506
+                loaded = yaml.load(handle, Loader=_loader_for(path))  # noqa: S506
             except UnicodeDecodeError:
                 raise
             except ValueError as exc:

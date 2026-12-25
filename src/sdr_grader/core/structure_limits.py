@@ -11,6 +11,7 @@ MAX_STRUCTURE_DEPTH = 100
 MAX_STRUCTURE_NODES = 1_000_000
 MAX_DEFINITION_NODES = 10_000
 _SURROGATE_RE = re.compile(r"[\ud800-\udfff]")
+_PLAIN_SCALARS = frozenset({bool, int, float})
 
 
 def measure_structure(value: Any) -> tuple[int, int]:
@@ -85,6 +86,10 @@ def _validate_structure(
     max_depth: int,
     max_nodes: int,
 ) -> None:
+    # Nearly every value is clean, so a cheap pass settles it. The walk below
+    # reports the error when there is one, and it alone decides which.
+    if _is_plainly_valid(value, max_depth=max_depth, max_nodes=max_nodes):
+        return
     nodes = 0
     stack: list[tuple[Any, int]] = [(value, 0)]
     while stack:
@@ -103,3 +108,43 @@ def _validate_structure(
             stack.extend((child, depth + 1) for child in node.values())
         elif isinstance(node, list):
             stack.extend((child, depth + 1) for child in node)
+
+
+def _is_plainly_valid(value: Any, *, max_depth: int, max_nodes: int) -> bool:
+    """Return whether plain decoded JSON is certain to pass ``_validate_structure``.
+
+    Walks one depth level at a time, so no depth is stored per node. False means
+    "not certain", e.g. for a dict subclass or a non-string key, and the caller
+    must run the full walk.
+    """
+    level = [value]
+    # Counted before a container is opened, so a level never outgrows the budget.
+    room = max_nodes - 1
+    depth = 0
+    while level:
+        if depth > max_depth or room < 0:
+            return False
+        children: list[Any] = []
+        for node in level:
+            kind = type(node)
+            if kind is str:
+                if not node.isascii() and _SURROGATE_RE.search(node):
+                    return False
+            elif kind is dict:
+                for key in node:
+                    if type(key) is not str or (not key.isascii() and _SURROGATE_RE.search(key)):
+                        return False
+                room -= len(node)
+                if room < 0:
+                    return False
+                children += node.values()
+            elif kind is list:
+                room -= len(node)
+                if room < 0:
+                    return False
+                children += node
+            elif node is not None and kind not in _PLAIN_SCALARS:
+                return False
+        level = children
+        depth += 1
+    return True
