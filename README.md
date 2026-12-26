@@ -77,8 +77,9 @@ only its own rules, so its score is not comparable with a default pack score.
   same rules are also part of `strict` and `pragmatic`. See
   `docs/AA_ADMIN_INPUT.md` in the repository.
 - `--pack ai-readiness` grades whether names and descriptions are good enough
-  to serve as context for AI agents. See `docs/AI_READINESS.md` in the
-  repository.
+  to serve as context for AI agents. See the
+  [example AI readiness report](https://brian-a-au.github.io/sdr-grader/grade-cja-ai-readiness.html)
+  and `docs/AI_READINESS.md` in the repository.
 - `--pack ossie-portability` grades how much of an implementation survives
   conversion to an Apache Ossie semantic model, from outcomes a converter
   reports through `--extra-input ossie_portability=FILE`. Without that file its
@@ -325,6 +326,11 @@ Rendered examples from the [latest published release](https://brian-a-au.github.
 |---|---|---|
 | **CJA** | [CJA clean](https://brian-a-au.github.io/sdr-grader/grade-cja-clean.html) | [CJA messy](https://brian-a-au.github.io/sdr-grader/grade-cja-messy.html) |
 | **AA** | [AA clean](https://brian-a-au.github.io/sdr-grader/grade-aa-clean.html) | [AA messy](https://brian-a-au.github.io/sdr-grader/grade-aa-messy.html) |
+
+The [CJA AI readiness report](https://brian-a-au.github.io/sdr-grader/grade-cja-ai-readiness.html)
+grades the CJA messy snapshot with `--pack ai-readiness`. The pack scores only
+names and descriptions, so its grade is not comparable with the grades in the
+table.
 
 ## Troubleshooting
 
