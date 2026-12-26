@@ -3,7 +3,13 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.12.3 — 2026-12-25
+
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.12.3-readiness.md).
+
+1.12.3 adds an example report. The grader itself does not change: no grade, report,
+message or exit code changes.
 
 - A new example report grades a synthetic CJA snapshot with the `ai-readiness` pack.
   The examples page shows it from this release on.
