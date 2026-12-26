@@ -747,11 +747,11 @@ def test_pages_quickstart_matches_the_readme_and_pins_the_release():
 
 def test_published_patch_records_are_not_marked_unpublished() -> None:
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    section = changelog.split("## 1.12.2", 1)[1].split("\n## ", 1)[0]
+    section = changelog.split("## 1.12.3", 1)[1].split("\n## ", 1)[0]
     assert "not yet published" not in section
     assert "scoped public preview" in section
     beta = (REPO_ROOT / "docs/BETA_VALIDATION.md").read_text(encoding="utf-8")
-    assert "The latest published release is [1.12.2](releases/1.12.2-readiness.md)" in beta
+    assert "The latest published release is [1.12.3](releases/1.12.3-readiness.md)" in beta
 
 
 # ---------------------------------------------------------------------------
