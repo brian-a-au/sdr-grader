@@ -428,7 +428,7 @@ def _load(path: str) -> dict[str, Any]:
             f"report is too large; maximum is {MAX_REPORT_BYTES} bytes"
         )
     try:
-        text = payload.decode("utf-8")
+        text = payload.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise _LoadError("report is not valid UTF-8") from exc
     del payload

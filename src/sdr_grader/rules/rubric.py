@@ -250,10 +250,24 @@ def _validate_grade_scale(value: Any) -> list[GradeBand]:
 # ---------------------------------------------------------------------------
 
 
+def pack_files(pack_path: Path) -> list[Path]:
+    """Return the YAML files of a pack in name order.
+
+    A folder that cannot be listed is an error. glob() would report it as empty,
+    and a pack without rules gives every implementation a perfect grade.
+    """
+    try:
+        return sorted(path for path in pack_path.iterdir() if path.match("*.yaml"))
+    except OSError as exc:
+        raise RubricValidationError(
+            f"could not read rubric pack directory {pack_path}: {exc.strerror}"
+        ) from exc
+
+
 def _load_rules(pack_path: Path, allowed_categories: set[str]) -> list[RuleDefinition]:
     rules: list[RuleDefinition] = []
     seen_ids: set[str] = set()
-    for category_file in sorted(pack_path.glob("*.yaml")):
+    for category_file in pack_files(pack_path):
         if category_file.name.startswith("_"):
             continue
         content = load_config_yaml(category_file)

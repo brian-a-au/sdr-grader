@@ -24,7 +24,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Literal
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, Template
 from markupsafe import Markup
 
 from sdr_grader import __version__ as _PACKAGE_VERSION
@@ -242,7 +242,7 @@ _DISTRIBUTION_SVG_ROLE_BY_LITERAL = MappingProxyType(
 
 
 @lru_cache(maxsize=1)
-def _template():
+def _template() -> Template:
     env = Environment(
         loader=FileSystemLoader(str(_TEMPLATES)),
         autoescape=True,
@@ -255,6 +255,7 @@ def _template():
 
 @lru_cache(maxsize=1)
 def _css() -> str:
+    # contract: allow SG06 a file of this package
     return (_STATIC / "report.css").read_text(encoding="utf-8")
 
 
@@ -262,8 +263,8 @@ def render(report: Report, color_pack: str = "default") -> str:
     """Produce a single self-contained HTML document."""
     pack = resolve_color_pack(color_pack)
     template = _template()
-    css = Markup(_css())
-    color_pack_css = Markup(_serialize_renderer_color_css(pack))
+    css = Markup(_css())  # noqa: S704
+    color_pack_css = Markup(_serialize_renderer_color_css(pack))  # noqa: S704
 
     # Decorate findings with display metadata so the template stays declarative.
     findings_view = []
@@ -385,7 +386,7 @@ def _recolor_distribution_svg(svg: str | Markup, pack: ColorPack) -> str | Marku
         return _SVG_COLOR_ATTRIBUTE_RE.sub(replace_attribute, match.group(0))
 
     recolored = _SVG_TAG_RE.sub(replace_tag, str(svg))
-    return Markup(recolored) if isinstance(svg, Markup) else recolored
+    return Markup(recolored) if isinstance(svg, Markup) else recolored  # noqa: S704
 
 
 def _block_view(block: FindingBlock) -> dict[str, object]:

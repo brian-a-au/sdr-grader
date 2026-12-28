@@ -1,0 +1,50 @@
+name: guardrails
+
+# Runs today's checks on the past bugs. It fails when a change made one of the
+# checks blind. The checks themselves run in `lint` and `tests` on every PR.
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/guardrails.yml"
+      - "pyproject.toml"
+      - "scripts/backtest_guardrails.py"
+      - "scripts/check_contracts.py"
+      - "tests/guardrails/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backtest:
+    name: Guardrails backtest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # Each past bug is exported from the history.
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.6"
+          enable-cache: true
+          prune-cache: false
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Sync dependencies
+        run: uv sync --locked --all-extras --dev
+
+      - name: Run the checks on the past bugs
+        run: uv run --locked python scripts/backtest_guardrails.py --jobs 4

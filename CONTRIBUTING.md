@@ -98,6 +98,8 @@ uv run pytest                       # full test suite
 uv run pytest -n auto              # full suite across all CPU cores
 uv run pytest -n auto --cov=src/sdr_grader --cov-report=term  # CI coverage gate
 uv run ruff check                   # lint (also run in CI)
+uv run mypy                         # types (also run in CI)
+uv run python scripts/check_contracts.py  # project lint rules (also run in CI)
 uv run ruff format --check <paths>   # check formatting of changed Python files
 uv run ruff format <paths>           # auto-format those files
 ```
@@ -106,8 +108,11 @@ Choose checks that cover the changed contract: run focused tests for the
 affected adapter, rule, renderer, or script while iterating, and run the full
 suite with coverage before marking a code change ready. For prose-only changes,
 check links and documented commands; run documentation tests when applicable.
+When you fix a bug, first ask which check would have found it, and add or extend
+that check. The [guardrails guide](docs/GUARDRAILS.md) lists the checks and shows
+how to record the bug.
 CI tests Python 3.11 through 3.14, enforces the coverage gate on 3.12, and runs
-Ruff lint; it currently has no format gate.
+Ruff lint, mypy and the contract rules; it currently has no format gate.
 Limit local formatting to changed Python files.
 
 Changes that can affect generated output also need the

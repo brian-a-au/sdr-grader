@@ -6,6 +6,10 @@ import contextlib
 import signal
 import threading
 import time
+from collections.abc import Callable, Iterator
+from types import FrameType
+
+_Handler = Callable[[int, FrameType | None], object]
 
 # After an interruption, the child is killed and its folder is removed. That
 # takes far less than this. People press Ctrl-C twice, and a terminal or a CI
@@ -14,7 +18,7 @@ CLEANUP_SECONDS = 5.0
 
 
 @contextlib.contextmanager
-def interrupt_on_termination():
+def interrupt_on_termination() -> Iterator[None]:
     """Route SIGINT/SIGTERM/SIGHUP to KeyboardInterrupt so child and file cleanup always runs.
 
     A repeated signal does not interrupt the cleanup. It counts again after
@@ -24,9 +28,9 @@ def interrupt_on_termination():
     if threading.current_thread() is not threading.main_thread():
         yield
         return
-    interrupted_at = None
+    interrupted_at: float | None = None
 
-    def interrupt(signum, frame):
+    def interrupt(signum: int, frame: FrameType | None) -> None:
         nonlocal interrupted_at
         now = time.monotonic()
         if interrupted_at is not None and now - interrupted_at < CLEANUP_SECONDS:
@@ -55,22 +59,24 @@ def interrupt_on_termination():
 class HeldInterrupts:
     """Interruptions that wait until :meth:`release`."""
 
-    def __init__(self):
-        self._handlers = {}
-        self._pending = []
+    def __init__(self) -> None:
+        self._handlers: dict[int, _Handler] = {}
+        self._pending: list[tuple[_Handler, int, FrameType | None]] = []
 
-    def _record(self, signum, frame):
+    def _record(self, signum: int, frame: FrameType | None) -> None:
         self._pending.append((self._handlers[signum], signum, frame))
 
-    def _hold(self):
+    def _hold(self) -> None:
         for name in ("SIGINT", "SIGTERM", "SIGHUP"):
             number = getattr(signal, name, None)
-            handler = None if number is None else signal.getsignal(number)
+            if number is None:
+                continue
+            handler = signal.getsignal(number)
             if callable(handler):
                 self._handlers[number] = handler
                 signal.signal(number, self._record)
 
-    def release(self):
+    def release(self) -> None:
         """Restore the handlers, then run the first one that had to wait."""
         for number, handler in list(self._handlers.items()):
             signal.signal(number, handler)
@@ -82,7 +88,7 @@ class HeldInterrupts:
 
 
 @contextlib.contextmanager
-def hold_interrupts():
+def hold_interrupts() -> Iterator[HeldInterrupts]:
     """Delay interruptions while a child process starts.
 
     A start call returns only after the child has started. An interruption in

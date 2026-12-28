@@ -315,8 +315,10 @@ shared helpers must be mirrored to the sibling repository in the same cycle:
   identical; the constant value is deliberately platform- and release-specific.
 - `_optional_timestamp` keeps `created_at` / `modified_at` only when already a
   non-empty string, so malformed timestamp scalars become missing values.
-- `_optional_str` (CJA) guards derived-field `data_type` with the same
-  `str(x) if x else None` coercion used by the visualizer.
+- `_present` returns text, or a number as text. NaN, a boolean, a list and an
+  object are missing values, so a name, an ID, a data type, an owner ID or a tool
+  version never becomes a Python repr such as `"{'x': 1}"`. A record whose ID is
+  one of those has no ID.
 - `_normalize_owner` (CJA) reads the name inside an owner object, with the field
   order that `cja_auto_sdr` uses. The object can also be JSON text, because
   `cja_auto_sdr` writes it so unless it runs with `--json-typed`. Text that is

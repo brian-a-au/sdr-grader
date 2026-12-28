@@ -3,6 +3,20 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+- A rubric pack folder that cannot be listed is now an error. Before, the grader read
+  it as a pack without rules and gave a perfect grade.
+- A name, data type, owner ID, tool version or classification name that is a list, an
+  object, a boolean or NaN is now a missing value. Before, the report showed it as
+  Python text, for example `{'x': 1}`.
+- A `persistenceSetting` or `attributionSetting` with very deep or very large JSON no
+  longer stops the grader with a traceback. The same is true for a very deep
+  `last_updated_at` in an `sdr` extra input on Python 3.11.
+- `--distribution-data` rejects a file with a repeated key.
+- New checks run in CI: strict types, more lint rules, contract rules and guards. The
+  [guardrails guide](docs/GUARDRAILS.md) describes them.
+
 ## 1.12.3 — 2026-12-25
 
 Published December 25, 2026 as a scoped public preview. Announcement remains

@@ -125,6 +125,7 @@ def _child_notice_lines(stderr: bytes) -> list[str]:
     """Return the distinct, cleaned notice and error lines of the child's stderr, in order."""
     found: list[str] = []
     seen: set[str] = set()
+    # contract: allow SG06 the messages of a program, not a file
     for raw_line in stderr.decode("utf-8", errors="replace").split("\n"):
         raw_line = raw_line.removesuffix("\r")
         if _CHILD_NOTICE_START.match(raw_line) is None:
@@ -144,9 +145,9 @@ def _pass_child_notices(tool: str, stderr: bytes) -> None:
     """Print the child's notice and error lines on stderr. Every other line stays hidden."""
     lines = _child_notice_lines(stderr)
     for line in lines[:MAX_CHILD_NOTICE_LINES]:
-        print(line, file=sys.stderr)
+        print(line, file=sys.stderr)  # noqa: T201 cleaned above
     if len(lines) > MAX_CHILD_NOTICE_LINES:
-        print(
+        print(  # noqa: T201 fixed text
             f"warning [shell-child-notices]: {tool} printed more notice and error lines; "
             f"{len(lines) - MAX_CHILD_NOTICE_LINES} not shown",
             file=sys.stderr,
@@ -279,7 +280,7 @@ def _shell_out(
         )
 
     if stderr:
-        print(
+        print(  # noqa: T201 fixed text
             f"warning [shell-child-diagnostics]: {tool} emitted diagnostics; content suppressed",
             file=sys.stderr,
         )
@@ -290,7 +291,7 @@ def _shell_out(
         else _read_generated_json(tool=tool, output_dir=json_output_dir)
     )
     try:
-        decoded = encoded_snapshot.decode("utf-8")
+        decoded = encoded_snapshot.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise InvalidSnapshotError(
             f"shell error [invalid-encoding]: {tool} output was not UTF-8"
@@ -318,7 +319,9 @@ def _shell_out(
 
 def _read_generated_json(*, tool: str, output_dir: Path) -> bytes:
     try:
-        json_outputs = [path for path in output_dir.glob("*.json") if path.is_file()]
+        json_outputs = [
+            path for path in output_dir.iterdir() if path.match("*.json") and path.is_file()
+        ]
     except OSError:
         raise InvalidSnapshotError(
             f"shell error [output-discovery]: {tool} JSON output could not be inspected"

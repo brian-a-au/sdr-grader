@@ -17,7 +17,7 @@ from sdr_grader.trend.renderer import render_trend
 __all__ = [
     "TrendPoint",
     "TrendReport",
-    "build_trend_report",
+    "build_trend_report",  # noqa: F822 loaded in __getattr__
     "render_trend",
 ]
 

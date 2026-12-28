@@ -11,7 +11,7 @@ import argparse
 import contextlib
 import sys
 from pathlib import Path
-from typing import NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 
 from sdr_grader import __version__
 from sdr_grader.cli.exit_codes import (
@@ -43,12 +43,19 @@ from sdr_grader.input.loader import STDIN_TOKEN, list_snapshot_candidates, load_
 from sdr_grader.input.shell_out import require_profile_name, shell_aa, shell_cja
 from sdr_grader.render import cap_component_items, render
 from sdr_grader.render.color_packs import COLOR_PACK_CODES
-from sdr_grader.rules.rubric import load_rubric
+from sdr_grader.rules.rubric import load_rubric, pack_files
 from sdr_grader.rules.suppression import (
     DEFAULT_SUPPRESSION_FILENAME,
     load_suppression,
     retired_entries,
 )
+
+if TYPE_CHECKING:
+    from sdr_grader.core.models import Implementation
+    from sdr_grader.render.renderer import Report
+    from sdr_grader.rules.rubric import Rubric
+    from sdr_grader.rules.suppression import Suppression
+    from sdr_grader.trend.models import TrendReport
 
 BUNDLED_PACKS_DIR = Path(__file__).resolve().parent.parent / "rules" / "packs"
 
@@ -196,9 +203,10 @@ def main(argv: list[str] | None = None) -> int:
         return RUBRIC_VALIDATION_FAILURE
     # These are about the grade, so they wait until there is one.
     _emit_input_warnings(input_warnings(impl))
-    report = _maybe_attach_distribution(report, args)
-    if report is None:
+    with_distribution = _maybe_attach_distribution(report, args)
+    if with_distribution is None:
         return RUNTIME_ERROR
+    report = with_distribution
     output_path = Path(args.output) if args.output else _default_output_path(report)
     json_path = Path(args.json_output) if args.json_output else None
     destinations = [output_path, *([json_path] if json_path is not None else [])]
@@ -384,7 +392,7 @@ def _build_parser() -> argparse.ArgumentParser:
 # ---------------------------------------------------------------------------
 
 
-def _attach_extra_inputs(impl, raw_specs: list[str]) -> None:
+def _attach_extra_inputs(impl: Implementation, raw_specs: list[str]) -> None:
     """Parse --extra-input KEY=PATH specs and merge into supplementary_data."""
     if not raw_specs:
         return
@@ -429,7 +437,7 @@ def _attach_extra_inputs(impl, raw_specs: list[str]) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _maybe_attach_distribution(report, args):
+def _maybe_attach_distribution(report: Report, args: argparse.Namespace) -> Report | None:
     """If --distribution-data was supplied, attach a Distribution block."""
     if not args.distribution_data:
         return report
@@ -456,7 +464,14 @@ def _maybe_attach_distribution(report, args):
 # ---------------------------------------------------------------------------
 
 
-def _run_trend(args, rubric, suppression, rubric_dir, suppression_path, min_pct) -> int:
+def _run_trend(
+    args: argparse.Namespace,
+    rubric: Rubric,
+    suppression: Suppression,
+    rubric_dir: Path,
+    suppression_path: Path,
+    min_pct: float | None,
+) -> int:
     """Drive the trend pipeline. Requires snapshot to be a directory path."""
     from sdr_grader.core.exceptions import InvalidSnapshotError as _ISE
     from sdr_grader.trend import build_trend_report, render_trend
@@ -535,7 +550,7 @@ def _run_trend(args, rubric, suppression, rubric_dir, suppression_path, min_pct)
 # ---------------------------------------------------------------------------
 
 
-def _load_snapshot_for_args(args) -> tuple[dict, str]:
+def _load_snapshot_for_args(args: argparse.Namespace) -> tuple[dict[str, Any], str]:
     """Pick the right input mode from CLI args and return (snapshot, source)."""
     explicit_modes = sum(1 for v in (args.snapshot, args.dataview, args.rsid) if v)
     if explicit_modes == 0:
@@ -574,7 +589,7 @@ def _load_snapshot_for_args(args) -> tuple[dict, str]:
 # ---------------------------------------------------------------------------
 
 
-def _resolve_rubric_dir(args) -> Path | None:
+def _resolve_rubric_dir(args: argparse.Namespace) -> Path | None:
     if args.rubric:
         path = Path(args.rubric)
         if not path.is_dir():
@@ -591,7 +606,7 @@ def _resolve_rubric_dir(args) -> Path | None:
             f"{', '.join(names)}, or pass --rubric PATH to use a custom pack.",
         )
         return None
-    return BUNDLED_PACKS_DIR / args.pack
+    return BUNDLED_PACKS_DIR / str(args.pack)
 
 
 def _bundled_pack_names() -> list[str]:
@@ -607,7 +622,7 @@ def _bundled_pack_names() -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def _default_output_path(report) -> Path:
+def _default_output_path(report: Report) -> Path:
     # report.id is `SDR-{YYYY-MMDD}-{INSTANCE-TOKEN}` (see core/grader.py
     # _report_id) — already sanitized for filesystem use and keyed by
     # instance, so batch runs across many instances don't collide on
@@ -616,12 +631,12 @@ def _default_output_path(report) -> Path:
     return Path(portable_leaf("grade-", report.id, ".html"))
 
 
-def _default_trend_output_path(trend) -> Path:
+def _default_trend_output_path(trend: TrendReport) -> Path:
     identity = f"{trend.instance_id}-{trend.latest.timestamp:%Y%m%d}"
     return Path(portable_leaf("trend-", identity, ".html"))
 
 
-def _string_option_values(args) -> list[tuple[str, str | None]]:
+def _string_option_values(args: argparse.Namespace) -> list[tuple[str, str | None]]:
     """Options whose empty value would otherwise be dropped as if unset."""
     return [
         ("--dataview", args.dataview),
@@ -639,12 +654,14 @@ def _string_option_values(args) -> list[tuple[str, str | None]]:
     ]
 
 
-def _read_paths_for_args(args, rubric_dir: Path, suppression_path: Path) -> list[Path]:
+def _read_paths_for_args(
+    args: argparse.Namespace, rubric_dir: Path, suppression_path: Path
+) -> list[Path]:
     paths = [Path(rubric_dir), Path(suppression_path)]
     # Protect the files read from inside input directories, not only the
     # directories themselves: the rubric pack's YAML files and every snapshot
     # candidate a directory or trend run may read.
-    paths.extend(sorted(Path(rubric_dir).glob("*.yaml")))
+    paths.extend(pack_files(Path(rubric_dir)))
     if args.snapshot and args.snapshot != STDIN_TOKEN:
         snapshot_path = Path(args.snapshot)
         paths.append(snapshot_path)
@@ -659,7 +676,7 @@ def _read_paths_for_args(args, rubric_dir: Path, suppression_path: Path) -> list
     return paths
 
 
-def _warn_when_nothing_was_graded(report, *, gated: bool) -> None:
+def _warn_when_nothing_was_graded(report: Report, *, gated: bool) -> None:
     if not report.nothing_graded:
         return
     reason = (
@@ -673,13 +690,13 @@ def _warn_when_nothing_was_graded(report, *, gated: bool) -> None:
     )
 
 
-def _check_threshold(report, min_pct: float) -> int:
+def _check_threshold(report: Report, min_pct: float) -> int:
     if report.nothing_graded or report.overall_pct < min_pct:
         return GRADE_BELOW_THRESHOLD
     return SUCCESS
 
 
-def _grade_to_min_pct(grade_label: str, rubric) -> float | None:
+def _grade_to_min_pct(grade_label: str, rubric: Rubric) -> float | None:
     """Look up the minimum score required to earn the given letter grade.
 
     ``-`` and ``−`` are the same character here, in the option and in the pack.

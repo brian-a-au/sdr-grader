@@ -232,13 +232,9 @@ def check_doc_drift(
     last_doc_iso = (
         ctx.params.get("last_sdr_update_at")
         or _supplementary_value(impl, "sdr", "last_updated_at")
-        or (
-            impl.raw.get("metadata", {}).get("SDR Last Updated")
-            if isinstance(impl.raw, dict)
-            else None
-        )
+        or _member(_member(impl.raw, "metadata"), "SDR Last Updated")
     )
-    if not last_doc_iso:
+    if not last_doc_iso or isinstance(last_doc_iso, (dict, list)):
         return []
     last_doc = parse_timestamp(str(last_doc_iso))
     if last_doc is None:
@@ -276,15 +272,16 @@ def check_doc_drift(
     ]
 
 
-def _supplementary_value(impl: Implementation, *keys: str):
+def _member(value: object, key: str) -> object:
+    """Return one member of an object, or None when there is no object or member."""
+    return value.get(key) if isinstance(value, dict) else None
+
+
+def _supplementary_value(impl: Implementation, *keys: str) -> object:
     """Walk impl.supplementary_data following keys; return None if any miss."""
-    cursor = impl.supplementary_data
-    for k in keys:
-        if not isinstance(cursor, dict):
-            return None
-        cursor = cursor.get(k)
-        if cursor is None:
-            return None
+    cursor: object = impl.supplementary_data
+    for key in keys:
+        cursor = _member(cursor, key)
     return cursor
 
 

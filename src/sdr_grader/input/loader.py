@@ -189,7 +189,8 @@ def _extract_timestamp(path: Path) -> datetime | None:
         return None
     if match.end() == match.end("date") and _CLOCK_AFTER_SPACE_RE.match(stem, match.end()):
         stem = f"{stem[: match.end()]}T{stem[match.end() + 1 :]}"
-        match = _TIMESTAMP_RE.match(stem, match.start())
+        # The date still matches where it did, now with its clock.
+        match = _TIMESTAMP_RE.match(stem, match.start()) or match
     parts = match.groupdict()
     token = parts["date"].replace("_", "-")
     compact = parts["compact"]

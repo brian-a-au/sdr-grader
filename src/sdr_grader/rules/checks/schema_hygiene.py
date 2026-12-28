@@ -39,7 +39,7 @@ from sdr_grader.rules.params import LITERAL_BOOLEAN, NON_NEGATIVE_INT, RATIO, TA
 from sdr_grader.rules.registry import register_check
 
 if TYPE_CHECKING:
-    from sdr_grader.core.models import Implementation
+    from sdr_grader.core.models import Component, Implementation
     from sdr_grader.rules.engine import RuleContext
 
 
@@ -357,7 +357,7 @@ _DAY_GRANULARITY = {"day", "days"}
 _MONTH_GRANULARITY = {"month", "months"}
 
 
-def _lookback_days(node: dict) -> int | None:
+def _lookback_days(node: object) -> int | None:
     """Translate an `expiration` or `lookback` block to a day count, or None.
 
     Only handles the inactivity / lookback-period shapes the platform
@@ -398,8 +398,8 @@ def check_persistence_lookback_cap(
         *((f"derived_fields[{index}]", d) for index, d in enumerate(impl.derived_fields)),
     ]
     for location, d in located:
-        ps = parse_platform_setting(d.platform_specific.get("persistenceSetting"))
         path = f"{location}.persistenceSetting"
+        ps = parse_platform_setting(d.platform_specific.get("persistenceSetting"), label=path)
         if not ps or not parse_boolean(ps.get("enabled"), path=f"{path}.enabled"):
             continue
         am = ps.get("allocationModel")
@@ -587,7 +587,7 @@ def check_derived_field_broken_refs(
 # ---------------------------------------------------------------------------
 
 
-def _derived_field_refs(df) -> list[str]:
+def _derived_field_refs(df: Component) -> list[str]:
     """Collect component-graph references from a derived field.
 
     Only `component_references` carries IDs of other CJA components

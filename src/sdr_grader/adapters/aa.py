@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from typing import Any
+from typing import Literal
 
 from sdr_grader.adapters.coverage import missing_families
 from sdr_grader.core.attribution import allocation_models
@@ -20,6 +20,7 @@ from sdr_grader.core.models import (
     CalculatedMetric,
     Component,
     Implementation,
+    Polarity,
     ReferenceClassification,
     Segment,
 )
@@ -48,7 +49,7 @@ _CUSTOM_SLOT_ID = re.compile(
 )
 
 
-def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementation:
+def adapt(snapshot: dict[str, object], *, source: str = "<unknown>") -> Implementation:
     """Convert a parsed aa_auto_sdr JSON snapshot into an Implementation."""
     if not isinstance(snapshot, dict):
         raise InvalidSnapshotError(f"expected top-level JSON object, got {type(snapshot).__name__}")
@@ -72,7 +73,7 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
         snapshot.get("captured_at"),
         snapshot.get("captured"),
     )
-    adapter_version = str(snapshot.get("tool_version") or "unknown")
+    adapter_version = _present(snapshot.get("tool_version")) or "unknown"
 
     dims_raw = _ensure_list(snapshot, "dimensions")
     metrics_raw = _ensure_list(snapshot, "metrics")
@@ -118,8 +119,8 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
 
     impl = Implementation(
         platform="aa",
-        instance_id=str(instance_id),
-        instance_name=str(instance_name),
+        instance_id=instance_id,
+        instance_name=instance_name,
         snapshot_taken_at=snapshot_taken_at,
         snapshot_source=source,
         adapter_version=adapter_version,
@@ -138,14 +139,14 @@ def adapt(snapshot: dict[str, Any], *, source: str = "<unknown>") -> Implementat
     return impl
 
 
-def exported_instance_id(snapshot: dict[str, Any]) -> Any:
-    """Return the report suite ID as exported, or a falsy value without one."""
+def exported_instance_id(snapshot: dict[str, object]) -> str | None:
+    """Return the report suite ID as text, or None without one."""
     rs = snapshot["report_suite"] if "report_suite" in snapshot else snapshot.get("reportSuite")
-    return (rs.get("rsid") or rs.get("RSID")) if isinstance(rs, dict) else None
+    return (_present(rs.get("rsid")) or _present(rs.get("RSID"))) if isinstance(rs, dict) else None
 
 
 def _calculated_metric_aliases(
-    others: list[Any], calculated_metrics: list[CalculatedMetric]
+    others: list[Component | Segment], calculated_metrics: list[CalculatedMetric]
 ) -> dict[str, str]:
     """Map the other spelling of each calculated metric to its exported ID.
 
@@ -162,9 +163,11 @@ def _calculated_metric_aliases(
     return aliases
 
 
-def _missing_calc_fields(records: Any) -> frozenset[str]:
+def _missing_calc_fields(records: object) -> frozenset[str]:
     """aa_auto_sdr writes no complexity score of a calculated metric."""
-    if not records or any("complexity_score" in record for record in records):
+    if not isinstance(records, list) or not records:
+        return frozenset()
+    if any(isinstance(record, dict) and "complexity_score" in record for record in records):
         return frozenset()
     return frozenset({"complexity_score"})
 
@@ -175,8 +178,8 @@ def _missing_calc_fields(records: Any) -> frozenset[str]:
 
 
 def _component_from_record(
-    record: Any,
-    component_type: str,
+    record: object,
+    component_type: Literal["metric", "dimension"],
     classifications_by_parent: dict[str, list[str]],
     *,
     collection: str | None = None,
@@ -188,7 +191,7 @@ def _component_from_record(
             f"{context}: expected {component_type} record to be an object, "
             f"got {type(record).__name__}"
         )
-    component_id = record.get("id")
+    component_id = _present(record.get("id"))
     if not component_id:
         raise InvalidSnapshotError(
             f"{context}: {component_type} record is missing 'id' (required key)"
@@ -200,7 +203,7 @@ def _component_from_record(
     polarity = _normalize_polarity(record.get("polarity"))
     tags = _parse_tag_list(record.get("tags"))
     # Pick up classifications attached to this component as tags.
-    extra_class_tags = classifications_by_parent.get(str(component_id), [])
+    extra_class_tags = classifications_by_parent.get(component_id, [])
     if extra_class_tags:
         tags = sorted(set([*tags, *extra_class_tags]))
 
@@ -208,7 +211,7 @@ def _component_from_record(
     platform_specific = {k: v for k, v in record.items() if k not in handled}
     # Adobe ships every component that is not a numbered custom slot, and a
     # customer cannot rename one. Rules read this instead of parsing IDs.
-    platform_specific["aa_builtin"] = _CUSTOM_SLOT_ID.match(str(component_id)) is None
+    platform_specific["aa_builtin"] = _CUSTOM_SLOT_ID.match(component_id) is None
 
     if component_type == "dimension":
         # Preserve source separation so selected AA admin checks can reject
@@ -234,21 +237,21 @@ def _component_from_record(
         ]
 
     return Component(
-        id=str(component_id),
-        name=str(name),
+        id=component_id,
+        name=name,
         description=description,
-        component_type=component_type,  # type: ignore[arg-type]
-        data_type=str(data_type) if data_type else None,
+        component_type=component_type,
+        data_type=data_type,
         polarity=polarity,
         created_at=_optional_timestamp(record.get("created")),
         modified_at=_optional_timestamp(record.get("modified")),
-        owner=str(record.get("owner_id")) if _present(record.get("owner_id")) else None,
+        owner=_present(record.get("owner_id")),
         tags=tags,
         platform_specific=platform_specific,
     )
 
 
-def _index_classifications(classifications: Any) -> dict[str, list[str]]:
+def _index_classifications(classifications: object) -> dict[str, list[str]]:
     """AA classifications attach to a parent dimension by ID; surface as tags."""
     out: dict[str, list[str]] = {}
     if not isinstance(classifications, list):
@@ -256,13 +259,13 @@ def _index_classifications(classifications: Any) -> dict[str, list[str]]:
     for entry in classifications:
         if not isinstance(entry, dict):
             continue
-        parent = entry.get("parent")
+        parent = _present(entry.get("parent"))
         if not parent:
             continue
-        label = entry.get("name") or entry.get("id")
+        label = _present(entry.get("name")) or _present(entry.get("id"))
         if not label:
             continue
-        out.setdefault(str(parent), []).append(str(label))
+        out.setdefault(parent, []).append(label)
     return out
 
 
@@ -271,7 +274,7 @@ def _index_classifications(classifications: Any) -> dict[str, list[str]]:
 # ---------------------------------------------------------------------------
 
 
-def _stringify_formula(formula: dict[str, Any]) -> str:
+def _stringify_formula(formula: dict[str, object]) -> str:
     func = _text(formula.get("func"))
     if not func:
         return ""
@@ -286,7 +289,7 @@ def _stringify_formula(formula: dict[str, Any]) -> str:
     return f"{func}({', '.join(_stringify_formula_arg(a) for a in args)})"
 
 
-def _stringify_formula_arg(arg: Any) -> str:
+def _stringify_formula_arg(arg: object) -> str:
     if isinstance(arg, dict):
         # Nested formula: render it the same way instead of leaking a
         # Python dict repr into user-facing formula summaries.
@@ -295,13 +298,13 @@ def _stringify_formula_arg(arg: Any) -> str:
     return str(arg)
 
 
-def _calc_from_record(record: Any, *, index: int | None = None) -> CalculatedMetric:
+def _calc_from_record(record: object, *, index: int | None = None) -> CalculatedMetric:
     context = _record_context("calculated_metrics", index)
     if not isinstance(record, dict):
         raise InvalidSnapshotError(
             f"{context}: expected calculated metric to be an object, got {type(record).__name__}"
         )
-    metric_id = record.get("id")
+    metric_id = _present(record.get("id"))
     if not metric_id:
         raise InvalidSnapshotError(f"{context}: calc metric missing 'id' (required key)")
     name = _present(record.get("name")) or metric_id
@@ -323,7 +326,7 @@ def _calc_from_record(record: Any, *, index: int | None = None) -> CalculatedMet
     validate_definition_structure(definition, label=f"calculated metric definition {metric_id!r}")
     references = _extract_aa_calc_refs(definition)
 
-    extra = record.get("extra") if isinstance(record.get("extra"), dict) else {}
+    extra = _object(record.get("extra"))
     approved, shared_to_count = _aa_governance_signals(extra)
 
     for alias in ("attribution", "attribution_model"):
@@ -339,8 +342,8 @@ def _calc_from_record(record: Any, *, index: int | None = None) -> CalculatedMet
         attribution_model, allocation = allocation_models(formula)
 
     return CalculatedMetric(
-        id=str(metric_id),
-        name=str(name),
+        id=metric_id,
+        name=name,
         description=description,
         formula=formula if isinstance(formula, dict) else {},
         formula_text=formula_text,
@@ -351,7 +354,7 @@ def _calc_from_record(record: Any, *, index: int | None = None) -> CalculatedMet
         reference_classifications=_aa_reference_classifications(definition, references),
         created_at=_optional_timestamp(record.get("created") or record.get("created_at")),
         modified_at=_optional_timestamp(record.get("modified") or record.get("modified_at")),
-        owner=str(record.get("owner_id")) if _present(record.get("owner_id")) else None,
+        owner=_present(record.get("owner_id")),
         approved=approved,
         shared_to_count=shared_to_count,
         platform_specific=dict(extra),
@@ -365,7 +368,7 @@ _SEGMENT_ID_KEYS = ("segment_id", "id")
 _SEGMENT_DEFINITION_KEYS = ("container", "pred", "definition")
 
 
-def _aa_segment_node_ids(node: dict[str, Any]) -> list[str]:
+def _aa_segment_node_ids(node: dict[str, object]) -> list[str]:
     """Return the IDs in a `segment` node, the one it refers to first.
 
     aa_auto_sdr reads `segment_id`; `id` is the fallback, as in CJA. A `name` is
@@ -378,7 +381,7 @@ def _aa_segment_node_ids(node: dict[str, Any]) -> list[str]:
     return [slot for slot in slots if isinstance(slot, str) and slot.strip()]
 
 
-def _aa_node_refs(node: dict[str, Any], *, include_args: bool = True) -> list[str]:
+def _aa_node_refs(node: dict[str, object], *, include_args: bool = True) -> list[str]:
     """Read reference-bearing AST slots, never predicate literals or labels.
 
     Adobe's segment definition contract uses attr/name and event/name;
@@ -406,7 +409,7 @@ def _aa_node_refs(node: dict[str, Any], *, include_args: bool = True) -> list[st
     return refs
 
 
-def _extract_aa_calc_refs(formula: Any) -> list[str]:
+def _extract_aa_calc_refs(formula: object) -> list[str]:
     """Walk an AA calc-metric formula and collect referenced component IDs.
 
     Recognized prefixes: metrics/, variables/, segments/, calculatedMetrics/.
@@ -417,7 +420,7 @@ def _extract_aa_calc_refs(formula: Any) -> list[str]:
     refs: list[str] = []
     seen: set[str] = set()
 
-    def walk(node: Any) -> None:
+    def walk(node: object) -> None:
         if isinstance(node, dict):
             # Keep legacy args traversal order while recognizing typed
             # nodes; free strings outside these slots have no ID meaning.
@@ -451,13 +454,13 @@ def _extract_aa_calc_refs(formula: Any) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def _segment_from_record(record: Any, *, index: int | None = None) -> Segment:
+def _segment_from_record(record: object, *, index: int | None = None) -> Segment:
     context = _record_context("segments", index)
     if not isinstance(record, dict):
         raise InvalidSnapshotError(
             f"{context}: expected segment to be an object, got {type(record).__name__}"
         )
-    segment_id = record.get("id")
+    segment_id = _present(record.get("id"))
     if not segment_id:
         raise InvalidSnapshotError(f"{context}: segment missing 'id' (required key)")
     name = _present(record.get("name")) or segment_id
@@ -472,12 +475,12 @@ def _segment_from_record(record: Any, *, index: int | None = None) -> Segment:
     )
     nesting_depth, container_types, references = _analyze_segment_definition(definition)
 
-    extra = record.get("extra") if isinstance(record.get("extra"), dict) else {}
+    extra = _object(record.get("extra"))
     approved, shared_to_count = _aa_governance_signals(extra)
 
     return Segment(
-        id=str(segment_id),
-        name=str(name),
+        id=segment_id,
+        name=name,
         description=description,
         definition=definition,
         nesting_depth=nesting_depth,
@@ -485,14 +488,14 @@ def _segment_from_record(record: Any, *, index: int | None = None) -> Segment:
         references=references,
         created_at=_optional_timestamp(record.get("created")),
         modified_at=_optional_timestamp(record.get("modified")),
-        owner=str(record.get("owner_id")) if _present(record.get("owner_id")) else None,
+        owner=_present(record.get("owner_id")),
         approved=approved,
         shared_to_count=shared_to_count,
         platform_specific=dict(extra),
     )
 
 
-def _aa_governance_signals(extra: dict[str, Any]) -> tuple[bool | None, int | None]:
+def _aa_governance_signals(extra: dict[str, object]) -> tuple[bool | None, int | None]:
     """Normalize AA's `extra.publishingStatus` and `extra.shares` to the
     cross-platform `approved` + `shared_to_count` shape that the CJA
     adapter populates from first-class fields.
@@ -512,14 +515,14 @@ def _aa_governance_signals(extra: dict[str, Any]) -> tuple[bool | None, int | No
     return approved, shared_to_count
 
 
-def _walk_segment_definition(definition: Any) -> tuple[int, list[str]]:
+def _walk_segment_definition(definition: object) -> tuple[int, list[str]]:
     """Compute nesting depth and distinct container contexts from an AA segment def."""
     depth, contexts, _references = _analyze_segment_definition(definition)
     return depth, contexts
 
 
 def _analyze_segment_definition(
-    definition: Any,
+    definition: object,
 ) -> tuple[int, list[str], list[str]]:
     """Collect depth, container contexts, and references in one traversal."""
     contexts: list[str] = []
@@ -527,7 +530,7 @@ def _analyze_segment_definition(
     references: list[str] = []
     seen_references: set[str] = set()
 
-    def visit(node: Any, depth: int) -> int:
+    def visit(node: object, depth: int) -> int:
         """Depth counts container nesting only — wrapper dicts/lists
         (pred, args, val, version...) pass depth through unchanged, so
         AA and CJA report the same semantic value (spec F6)."""
@@ -538,13 +541,12 @@ def _analyze_segment_definition(
                     seen_references.add(ref)
                     references.append(ref)
             ctx = _text(node.get("context")) if node.get("func") == "container" else None
-            is_container = ctx is not None
-            if is_container:
+            if ctx is not None:
                 if ctx not in seen_contexts:
                     seen_contexts.add(ctx)
                     contexts.append(ctx)
                 max_depth = max(max_depth, depth + 1)
-            child_depth = depth + 1 if is_container else depth
+            child_depth = depth + 1 if ctx is not None else depth
             for value in node.values():
                 max_depth = max(max_depth, visit(value, child_depth))
         elif isinstance(node, list):
@@ -555,7 +557,7 @@ def _analyze_segment_definition(
     return visit(definition, 0), contexts, references
 
 
-def _extract_aa_segment_refs(definition: Any) -> list[str]:
+def _extract_aa_segment_refs(definition: object) -> list[str]:
     """Collect component references embedded in an AA segment definition."""
     _depth, _contexts, references = _analyze_segment_definition(definition)
     return references
@@ -587,7 +589,7 @@ _FETCH_FAMILY_EFFECTS = {
 _FETCH_STATUSES = frozenset({"degraded", "partial"})
 
 
-def fetch_status_warnings(snapshot: Any) -> list[str]:
+def fetch_status_warnings(snapshot: object) -> list[str]:
     """Describe the non-healthy fetches an aa_auto_sdr snapshot reports."""
     status_by_family = snapshot.get("fetch_status") if isinstance(snapshot, dict) else None
     if not isinstance(status_by_family, dict):
@@ -639,7 +641,7 @@ def _version_tuple(value: str) -> tuple[int, ...] | None:
         return None
 
 
-def _optional_timestamp(value: Any) -> str | None:
+def _optional_timestamp(value: object) -> str | None:
     """Keep created_at/modified_at only if they're already a non-empty string.
 
     aa_auto_sdr's created/modified fields are declared str|None in the
@@ -655,7 +657,7 @@ def _optional_timestamp(value: Any) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
-def _parse_tag_list(value: Any) -> list[str]:
+def _parse_tag_list(value: object) -> list[str]:
     """aa_auto_sdr can ship `tags` as a JSON-encoded list string, same as
     cja_auto_sdr (see cja.py's copy — adapters stay standalone reference
     examples, so this helper is intentionally duplicated). Handles native
@@ -681,7 +683,7 @@ def _parse_tag_list(value: Any) -> list[str]:
     return []
 
 
-def _tag_names(values: list[Any]) -> list[str]:
+def _tag_names(values: list[object]) -> list[str]:
     """Keep string tags and reduce API tag objects to their useful identity.
 
     Null, numbers, booleans and empty strings are not tags. Turning them into
@@ -696,19 +698,30 @@ def _tag_names(values: list[Any]) -> list[str]:
     return tags
 
 
-def _text(value: Any) -> str | None:
+def _text(value: object) -> str | None:
     """Return a non-empty string, or None for anything else."""
     return value if isinstance(value, str) and value else None
 
 
-def _present(value: Any) -> Any:
-    """Treat a non-finite float as missing; pandas writes NaN for empty cells."""
+def _object(value: object) -> dict[str, object]:
+    """Return an object of the export, or an empty one for anything else."""
+    return value if isinstance(value, dict) else {}
+
+
+def _present(value: object) -> str | None:
+    """Return text or a number as text; every other value is a missing one.
+
+    Pandas writes NaN for empty cells. A boolean, a list or an object names nothing,
+    and its Python repr would only look like a name.
+    """
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return None
     if isinstance(value, float) and not math.isfinite(value):
         return None
-    return value
+    return str(value) if value else None
 
 
-def _safe_float(value: Any, default: float = 0.0) -> float:
+def _safe_float(value: object, default: float = 0.0) -> float:
     """Coerce upstream numeric fields defensively — exports carry 'N/A',
     stringified numbers, or NaN where a float belongs."""
     if isinstance(value, bool):
@@ -728,7 +741,7 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
     return result if math.isfinite(result) else default
 
 
-def _ensure_list(snapshot: dict[str, Any], key: str) -> list[Any]:
+def _ensure_list(snapshot: dict[str, object], key: str) -> list[object]:
     if key not in snapshot or snapshot[key] is None:
         raise InvalidSnapshotError(
             f"AA snapshot missing '{key}' list; refusing to grade a "
@@ -742,7 +755,7 @@ def _ensure_list(snapshot: dict[str, Any], key: str) -> list[Any]:
     return value
 
 
-def _optional_list(snapshot: dict[str, Any], key: str) -> list[Any]:
+def _optional_list(snapshot: dict[str, object], key: str) -> list[object]:
     """Optional sections (segments, calculated_metrics) may be absent or null,
     but a present non-list value is a malformed export, not an empty one."""
     value = snapshot.get(key)
@@ -761,7 +774,7 @@ def _record_context(collection: str, index: int | None) -> str:
     return f"AA {collection}{suffix}"
 
 
-def _normalize_description(value: Any) -> str | None:
+def _normalize_description(value: object) -> str | None:
     if value is None:
         return None
     if not isinstance(value, str):
@@ -772,17 +785,17 @@ def _normalize_description(value: Any) -> str | None:
     return stripped
 
 
-def _normalize_polarity(value: Any):
-    if not isinstance(value, str):
-        return None
-    lowered = value.strip().lower()
-    if lowered in {"positive", "negative", "neutral"}:
-        return lowered  # type: ignore[return-value]
-    return None
+def _normalize_polarity(value: object) -> Polarity | None:
+    known: dict[str, Polarity] = {
+        "positive": "positive",
+        "negative": "negative",
+        "neutral": "neutral",
+    }
+    return known.get(value.strip().lower()) if isinstance(value, str) else None
 
 
 def _aa_reference_classifications(
-    definition: dict[str, Any], references: list[str]
+    definition: dict[str, object], references: list[str]
 ) -> dict[str, ReferenceClassification]:
     """Classify supported AST positions without changing legacy extraction."""
     positions = {
@@ -803,7 +816,7 @@ def _aa_reference_classifications(
     kinds: dict[str, set[str]] = {ref: set() for ref in references}
     blockers: dict[str, set[str]] = {ref: set() for ref in references}
 
-    def block_malformed(value: Any) -> None:
+    def block_malformed(value: object) -> None:
         if isinstance(value, str):
             ref = value
             if ref in blockers:
@@ -815,7 +828,7 @@ def _aa_reference_classifications(
             for child in value:
                 block_malformed(child)
 
-    def walk(node: Any) -> None:
+    def walk(node: object) -> None:
         if isinstance(node, list):
             for child in node:
                 walk(child)
@@ -834,7 +847,7 @@ def _aa_reference_classifications(
             segment_ids = _aa_segment_node_ids(node)
             if segment_ids:
                 kind = "segment"
-                value = segment_ids[0]
+                value: object = segment_ids[0]
                 slots = [node.get(key) for key in _SEGMENT_ID_KEYS]
                 if any(slot is not None and not isinstance(slot, str) for slot in slots):
                     block_malformed([value, *slots])

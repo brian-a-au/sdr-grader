@@ -7,8 +7,9 @@ are independent of observed settings. No inventory-wide coverage is implied.
 from __future__ import annotations
 
 import re
+from collections.abc import Set
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NoReturn
 
 from sdr_grader.core.exceptions import InvalidSnapshotError
 from sdr_grader.core.models import Implementation
@@ -82,14 +83,14 @@ class AAAdminAssessment:
         return bool(self.reason)
 
 
-def _invalid() -> None:
+def _invalid() -> NoReturn:
     # Do not echo supplied settings, provenance, identifiers, or credentials.
     raise InvalidSnapshotError(
         "aa_admin: malformed, duplicate, conflicting, or mismatched evidence"
     )
 
 
-def _object(value: Any, allowed: set[str], required: set[str] = frozenset()) -> dict:
+def _object(value: object, allowed: Set[str], required: Set[str] = frozenset()) -> dict[str, Any]:
     if not isinstance(value, dict) or set(value) - allowed or not required <= set(value):
         _invalid()
     return value
@@ -99,7 +100,7 @@ def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def _settings(record: dict, kind: str, *, expected: bool) -> dict:
+def _settings(record: dict[str, Any], kind: str, *, expected: bool) -> dict[str, Any]:
     result = {}
     for key, value in record.items():
         if key == "id":
@@ -123,7 +124,7 @@ def _settings(record: dict, kind: str, *, expected: bool) -> dict:
     return result
 
 
-def _records(value: Any, kind: str, *, expected: bool) -> dict[str, dict]:
+def _records(value: Any, kind: str, *, expected: bool) -> dict[str, dict[str, Any]]:
     if not isinstance(value, list):
         _invalid()
     result = {}
@@ -141,13 +142,13 @@ def _records(value: Any, kind: str, *, expected: bool) -> dict[str, dict]:
     return result
 
 
-def _merge(target: dict, source: dict) -> None:
+def _merge(target: dict[str, Any], source: dict[str, Any]) -> None:
     if any(key in target and target[key] != value for key, value in source.items()):
         _invalid()
     target.update(source)
 
 
-def _evidence(impl: Implementation) -> tuple[dict, dict] | None:
+def _evidence(impl: Implementation) -> tuple[dict[str, Any], dict[str, Any]] | None:
     if "aa_admin" not in impl.supplementary_data:
         return None
     document = _object(
@@ -198,12 +199,14 @@ def _evidence(impl: Implementation) -> tuple[dict, dict] | None:
             _invalid()
         seen.add(component.id)
         settings = observed["evars"].setdefault(component.id, {})
-        for source in component.platform_specific.get("aa_admin_sources", []):
+        # The AA adapter writes this list itself.
+        sources = component.platform_specific.get("aa_admin_sources")
+        for source in sources if isinstance(sources, list) else []:
             _merge(settings, _settings(source, "evars", expected=False))
     return observed, expected
 
 
-def _required(check: str, settings: dict) -> set[str]:
+def _required(check: str, settings: dict[str, Any]) -> set[str]:
     if check == "aa_allocation_expiration":
         required = {"allocation", "expiration"}
         if settings.get("expiration") == "day":

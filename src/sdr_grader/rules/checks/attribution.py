@@ -166,10 +166,10 @@ def check_attribution_setting_undocumented(
         return []
     offenders: list[tuple[str, str, str]] = []
     for index, m in enumerate(impl.metrics):
-        setting = parse_platform_setting(
-            m.platform_specific.get("attributionSetting")
-        )
         path = f"metrics[{index}].attributionSetting"
+        setting = parse_platform_setting(
+            m.platform_specific.get("attributionSetting"), label=path
+        )
         if not setting or not parse_boolean(setting.get("enabled"), path=f"{path}.enabled"):
             continue
         am = setting.get("attributionModel")

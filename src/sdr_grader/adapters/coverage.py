@@ -7,7 +7,6 @@ out, or that Adobe did not return it. Both exporters say which one it is.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from typing import Any
 
 FAILED = "failed"
 LEFT_OUT = "left_out"
@@ -23,7 +22,7 @@ _REASONS = {
 
 
 def missing_families(
-    snapshot: Mapping[str, Any],
+    snapshot: Mapping[str, object],
     counts: Mapping[str, int],
     *,
     absent: Collection[str] = (),
@@ -44,7 +43,7 @@ def missing_families(
     return {family: gaps[family] for family in counts if family in gaps and not counts[family]}
 
 
-def _reported(coverage: Any) -> dict[str, str]:
+def _reported(coverage: object) -> dict[str, str]:
     rows = coverage.get("families") if isinstance(coverage, dict) else None
     reported: dict[str, str] = {}
     for row in rows if isinstance(rows, list) else []:

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from sdr_grader.core.exceptions import InvalidSnapshotError
+from sdr_grader.input.json_io import DuplicateJSONKeyError, unique_object
 from sdr_grader.render.renderer import (
     Distribution,
     DistributionChart,
@@ -49,7 +50,11 @@ def load_distribution_data(path: str | Path | None = None) -> dict[str, Any]:
     except UnicodeError as exc:
         raise InvalidSnapshotError(f"{p}: distribution data is not valid UTF-8") from exc
     try:
-        data = json.loads(text)
+        data = json.loads(text, object_pairs_hook=unique_object)
+    except DuplicateJSONKeyError:
+        raise InvalidSnapshotError(
+            f"{p}: distribution data JSON contains duplicate object keys"
+        ) from None
     except json.JSONDecodeError as exc:
         raise InvalidSnapshotError(f"{p}: not valid JSON: {exc}") from exc
     except RecursionError as exc:
