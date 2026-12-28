@@ -394,7 +394,7 @@ bugs:
     caught_by: [slow-patterns]
   - fix: '000158e'
     bug: 'reject output paths that name one file in different ways'
-    caught_by: [overwritten-inputs, SG06]
+    note: 'It needs a disk that ignores case, and CI runs on Linux. On macOS the guard overwritten-inputs reports it.'
   - fix: 'c25b3e1'
     bug: 'finish cleanup when a stop signal is repeated'
     caught_by: [stopped-runs]
