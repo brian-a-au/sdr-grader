@@ -44,11 +44,13 @@ Changelog = "https://github.com/brian-a-au/sdr-grader/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
+    "mypy>=2.4.0",
     "pytest>=9.1.1",
     "ruff>=0.15.22",
     "hypothesis>=6.156.6",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",
+    "types-pyyaml>=6.0.12",
 ]
 build = ["hatchling"]
 
@@ -136,25 +138,66 @@ extend-exclude = [
 ]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM"]
+select = [
+    "E", "F", "I", "B", "UP", "SIM",
+    # The next ones stand for bugs that this project had. See docs/GUARDRAILS.md.
+    "DTZ",      # A time without a zone means another moment on another machine.
+    "PLE",
+    "PLW1514",  # Text needs an encoding, or Windows reads and writes another one.
+    "S506", "S602", "S605", "S701", "S704",
+    "T20",      # Messages go through cli.terminal.say, which escapes control characters.
+    "TID251",
+]
 ignore = []
+# PLW1514 is a preview rule. No other preview rule is on.
+preview = true
+explicit-preview-rules = true
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.datetime.fromisoformat".msg = "Use core.timeparse.parse_timestamp, which reads all the forms that exporters write."
+"datetime.datetime.strptime".msg = "Use core.timeparse.parse_timestamp, which reads all the forms that exporters write."
+"datetime.datetime.now".msg = "The same input has to give the same bytes. Use the time of the snapshot."
+"datetime.datetime.today".msg = "The same input has to give the same bytes. Use the time of the snapshot."
+"datetime.datetime.utcnow".msg = "The same input has to give the same bytes. Use the time of the snapshot."
+"datetime.date.today".msg = "The same input has to give the same bytes. Use the time of the snapshot."
+"time.time".msg = "The same input has to give the same bytes. Use the time of the snapshot."
+"random".msg = "The same input has to give the same bytes."
+"uuid".msg = "The same input has to give the same bytes."
+"locale".msg = "Output may not follow the language of the machine."
+"jinja2.select_autoescape".msg = "It leaves a name like report.html.j2 unescaped. Use autoescape=True."
 
 [tool.ruff.lint.per-file-ignores]
 # Tests: long descriptive assertion lines and inline literals are common and harmless.
-"tests/**" = ["B", "E501"]
+"tests/**" = ["B", "E501", "DTZ", "PLE2502", "PLW1514", "S", "T20", "TID251"]
 # Fixture/example builders: data-heavy scripts where long literal rows are clearer aligned.
-"scripts/**" = ["E501"]
+"scripts/**" = ["E501", "DTZ", "T20", "TID251"]
+".github/scripts/**" = ["PLW1514", "T20", "TID251"]
 # Renderer literals (SVG markup, long content strings, embedded HTML) are part
 # of the locked visual contract. Keeping them on one line preserves
 # readability against the rendered HTML structure.
-"src/sdr_grader/render/svg.py" = ["E501"]
+"src/sdr_grader/render/svg.py" = ["E501", "S704"]
 "src/sdr_grader/render/renderer.py" = ["E501"]
 "src/sdr_grader/trend/renderer.py" = ["E501"]
 "tests/fixtures/demo_report.py" = ["E501"]
 # Bundled Claude skill helper: long format strings inside the helper are
 # fine — the script ships verbatim as part of the skill bundle.
-"skills/**" = ["E501"]
+"skills/**" = ["E501", "T20"]
+# These two are the places that the rules above point to.
+"src/sdr_grader/core/timeparse.py" = ["TID251"]
+"src/sdr_grader/cli/terminal.py" = ["T20"]
 # Rule check modules: finding paragraphs and pluralization expressions naturally
 # overflow 100 chars because findings are user-facing prose. The wrapping that
 # would satisfy the linter just makes them harder to read.
 "src/sdr_grader/rules/checks/**" = ["E501"]
+
+[tool.mypy]
+files = ["src"]
+python_version = "3.11"
+strict = true
+warn_unreachable = false
+
+# What an exporter wrote can be any JSON value. `object` makes the checker ask for
+# a test before each use, and `Any` would switch it off.
+[[tool.mypy.overrides]]
+module = ["sdr_grader.adapters.*", "sdr_grader.core.models", "sdr_grader.core.attribution"]
+disallow_any_explicit = true

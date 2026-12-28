@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
 
-
-def allocation_model(node: Any) -> tuple[str | None, str | None]:
+def allocation_model(node: object) -> tuple[str | None, str | None]:
     """Return the model and its scope, e.g. ``("lastTouch", "visitors, 30 day lookback")``.
 
     CJA writes ``{"func": "metric", "name": ..., "allocation-model": {"func":
@@ -28,7 +26,7 @@ def allocation_model(node: Any) -> tuple[str | None, str | None]:
     return model["func"].removeprefix("allocation-"), scope or None
 
 
-def allocation_models(formula: Any) -> tuple[str | None, str | None]:
+def allocation_models(formula: object) -> tuple[str | None, str | None]:
     """Return every distinct model and scope in a formula, in reading order.
 
     The caller has already limited the depth of the formula.
@@ -36,7 +34,7 @@ def allocation_models(formula: Any) -> tuple[str | None, str | None]:
     models: dict[str, None] = {}
     scopes: dict[str, None] = {}
 
-    def visit(node: Any) -> None:
+    def visit(node: object) -> None:
         if isinstance(node, dict):
             model, scope = allocation_model(node)
             if model:
@@ -53,5 +51,5 @@ def allocation_models(formula: Any) -> tuple[str | None, str | None]:
     return "; ".join(models) or None, "; ".join(scopes) or None
 
 
-def _text(value: Any) -> str | None:
+def _text(value: object) -> str | None:
     return value if isinstance(value, str) and value else None

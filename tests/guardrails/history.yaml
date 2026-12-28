@@ -1,0 +1,490 @@
+# The past bugs of the project, in the order of their fixes. See docs/GUARDRAILS.md.
+#
+# fix:       the commit that repaired the bug
+# bug:       what the fix says about itself
+# caught_by: the checks that report the bug on the commit before the fix
+# note:      why no check catches it
+bugs:
+  - fix: 'a56da14'
+    bug: 'grade AA clean fixture A by closing adapter ref gap'
+    caught_by: [references-in-arguments]
+  - fix: '074b131'
+    bug: 'parse JSON-encoded `tags` strings in CJA snapshots; restore NAME-001/003'
+    caught_by: [mypy, representations]
+  - fix: 'd7001c8'
+    bug: 're-add \bold\b to SCH-005 deprecation regex'
+    caught_by: [marker-words]
+  - fix: '61a7a65'
+    bug: 'regenerate CJA messy fixture and examples for GOV-007/008'
+    caught_by: [examples-drift]
+  - fix: 'a925fac'
+    bug: 'enable Jinja autoescaping for report template'
+    caught_by: [TID251, page-markup]
+  - fix: 'b4cd361'
+    bug: 'enable Jinja autoescaping for trend template'
+    caught_by: [TID251, page-markup]
+  - fix: 'c98ea58'
+    bug: 'escape category labels in comparison chart SVG'
+    caught_by: [page-markup]
+  - fix: '4a4e0d2'
+    bug: 'honor --fail-below in trend mode, reject unsupported trend flags'
+    caught_by: [ignored-options-trend]
+  - fix: '34511f0'
+    bug: 'accept ISO-8601 offsets/fractions in snapshot timestamps via shared parser'
+    caught_by: [TID251]
+  - fix: 'e6f8766'
+    bug: 'deterministic iterative SCC cycle detection for SCH-008/SEG-004'
+    caught_by: [hash-seeds, growth-a-chain-of-derived-fields]
+  - fix: 'e89342b'
+    bug: 'tolerate NaN/Infinity numPeriods in expiration blocks'
+    caught_by: [hostile-cja-nan, hostile-cja-infinity]
+  - fix: '9ce783b'
+    bug: 'validate pattern/targets rule params at rubric load time'
+    caught_by: [pack-naming, pack-schema_hygiene]
+  - fix: '2955a9f'
+    bug: 'shell-out timeout, UTF-8 decode, surface upstream warnings'
+    caught_by: [SG02, live-exports]
+  - fix: '8745a05'
+    bug: 'convert UnicodeDecodeError from shell-out to InvalidSnapshotError'
+    caught_by: [live-exports]
+  - fix: '38be902'
+    bug: 'rank all directory snapshots on one timestamp scale'
+    caught_by: [odd-folders]
+  - fix: 'c2ea7d0'
+    bug: 'raise on ambiguous platform shape, drop unparseable data_view fallback'
+    caught_by: [detection]
+  - fix: '19c9e94'
+    bug: 'accept UTF-8 BOM in snapshot files'
+    caught_by: [SG06, encoding-file]
+  - fix: 'fbb4cfa'
+    bug: 'AA adapter rejects exports missing dimensions/metrics lists'
+    caught_by: [sections]
+  - fix: '7d6e62e'
+    bug: 'type-guard tags, reference lists, and numeric coercions'
+    caught_by: [mypy, hostile-cja-true]
+  - fix: '7d02b24'
+    bug: 'AA nesting depth counts containers, matching CJA semantics'
+    caught_by: [definitions-segments]
+  - fix: 'a956073'
+    bug: 'normalize IDs in CJA derived-field dedupe'
+    caught_by: [numeric-ids]
+  - fix: '77ebf3f'
+    bug: 'AA rejects non-list calculated_metrics/segments sections'
+    caught_by: [sections]
+  - fix: '1008d06'
+    bug: 'readable nested AA formula text; skip blank classification tags'
+    caught_by: [bare-records]
+  - fix: '6ea83a9'
+    bug: 'move trend dataclasses to a neutral module (renderer standalone)'
+    caught_by: [SG07]
+  - fix: '4330449'
+    bug: 'raise a clear error for an empty trend report'
+    caught_by: [trend-shapes]
+  - fix: '10ea074'
+    bug: 'pin month names to English, treat naive datetimes as UTC'
+    caught_by: [SG04]
+  - fix: '4be4ffc'
+    bug: 'align snapshot table rows with the header category union'
+    caught_by: [trend-shapes]
+  - fix: 'cfb75f4'
+    bug: 'style the trend header; define every class the template uses'
+    caught_by: [SG09]
+  - fix: '384c2ca'
+    bug: 'LAUNCH-001 omits the remediation block when there is no text'
+    caught_by: [extra-inputs]
+  - fix: 'b247e1a'
+    bug: 'clamp histogram inputs, tolerate inverted percentiles'
+    caught_by: [charts]
+  - fix: 'edbd5b9'
+    bug: 'read the timestamp key real cja_auto_sdr snapshots carry'
+    caught_by: [timestamps]
+  - fix: 'fe902fc'
+    bug: 'guard wrong-typed optional timestamp/data_type passthroughs (visualizer parity)'
+    caught_by: [mypy, hostile-cja-list]
+  - fix: '4a84a70'
+    bug: 'tolerate invalid Launch property metadata'
+    caught_by: [extra-inputs]
+  - fix: '60b6aea'
+    bug: 'reject colliding category slugs'
+    caught_by: [pack-scales]
+  - fix: '43387b9'
+    bug: 'clamp category chart positions'
+    caught_by: [charts]
+  - fix: '4ba0108'
+    bug: 'validate distribution data at load'
+    caught_by: [distribution-values]
+  - fix: '750738e'
+    bug: 'guard empty first and latest access'
+    caught_by: [trend-shapes]
+  - fix: '3af54b6'
+    bug: 'expose lazy API through dir'
+    caught_by: [exported-names]
+  - fix: '2878040'
+    bug: 'normalize snapshot mtimes to UTC'
+    caught_by: [DTZ]
+  - fix: 'ef7f23b'
+    bug: 'exclude local Claude worktrees from sdist'
+    note: 'A new local folder went into the source archive. The list of excluded folders cannot know the next one.'
+  - fix: '5fe3079'
+    bug: 'reject non-string snapshot timestamps'
+    caught_by: [mypy, hostile-cja-number]
+  - fix: 'f47892b'
+    bug: 'align live CJA inventory command'
+    caught_by: [live-exports]
+  - fix: 'd2558d9'
+    bug: 'bound hostile snapshot structures'
+    caught_by: [hostile-cja-json-deep]
+  - fix: 'f826308'
+    bug: 'use platform-applicable rule inventory'
+    caught_by: [foreign-rules]
+  - fix: '382b507'
+    bug: 'harden snapshot sanitization'
+    caught_by: [sanitizer]
+  - fix: '011b3d2'
+    bug: 'suppress sensitive diagnostics'
+    caught_by: [live-exports]
+  - fix: '81e7f84'
+    bug: 'enforce typed rendering trust'
+    caught_by: [SG08]
+  - fix: 'd546f41'
+    bug: 'stage and contain report outputs'
+    caught_by: [overwritten-inputs]
+  - fix: '360fd8d'
+    bug: 'make timestamps and priorities truthful'
+    caught_by: [timestamps]
+  - fix: '0069c72'
+    bug: 'publish truthful pack 2 semantics'
+    caught_by: [suppression]
+  - fix: 'e8e5441'
+    bug: 'enforce AA definition budgets before recursion'
+    caught_by: [budgets]
+  - fix: '35082a6'
+    bug: 'enforce public validation contracts'
+    caught_by: [pack-meta, suppression]
+  - fix: 'fc5ca42'
+    bug: 'complete calibration and parity evidence'
+    caught_by: [references-in-arguments]
+  - fix: 'bdff61e'
+    bug: 'close release candidate edge cases'
+    caught_by: [sanitizer]
+  - fix: '6acded9'
+    bug: 'stabilize sanitizer and generated examples'
+    caught_by: [examples-drift]
+  - fix: '030818d'
+    bug: 'restore live CJA generation'
+    caught_by: [live-exports]
+  - fix: '105af03'
+    bug: 'close release evidence gaps'
+    note: 'Two steps of the release accepted incomplete results.'
+  - fix: 'f8a7374'
+    bug: 'align badge workflow label'
+    caught_by: [badges]
+  - fix: '384af3a'
+    bug: 'use lowercase badge labels'
+    caught_by: [badges]
+  - fix: '7e07378'
+    bug: 'harden shared snapshot input boundary'
+    caught_by: [hostile-cja-json-deep, hostile-aa-json-huge-number]
+  - fix: 'ad05541'
+    bug: 'reject wrong-shape surrogate JSON'
+    caught_by: [hostile-cja-json-surrogate, hostile-aa-json-surrogate]
+  - fix: '8b014b4'
+    bug: 'align snapshot input defenses with visualizer'
+    caught_by: [SG05]
+  - fix: '467c42a'
+    bug: 'align report copy and example sources'
+    note: 'The text of the report promised a link that it did not have. Only a reader sees that.'
+  - fix: '98b811c'
+    bug: 'harden grade follow-up skill contract'
+    note: 'The labels of the skill helper did not say which report was the newer one.'
+  - fix: '54c32de'
+    bug: 'gate announcement on PyPI verification'
+    caught_by: [announced_last]
+  - fix: '39f68ae'
+    bug: 'validate wheel installs through virtualenv prefix'
+    caught_by: [interpreters]
+  - fix: '44bd61d'
+    bug: 'harden release recovery and restart v1.2.2 soak'
+    caught_by: [skipped_ancestors, frozen_versions]
+  - fix: 'fdca3a6'
+    bug: 'enforce color pack accessibility'
+    caught_by: [contrast]
+  - fix: '9e0bc8c'
+    bug: 'close color pack accessibility gaps'
+    caught_by: [contrast]
+  - fix: '68d547b'
+    bug: 'allow verified dependency updates'
+    note: 'A release check was stricter than intended and blocked updates of dependencies.'
+  - fix: '8ee35a1'
+    bug: 'make rerun recovery trustworthy'
+    note: 'Only a rerun of the hosted release shows this.'
+  - fix: '527fd76'
+    bug: 'publish 1.2.6 after successful artifact checks'
+    caught_by: [skipped_ancestors]
+  - fix: '366b083'
+    bug: 'preserve correctness evidence and complete report counts (1.2.7)'
+    caught_by: [definitions-segments, absent-fields]
+  - fix: 'b20dde4'
+    bug: 'retain empty fallback for malformed AA definitions'
+    caught_by: [hostile-aa-true, hostile-aa-number]
+  - fix: '9d02174'
+    bug: 'stabilize grading gates and release 1.2.8'
+    caught_by: [pack-order]
+  - fix: '9687fcc'
+    bug: 'preserve CJA reference evidence across exporter representations'
+    caught_by: [representations, definitions-segments]
+  - fix: 'd69e887'
+    bug: 'interpret selected boolean evidence semantically'
+    caught_by: [textual-booleans]
+  - fix: 'c5f9b37'
+    bug: 'preserve complete filename timestamp chronology'
+    caught_by: [file-names]
+  - fix: '8200f29'
+    bug: 'recognize explicit time-decay documentation'
+    caught_by: [documented-models]
+  - fix: 'a0ce986'
+    bug: 'reject conflicting normalized segment identities'
+    caught_by: [colliding-ids]
+  - fix: '1836b53'
+    bug: 'interpret custom governance dates as UTC instants'
+    caught_by: [TID251]
+  - fix: 'b3b7326'
+    bug: 'require complete immutable release verification on reruns'
+    caught_by: [permissions]
+  - fix: 'c90fbb4'
+    bug: 'bound exact public-version discovery retries'
+    note: 'PyPI needs time to show a new version. Only the hosted release shows this.'
+  - fix: '30d809b'
+    bug: 'exercise immutable verifier recovery in hosted harness (U3)'
+    note: 'Only a rerun of the hosted release shows this.'
+  - fix: 'efe9a7f'
+    bug: 'serve HEAD requests in hosted verifier fixtures'
+    note: 'The test server for the release checks did not answer HEAD requests.'
+  - fix: 'd25aaf6'
+    bug: 'preserve frozen verification across hosted reruns'
+    note: 'Only a rerun of the hosted release shows this.'
+  - fix: '0c31c4b'
+    bug: 'resolve wrapped segment references in calculated metrics'
+    caught_by: [representations]
+  - fix: 'e628e0d'
+    bug: 'keep unverified segment references out of grading failures'
+    caught_by: [missing-inventories]
+  - fix: '21f2b2f'
+    bug: 'normalize structured tags consistently with visualizer (U2)'
+    caught_by: [representations]
+  - fix: '7c969e0'
+    bug: 'bind release soak approval to verified candidate evidence'
+    note: 'The approval of a release did not name the files that it was for.'
+  - fix: '2c849f3'
+    bug: 'preserve valid snapshot timestamps in reports'
+    caught_by: [timestamps]
+  - fix: '2b18cd1'
+    bug: 'bound malformed inputs and report suppression truthfully'
+    caught_by: [hostile-aa-huge, encoding-trend]
+  - fix: '6e946fb'
+    bug: 'authorize read-only Dependabot checks in the release monitor'
+    caught_by: [permissions]
+  - fix: 'a5f27a5'
+    bug: 'report malformed YAML as validation errors (U1)'
+    caught_by: [encoding-rubric-meta, encoding-rubric-rules]
+  - fix: '7e114f7'
+    bug: 'control malformed snapshot, distribution, and configuration inputs'
+    caught_by: [distribution-values, pack-meta]
+  - fix: '5cceaa2'
+    bug: 'report suppression truthfully, speed up near-duplicates, and bound lingering tool descendants'
+    note: 'The limits of three subsystems changed at once; no check looks at a child process that keeps a pipe open.'
+  - fix: '48c2d60'
+    bug: 'reject unscored suppression, bound supplementary nesting, and bound identifiers in errors'
+    caught_by: [suppression]
+  - fix: 'c8e7316'
+    bug: 'reject duplicate keys in grading JSON (U1)'
+    caught_by: [SG01, encoding-extra-input]
+  - fix: '1bda82b'
+    bug: 'validate check params and reject unknown config keys'
+    caught_by: [pack-calc_metrics, suppression]
+  - fix: '67d961d'
+    bug: 'protect files inside input directories from --output'
+    caught_by: [overwritten-inputs]
+  - fix: '223132d'
+    bug: 'reject empty values for path, ID and grade options'
+    caught_by: [careless-options-file]
+  - fix: '31888c8'
+    bug: 'reject --at outside snapshot directory mode'
+    caught_by: [ignored-options-file]
+  - fix: '90a9b3f'
+    bug: 'reject option-like --rsid and --dataview IDs before shelling out'
+    caught_by: [live-exports]
+  - fix: 'be9c8c5'
+    bug: 'report an unreadable snapshot directory as unreadable'
+    caught_by: [SG05]
+  - fix: '82c742e'
+    bug: 'decode stdin snapshots as UTF-8 regardless of locale'
+    caught_by: [foreign-locale]
+  - fix: '0ceb788'
+    bug: 'accept a UTF-8 BOM on stdin like file input'
+    caught_by: [SG06, encoding-stdin]
+  - fix: '3fe3f1b'
+    bug: 'type-check AA calculated metric allocation'
+    caught_by: [hostile-aa-true]
+  - fix: 'b822cc2'
+    bug: 'reject duplicate keys in embedded snapshot JSON'
+    caught_by: [SG01]
+  - fix: '914c4b1'
+    bug: 'count each trend snapshot file once'
+    caught_by: [trend-agrees]
+  - fix: '55e5265'
+    bug: 'reject duplicate grade labels in a rubric grade_scale'
+    caught_by: [pack-scales]
+  - fix: 'eb05a2e'
+    bug: 'accept only bundled pack names for --pack'
+    caught_by: [terminal]
+  - fix: '7cf980b'
+    bug: 'treat NaN names and types as missing in both adapters'
+    caught_by: [hostile-cja-nan, hostile-aa-nan]
+  - fix: '5736d46'
+    bug: 'detect AA from the same report suite key the adapter reads'
+    caught_by: [detection]
+  - fix: 'f63704a'
+    bug: 'warn when an AA snapshot reports a degraded fetch'
+    caught_by: [reported-gaps]
+  - fix: 'e902bc1'
+    bug: 'accept a UTF-8 BOM in --extra-input files'
+    caught_by: [SG06, encoding-extra-input]
+  - fix: '2bed8a1'
+    bug: 'raise the snapshot node budget to 1,000,000'
+    caught_by: [large-exports]
+  - fix: 'f838c81'
+    bug: 'drop scalar tag values instead of counting them as tags'
+    caught_by: [hostile-cja-json-scalars]
+  - fix: '49ed033'
+    bug: 'count CJA segment nesting depth as containers, like AA'
+    caught_by: [definitions-segments]
+  - fix: 'facee3e'
+    bug: 'limit decoded definitions and keep shared adapter values string-only'
+    caught_by: [hostile-cja-true, hostile-aa-list]
+  - fix: '6b1cd7d'
+    bug: 'show the generator''s notice lines in the --dataview and --rsid modes'
+    caught_by: [live-exports]
+  - fix: 'ca9664b'
+    bug: 'make a failed release verifier recoverable'
+    note: 'The draft came after the checks, so a failed check could not be repeated.'
+  - fix: '3ee86bb'
+    bug: 'match Adobe''s default AA labels and skip built-in duplicate names in ai-readiness'
+    caught_by: [built-ins-aa]
+  - fix: 'b22168e'
+    bug: 'name the right input file when given an auto_sdr diff snapshot'
+    caught_by: [other-files]
+  - fix: 'afe70c3'
+    bug: 'skip built-in duplicate names in SCH-001 on AA'
+    caught_by: [built-ins-aa]
+  - fix: 'fdf6c3c'
+    bug: 'show exact percentages in findings'
+    caught_by: [exact-numbers]
+  - fix: '3a46eee'
+    bug: 'keep the placeholder marker search linear on long runs of spaces'
+    caught_by: [slow-patterns]
+  - fix: 'd54cd39'
+    bug: 'stop the exporter when a live run is stopped'
+    caught_by: [stopped-runs]
+  - fix: 'a8f08e1'
+    bug: 'read compact filename times and empty cells'
+    caught_by: [file-names, hostile-cja-nan]
+  - fix: '8a04e2e'
+    bug: 'read timestamps in linear time and steady the process timing tests'
+    caught_by: [slow-patterns]
+  - fix: '000158e'
+    bug: 'reject output paths that name one file in different ways'
+    note: 'It needs a disk that ignores case, and CI runs on Linux. On macOS the guard overwritten-inputs reports it.'
+  - fix: 'c25b3e1'
+    bug: 'finish cleanup when a stop signal is repeated'
+    caught_by: [stopped-runs]
+  - fix: 'd2e8035'
+    bug: 'give pragmatic findings their real fix text'
+    caught_by: [pack-twins]
+  - fix: '33e9be0'
+    bug: 'NAME-004 reads component names only'
+    caught_by: [ids-are-no-names]
+  - fix: '486dfbf'
+    bug: 'match built-in references and names with underscores'
+    caught_by: [separators, marker-words]
+  - fix: '2fd25b2'
+    bug: 'keep the tags, owner, dates and settings of derived fields'
+    caught_by: [evidence-cja]
+  - fix: '95dc76f'
+    bug: 'list each similar metric once in CALC-014'
+    caught_by: [growth-calculated-metrics-that-are-nearly-the-same]
+  - fix: 'cc62fec'
+    bug: 'read the attribution model from each formula metric'
+    caught_by: [definitions-calculated_metrics]
+  - fix: '20d09fe'
+    bug: 'read the segment that a definition names by segment_id'
+    caught_by: [definitions-segments, definitions-calculated_metrics]
+  - fix: '68a90c2'
+    bug: 'read the owner inside an owner object'
+    caught_by: [representations]
+  - fix: 'accee17'
+    bug: 'read an owner object that is JSON text'
+    caught_by: [representations]
+  - fix: 'cf149a1'
+    bug: 'read the dimension list of a calculated metric'
+    caught_by: [representations]
+  - fix: '852e28f'
+    bug: 'grade an export whose inventory could not be fetched'
+    caught_by: [missing-inventories]
+  - fix: '2f27aa1'
+    bug: 'do not assess a rule whose components are not in the export'
+    caught_by: [missing-inventories]
+  - fix: 'c925ce1'
+    bug: 'leave Adobe''s own IDs out of the naming rules'
+    caught_by: [built-ins-cja]
+  - fix: '794cba8'
+    bug: 'read a filename time that follows a space'
+    caught_by: [file-names]
+  - fix: '0fcce0b'
+    bug: 'let a name of one word fit the casing style around it'
+    caught_by: [one-word-names]
+  - fix: 'd5c9eb0'
+    bug: 'compare a derived field with the kind that it is'
+    caught_by: [derived-kinds]
+  - fix: 'e59d513'
+    bug: 'read more of a calculated metric and skip a rule without evidence'
+    caught_by: [definitions-calculated_metrics]
+  - fix: '39fb45f'
+    bug: 'do not call a skipped rule resolved, and write UTF-8'
+    caught_by: [foreign-locale]
+  - fix: '1331b38'
+    bug: 'exit with 1 for a wrong option and say what a report leaves out'
+    caught_by: [ignored-options-trend, careless-options-file]
+  - fix: '28bb231'
+    bug: 'keep control characters out of terminal messages'
+    caught_by: [T20, terminal]
+  - fix: '69a700a'
+    bug: 'grade large, mixed and reference-heavy inputs faster'
+    caught_by: [growth-calculated-metrics-that-share-references]
+
+# Commits that are called fixes, or look like fixes, and repaired no bug, by the reason.
+left_out:
+  'It only moves the marker of the newest exporter version that was tested.':
+    'a9f911a': 'align tested generator versions'
+    'ab5dcfb': 'move the tested generator markers to cja_auto_sdr 3.15.0 and aa_auto_sdr 1.27.0'
+    '84f4bb4': 'move the tested exporter markers to cja_auto_sdr 3.15.1 and aa_auto_sdr 1.27.1'
+    '955d6ae': 'move the tested exporter markers to cja_auto_sdr 3.16.0 and aa_auto_sdr 1.28.0'
+    '7e586f7': 'move the tested exporter markers to cja_auto_sdr 3.18.0 and aa_auto_sdr 1.29.1'
+  'It makes correct code faster, and no user reported a problem.':
+    'fd38271': 'skip off-screen finding layout via content-visibility'
+    'fc67e91': 'cache compiled templates and CSS at module level'
+    'd7c42e8': 'count synonym words in one tokenizing pass'
+    '2608dd3': 'skip the surrogate scan for ASCII strings'
+  'It changes a judgement (a severity, a threshold or a word list), and the old behavior was as designed.':
+    '1c2abf3': 'act on RUBRIC_AUDIT.md recommendations #3 and #5'
+    '35a57c8': 'demote ATTR-001/002 and NAME-001/003 from default packs'
+    'ebc5ac5': 'lower PORT-001 to low and test the pack on real aa_auto_sdr reports'
+  'It adds a feature, a document or evidence for a release.':
+    '0925d54': 'AA adapter, auto-detection, platform-specific rules (Phase 7)'
+    '3d45e0c': 'add SCH-008/009 — derived-field cycles + broken refs (CJA)'
+    '2d48eae': 'freeze v1.3.0 correctness outcomes and release identity (U6)'
+    '6e3693c': 'prepare published preview evidence for observation'
+    '5f91825': 'mark the 1.8.x line as the supported security line'
+  'It changes only the tests of a new feature, or how that feature declares its data.':
+    '4735db1': 'expose color pack literals safely'
+    '8b3831d': 'harden color pack accessibility tests'

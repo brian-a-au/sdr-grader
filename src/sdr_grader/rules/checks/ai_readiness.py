@@ -12,6 +12,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
+from sdr_grader.core.models import CalculatedMetric, Component
 from sdr_grader.render import Finding, FindingBlock
 from sdr_grader.rules.checks._helpers import (
     make_finding,
@@ -286,7 +287,7 @@ def check_cross_kind_name_collisions(impl: Implementation, ctx: RuleContext) -> 
     threshold = float(ctx.params.get("threshold", 0.05))
     derived_metrics = [c for c in impl.derived_fields if c.derived_kind == "metric"]
     derived_dimensions = [c for c in impl.derived_fields if c.derived_kind != "metric"]
-    sides = {
+    sides: dict[str, list[Component | CalculatedMetric]] = {
         "dimensions": [*impl.dimensions, *derived_dimensions],
         "metrics": [*impl.metrics, *derived_metrics, *impl.calculated_metrics],
     }

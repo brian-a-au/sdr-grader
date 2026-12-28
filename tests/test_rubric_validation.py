@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -1017,3 +1019,18 @@ def test_loader_choice_survives_an_unresolvable_path(monkeypatch):
     monkeypatch.setattr(Path, "resolve", fail_resolve)
 
     assert yaml_io._loader_for(BUNDLED_YAML[0]) is yaml_io._ConfigLoader
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0,
+    reason="needs POSIX permissions enforced for a non-root user",
+)
+def test_a_pack_folder_that_cannot_be_listed_is_not_an_empty_pack(tmp_path):
+    (tmp_path / "_meta.yaml").write_text(yaml.safe_dump(_valid_meta()), encoding="utf-8")
+    # The metadata can be opened by name, and the names of the rule files stay hidden.
+    tmp_path.chmod(0o100)
+    try:
+        with pytest.raises(RubricValidationError, match="could not read rubric pack directory"):
+            load_rubric(tmp_path)
+    finally:
+        tmp_path.chmod(0o700)

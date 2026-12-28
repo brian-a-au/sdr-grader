@@ -12,6 +12,9 @@ import unicodedata
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
+from sdr_grader.core.exceptions import InvalidSnapshotError
+from sdr_grader.core.structure_limits import validate_decoded_structure, validate_unicode_scalars
+from sdr_grader.input.json_io import DuplicateJSONKeyError, unique_object
 from sdr_grader.render import Finding, FindingBlock
 
 if TYPE_CHECKING:
@@ -113,14 +116,18 @@ def text_key(text: str) -> str:
     return normalize_text(text).replace(" ", "")
 
 
-def parse_platform_setting(value: Any) -> dict[str, Any] | None:
+def parse_platform_setting(
+    value: object, *, label: str = "platform setting"
+) -> dict[str, Any] | None:
     """Parse a CJA Data View setting value into a dict.
 
     `cja_auto_sdr` ships fields like `persistenceSetting` and
     `attributionSetting` as JSON-encoded strings (e.g.
     `'{"enabled": true, ...}'`) — or as the float `NaN` when the snapshot
     pandas pipeline encountered a missing value. Returns the parsed dict
-    on success, or `None` for any value the rule should skip.
+    on success, or `None` for any value the rule should skip. Text that is
+    JSON but repeats a key or exceeds the limits of embedded JSON is an
+    error, as it is for definitions and tags.
     """
     if value is None or value == "":
         return None
@@ -128,9 +135,15 @@ def parse_platform_setting(value: Any) -> dict[str, Any] | None:
         return value
     if isinstance(value, str):
         try:
-            parsed = json.loads(value)
+            parsed = json.loads(value, object_pairs_hook=unique_object)
         except json.JSONDecodeError:
             return None
+        except DuplicateJSONKeyError:
+            raise InvalidSnapshotError(f"{label} JSON contains duplicate object keys") from None
+        except (ValueError, RecursionError) as exc:
+            raise InvalidSnapshotError(f"{label} JSON exceeds decoder limits") from exc
+        validate_decoded_structure(parsed, label=label)
+        validate_unicode_scalars(parsed, label=label)
         return parsed if isinstance(parsed, dict) else None
     return None
 

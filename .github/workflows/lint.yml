@@ -38,6 +38,14 @@ jobs:
 
       - name: Lint
         run: uv run --locked ruff check
+
+      # These two stay in this job, because branch protection requires it by name.
+      - name: Types
+        run: uv run --locked mypy
+
+      - name: Contracts
+        run: uv run --locked python scripts/check_contracts.py
+
   actionlint:
     runs-on: ubuntu-latest
     timeout-minutes: 5

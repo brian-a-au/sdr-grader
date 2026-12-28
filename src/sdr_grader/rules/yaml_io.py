@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 from yaml.composer import Composer, ComposerError
@@ -30,6 +30,11 @@ class _BoundedComposer(Composer):
 
     _depth = 0
 
+    if TYPE_CHECKING:
+        # The loaders below inherit both from a parser.
+        def check_event(self, *choices: Any) -> bool: ...
+        def peek_event(self) -> Any: ...
+
     def compose_node(self, parent: Any, index: Any) -> Any:
         if self.check_event(yaml.AliasEvent):
             raise _AliasError(None, None, "aliases are not supported", self.peek_event().start_mark)
@@ -54,7 +59,7 @@ class _ConfigLoader(_BoundedComposer, yaml.SafeLoader):
 def _bundled_loader() -> type:
     """Return a loader that parses with libyaml, or the usual one without it."""
     try:
-        from yaml.cyaml import CParser
+        from yaml.cyaml import CParser  # type: ignore[attr-defined]
     except ImportError:
         return _ConfigLoader
 
@@ -88,7 +93,7 @@ def load_config_yaml(path: Path) -> Any:
     """Load a config YAML file; every failure is a RubricValidationError."""
     name = path.name
     try:
-        with path.open(encoding="utf-8") as handle:
+        with path.open(encoding="utf-8-sig") as handle:
             try:
                 loaded = yaml.load(handle, Loader=_loader_for(path))  # noqa: S506
             except UnicodeDecodeError:

@@ -10,7 +10,7 @@ renaming or removing them breaks the rule contract.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 Platform = Literal["cja", "aa"]
 ComponentType = Literal["metric", "dimension", "derived_field"]
@@ -31,7 +31,7 @@ class Component:
     modified_at: str | None
     owner: str | None
     tags: list[str] = field(default_factory=list)
-    platform_specific: dict[str, Any] = field(default_factory=dict)
+    platform_specific: dict[str, object] = field(default_factory=dict)
     # What a derived field is in the data view. None for other components, and
     # when the export does not say it.
     derived_kind: Literal["metric", "dimension"] | None = None
@@ -42,7 +42,7 @@ class Segment:
     id: str
     name: str
     description: str | None
-    definition: dict[str, Any]
+    definition: dict[str, object]
     nesting_depth: int
     container_types: list[str]
     references: list[str] = field(default_factory=list)
@@ -56,7 +56,7 @@ class Segment:
     # not-shared.
     approved: bool | None = None
     shared_to_count: int | None = None
-    platform_specific: dict[str, Any] = field(default_factory=dict)
+    platform_specific: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -72,7 +72,7 @@ class CalculatedMetric:
     id: str
     name: str
     description: str | None
-    formula: dict[str, Any]
+    formula: dict[str, object]
     formula_text: str
     attribution_model: str | None
     allocation: str | None
@@ -84,7 +84,7 @@ class CalculatedMetric:
     # Governance signals — see Segment.approved / Segment.shared_to_count.
     approved: bool | None = None
     shared_to_count: int | None = None
-    platform_specific: dict[str, Any] = field(default_factory=dict)
+    platform_specific: dict[str, object] = field(default_factory=dict)
     # Companion metadata only: canonical references remain authoritative for
     # relationships. Missing classification means unknown, including legacy models.
     reference_classifications: dict[str, ReferenceClassification] = field(default_factory=dict)
@@ -105,13 +105,13 @@ class Implementation:
     segments: list[Segment]
     calculated_metrics: list[CalculatedMetric]
     derived_fields: list[Component]
-    raw: dict[str, Any]
+    raw: dict[str, object]
     # Optional supplementary inputs (Launch property exports, Workspace project
     # exports, AEP governance API outputs, etc.) keyed by user-supplied name.
     # Rules read from this when the appropriate key is present; absent keys
     # are simply skipped so rules that need supplementary data can opt-in
     # gracefully.
-    supplementary_data: dict[str, Any] = field(default_factory=dict)
+    supplementary_data: dict[str, object] = field(default_factory=dict)
     # Runtime-derived evidence that another snapshot exists for this exact
     # platform + instance. None means the input mode could not establish
     # either presence or absence.

@@ -12,11 +12,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, Template
 from markupsafe import Markup
 
+from sdr_grader.core.timeparse import to_utc
 from sdr_grader.render.color_packs import ColorPack, resolve_color_pack
-from sdr_grader.render.dates import human_date, to_utc
+from sdr_grader.render.dates import human_date
 from sdr_grader.render.distribution import CATEGORY_DISPLAY
 from sdr_grader.render.renderer import (
     _renderer_color_value,
@@ -31,7 +32,7 @@ _STATIC = _RENDER_DIR / "static"
 
 
 @lru_cache(maxsize=1)
-def _template():
+def _template() -> Template:
     env = Environment(
         loader=FileSystemLoader(str(_TEMPLATES)),
         autoescape=True,
@@ -44,6 +45,7 @@ def _template():
 
 @lru_cache(maxsize=1)
 def _css() -> str:
+    # contract: allow SG06 a file of this package
     return (_STATIC / "report.css").read_text(encoding="utf-8") + "\n" + _trend_css()
 
 
@@ -58,8 +60,8 @@ class _CategoryTrace:
 def render_trend(trend: TrendReport, color_pack: str = "default") -> str:
     pack = resolve_color_pack(color_pack)
     template = _template()
-    css = Markup(_css())
-    color_pack_css = Markup(_serialize_renderer_color_css(pack))
+    css = Markup(_css())  # noqa: S704
+    color_pack_css = Markup(_serialize_renderer_color_css(pack))  # noqa: S704
     view = _build_view(trend, pack)
     return template.render(
         trend=view,
@@ -285,7 +287,7 @@ def _sparkline_svg_with_pack(
         severity_high = _renderer_color_value(color_pack, "severity-high")
 
     if not values:
-        return Markup(
+        return Markup(  # noqa: S704 only numbers and our own colors
             f'<svg viewBox="0 0 {width} {height}" '
             'xmlns="http://www.w3.org/2000/svg"></svg>'
         )
@@ -311,7 +313,7 @@ def _sparkline_svg_with_pack(
     elif values[-1] < 70:
         bar_color = severity_high
 
-    return Markup(
+    return Markup(  # noqa: S704 only numbers and our own colors
         f'<svg viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" '
         'role="img" aria-label="Trend sparkline">'
         f'<rect x="0" y="0" width="{width}" height="{height}" fill="none"/>'

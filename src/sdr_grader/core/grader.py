@@ -300,7 +300,7 @@ def _build_methodology(
     category_count = len(result.categories)
     sev_w = rubric.severity_weights
 
-    paragraphs = [
+    paragraphs: list[str | Markup] = [
         Markup(
             'This grade was produced by <span class="mono">sdr-grader</span> '
             'using the <span class="mono">{}@{}</span> '
@@ -358,15 +358,15 @@ def _build_methodology(
                     ),
                 )
             )
-    for rule_id, assessment in sorted((aa_assessments or {}).items()):
-        if assessment.not_assessed:
-            skipped.append(SkippedRules(ids=[rule_id], reason="Not assessed: " + assessment.reason))
+    for rule_id, admin in sorted((aa_assessments or {}).items()):
+        if admin.not_assessed:
+            skipped.append(SkippedRules(ids=[rule_id], reason="Not assessed: " + admin.reason))
         else:
             paragraphs.append(
                 Markup(
                     "{} assessed only declared targets: {}. Configuration agreement does not "
                     "verify runtime event-ID delivery or product binding."
-                ).format(rule_id, ", ".join(assessment.targets))
+                ).format(rule_id, ", ".join(admin.targets))
             )
     ossie_converters: set[str] = set()
     for rule_id, ossie in sorted((ossie_assessments or {}).items()):

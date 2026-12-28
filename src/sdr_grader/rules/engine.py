@@ -138,6 +138,7 @@ def run_rules(
     reference_assessments: dict[str, ReferenceAssessment] | None = None,
 ) -> list[Finding]:
     """Execute one resolved rule inventory for the implementation."""
+    rules: Sequence[RuleDefinition]
     if rule_inventory is None:
         resolution = resolve_rule_inventory(impl, rubric)
         rules = resolution.effective_rules
