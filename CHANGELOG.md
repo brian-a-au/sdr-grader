@@ -5,8 +5,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.13.0 — 2026-12-29
 
-A scoped public preview. Announcement remains on HOLD; see the
-[release record](docs/releases/1.13.0-readiness.md).
+Published December 29, 2026 as a scoped public preview. Announcement remains
+on HOLD; see the [release record](docs/releases/1.13.0-readiness.md).
 
 1.13.0 handles damaged input better. Snapshots without damaged values keep their
 grades. Some damaged snapshots get another grade or are now refused, so the
