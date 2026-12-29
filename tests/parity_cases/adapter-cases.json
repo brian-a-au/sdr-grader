@@ -766,6 +766,119 @@
       "snapshot": {"segments": {"segments": [{"segment_id": "s1", "nesting_depth": "deep"}]}},
       "expect": {"accepted": false},
       "differs": {"sdr-grader": {"accepted": true, "links": {}, "fields": {"segments": {"s1": {"nesting_depth": 0}}}, "reason": "A trend of the visualizer skips the snapshot, so that it charts no made-up value. The grader uses 0."}}
+    },
+    {
+      "name": "cja-names-and-types-that-are-not-text",
+      "platform": "cja",
+      "snapshot": {
+        "metrics": [
+          {"id": "metrics/a", "name": {"x": 1}, "title": "A", "dataType": ["int"], "type": "integer", "owner": true},
+          {"id": "metrics/b", "name": ["B"], "type": true, "owner": {"name": true, "id": 7}},
+          {"id": "metrics/c", "name": 7, "type": 8}
+        ],
+        "derived_fields": {"fields": [{"component_id": "d1", "component_name": true, "name": "D", "output_type": {}, "inferred_output_type": ["string"]}]},
+        "segments": {"segments": [{"segment_id": "s1", "segment_name": [], "name": {"x": 1}}]},
+        "calculated_metrics": {"metrics": [{"metric_id": "c1", "metric_name": false, "name": "C"}]}
+      },
+      "expect": {
+        "links": {},
+        "fields": {
+          "metrics": {
+            "metrics/a": {"name": "A", "data_type": "integer", "owner": null},
+            "metrics/b": {"name": "metrics/b", "data_type": null, "owner": "7"},
+            "metrics/c": {"name": "7", "data_type": "8"}
+          },
+          "derived_fields": {"d1": {"name": "D", "data_type": null}},
+          "segments": {"s1": {"name": "s1"}},
+          "calculated_metrics": {"c1": {"name": "C"}}
+        }
+      }
+    },
+    {
+      "name": "cja-id-that-is-not-text-leaves-the-next-key",
+      "platform": "cja",
+      "snapshot": {
+        "metrics": [{"id": ["metrics/a"], "component_id": "metrics/a"}, {"id": 7}],
+        "derived_fields": {"fields": [{"component_id": {"x": 1}, "id": "d1"}]},
+        "segments": {"segments": [{"segment_id": true, "id": "s1"}]},
+        "calculated_metrics": {"metrics": [{"metric_id": [], "id": "c1"}]}
+      },
+      "expect": {
+        "links": {},
+        "fields": {
+          "metrics": {"metrics/a": {"name": "metrics/a"}, "7": {"name": "7"}},
+          "derived_fields": {"d1": {"name": "d1"}},
+          "segments": {"s1": {"name": "s1"}},
+          "calculated_metrics": {"c1": {"name": "c1"}}
+        }
+      }
+    },
+    {
+      "name": "cja-id-that-is-an-object",
+      "platform": "cja",
+      "snapshot": {"dimensions": [{"id": {"x": 1}, "name": "Page"}]},
+      "expect": {"accepted": false}
+    },
+    {
+      "name": "cja-data-view-fields-that-are-not-text",
+      "platform": "cja",
+      "snapshot": {
+        "metadata": {"Data View ID": ["dv"], "data_view_id": "dv_example", "Data View Name": true, "Tool Version": {"x": 1}}
+      },
+      "expect": {
+        "links": {},
+        "fields": {"snapshot": {"snapshot": {"id": "dv_example", "name": "dv_example", "exporter_version": "unknown"}}}
+      }
+    },
+    {
+      "name": "cja-data-view-id-that-is-a-list",
+      "platform": "cja",
+      "snapshot": {"metadata": {"Data View ID": ["dv_example"], "Data View Name": "Example"}},
+      "expect": {"accepted": false}
+    },
+    {
+      "name": "aa-names-and-types-that-are-not-text",
+      "platform": "aa",
+      "snapshot": {
+        "report_suite": {"rsid": ["examplersid"], "RSID": "examplersid", "name": {"x": 1}},
+        "tool_version": true,
+        "metrics": [
+          {"id": "metrics/a", "name": ["A"], "type": {"x": 1}},
+          {"id": 7, "name": 8, "type": 9}
+        ],
+        "dimensions": [{"id": "variables/evar1", "name": "Campaign"}],
+        "classifications": [
+          {"parent": "variables/evar1", "name": ["Region"], "id": "region"},
+          {"parent": "variables/evar1", "name": true, "id": {"x": 1}}
+        ],
+        "segments": [{"id": "s1", "name": true, "owner_id": true}],
+        "calculated_metrics": [{"id": "c1", "name": {"x": 1}, "owner_id": 7}]
+      },
+      "expect": {
+        "links": {},
+        "fields": {
+          "snapshot": {"snapshot": {"id": "examplersid", "name": "examplersid", "exporter_version": "unknown"}},
+          "metrics": {
+            "metrics/a": {"name": "metrics/a", "data_type": null},
+            "7": {"name": "8", "data_type": "9"}
+          },
+          "dimensions": {"variables/evar1": {"tags": ["region"]}},
+          "segments": {"s1": {"name": "s1", "owner": null}},
+          "calculated_metrics": {"c1": {"name": "c1", "owner": "7"}}
+        }
+      }
+    },
+    {
+      "name": "aa-id-that-is-an-object",
+      "platform": "aa",
+      "snapshot": {"segments": [{"id": {"x": 1}, "name": "Mobile"}]},
+      "expect": {"accepted": false}
+    },
+    {
+      "name": "aa-report-suite-id-that-is-a-list",
+      "platform": "aa",
+      "snapshot": {"report_suite": {"rsid": ["examplersid"], "name": "Example"}},
+      "expect": {"accepted": false}
     }
   ]
 }
