@@ -51,7 +51,7 @@ def run(argv: list[str], folder: Path, stdin: bytes = b"") -> Run:
     made = {
         path.name: path.read_bytes().decode("utf-8", "replace")
         for path in sorted(folder.iterdir())
-        if path.is_file() and path.suffix in {".html", ".json"}
+        if path.suffix in {".html", ".json"} and os.path.isfile(path)
     }
     return Run(code, text.getvalue(), made)
 

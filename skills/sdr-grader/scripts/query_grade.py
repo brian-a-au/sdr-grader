@@ -7,6 +7,7 @@ import argparse
 import html
 import json
 import math
+import os
 import sys
 import unicodedata
 from dataclasses import dataclass
@@ -416,7 +417,7 @@ class _LoadError(Exception):
 
 def _load(path: str) -> dict[str, Any]:
     source = Path(path)
-    if not source.is_file():
+    if not os.path.isfile(source):
         raise _LoadError(f"file not found: {path}")
     try:
         with source.open("rb") as handle:

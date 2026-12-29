@@ -14,6 +14,7 @@ See docs/RUBRIC_FORMAT.md for the YAML shapes.
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -80,7 +81,7 @@ def load_rubric(pack_dir: str | Path) -> Rubric:
     """Load and validate a rubric pack from disk."""
     _import_all_checks()
     pack_path = Path(pack_dir)
-    if not pack_path.is_dir():
+    if not os.path.isdir(pack_path):
         raise RubricValidationError(f"rubric pack directory not found: {pack_path}")
 
     meta = _load_meta(pack_path)
@@ -113,7 +114,7 @@ def load_rubric(pack_dir: str | Path) -> Rubric:
 
 def _load_meta(pack_path: Path) -> dict[str, Any]:
     meta_path = pack_path / "_meta.yaml"
-    if not meta_path.exists():
+    if not os.path.exists(meta_path):
         raise RubricValidationError(f"missing required _meta.yaml in {pack_path}")
     meta = load_config_yaml(meta_path)
     if not isinstance(meta, dict):

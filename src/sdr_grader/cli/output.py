@@ -10,6 +10,8 @@ import unicodedata
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
+from sdr_grader.core.paths import entry_mode, is_regular_file
+
 MAX_DERIVED_LEAF_BYTES = 120
 _SAFE_TOKEN_RE = re.compile(r"[^A-Za-z0-9._-]+")
 _SEPARATOR_RE = re.compile(r"[-_.]{2,}")
@@ -81,9 +83,9 @@ def validate_output_paths(
     identities: list[Path] = []
     for path in planned:
         try:
-            if path.is_symlink():
+            if os.path.islink(path):
                 raise OutputPathError("output target must not be a symlink")
-            if path.exists() and not path.is_file():
+            if entry_mode(path) is not None and not is_regular_file(path):
                 raise OutputPathError("output target must be a regular file")
             identity = path.resolve(strict=False)
             repeated = any(_same_location(identity, other) for other in identities)
@@ -117,13 +119,13 @@ def _same_location(left: Path, right: Path) -> bool:
         return True
     if _folded(left.name) != _folded(right.name) or left == left.parent or right == right.parent:
         return False
-    left_exists = left.exists()
-    if left_exists != right.exists():
+    left_exists = os.path.exists(left)
+    if left_exists != os.path.exists(right):
         return False
     if left_exists:
         return left.samefile(right)
     if left.name != right.name:
-        existing = next(parent for parent in left.parents if parent.exists())
+        existing = next(parent for parent in left.parents if os.path.exists(parent))
         if not _disk_keeps_one_entry(existing, left.name, right.name):
             return False
     return _same_location(left.parent, right.parent)
@@ -133,7 +135,7 @@ def _disk_keeps_one_entry(directory: Path, left: str, right: str) -> bool:
     """Ask the disk of ``directory`` whether two new names would be one entry."""
     with tempfile.TemporaryDirectory(prefix=".sdr-grader-", dir=directory) as probe:
         (Path(probe) / left).touch()
-        return (Path(probe) / right).exists()
+        return os.path.exists(Path(probe) / right)
 
 
 def _folded(name: str) -> str:
@@ -176,10 +178,10 @@ def _stage_path(destination: Path) -> Path:
 
 
 def _clean_stale_stage(stage: Path) -> None:
-    if stage.is_symlink():
+    if os.path.islink(stage):
         raise OSError("staging path must not be a symlink")
-    if stage.exists():
-        if not stage.is_file():
+    if entry_mode(stage) is not None:
+        if not is_regular_file(stage):
             raise OSError("staging path must be a regular file")
         stage.unlink()
 
@@ -199,7 +201,7 @@ def _write_stage(stage: Path, content: str) -> None:
 def _cleanup_stages(stages: Iterable[Path]) -> None:
     for stage in stages:
         try:
-            if stage.is_file() and not stage.is_symlink():
+            if os.path.isfile(stage) and not os.path.islink(stage):
                 stage.unlink()
         except OSError:
             pass

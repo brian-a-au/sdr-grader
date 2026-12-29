@@ -7,6 +7,7 @@ HTML; the JSON serializer can write it to disk for downstream tooling.
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -39,7 +40,7 @@ def build_trend_report(
     different platforms in the same directory raises InvalidSnapshotError.
     """
     directory = Path(directory)
-    if not directory.is_dir():
+    if not os.path.isdir(directory):
         raise InvalidSnapshotError(f"trend input must be a directory: {directory}")
 
     candidates = list_snapshot_candidates(directory)

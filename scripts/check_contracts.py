@@ -29,9 +29,14 @@ RULES = {
     "SG07": "this layer may not import that one (AGENTS.md, architectural rules)",
     "SG08": "a template may mark only its own style sheet as safe",
     "SG09": "a template uses a CSS class that no style sheet defines",
+    "SG10": (
+        "for a path out of reach this raises before Python 3.14 and says no after; use "
+        "os.path to say no, or core.paths to raise"
+    ),
 }
 _ALLOW = re.compile(r"#\s*contract:\s*allow\s+(SG\d\d)\s+\S")
 _LOCALE_DIRECTIVE = re.compile(r"%[-#]?[aAbBcxXpZ]")
+_PATH_TESTS = {"exists", "is_dir", "is_file", "is_symlink"}
 _WHOLE_PERCENT = re.compile(r"\.0?%$")
 
 # What each layer may import of the package. Every layer has to be here.
@@ -82,6 +87,8 @@ def _calls(tree: ast.AST) -> Iterator[Problem]:
                 yield node.lineno, "SG04", method
         if method in {"glob", "rglob"} and isinstance(node.func, ast.Attribute):
             yield node.lineno, "SG05", method
+        if method in _PATH_TESTS and "." in name and name != "os.path.exists":
+            yield node.lineno, "SG10", method
         if method in {"read_text", "open", "decode"}:
             named = _constant(given.get("encoding"))
             first = _constant(node.args[0]) if node.args else None
