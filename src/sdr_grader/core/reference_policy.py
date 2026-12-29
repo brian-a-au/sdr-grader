@@ -69,6 +69,8 @@ def assess_references(
     Known IDs deliberately use the existing untyped inventory union. The policy
     applies afterward, only with an explicit boolean opt-in and unambiguous
     normalized segment typing on a uniquely identified calculated metric.
+    A shortened ID that is not known is no candidate, because a missing
+    component and an existing one look the same.
     """
     if check_name not in REFERENCE_CHECKS:
         raise ValueError(f"unsupported reference check: {check_name!r}")
@@ -94,13 +96,17 @@ def assess_references(
         for segment in impl.segments:
             for ref in segment.references:
                 candidate = ReferenceCandidate("segment", segment.id, ref)
-                found = ref in known or is_platform_built_in(impl.platform, ref)
-                (resolved if found else scoring).append(candidate)
+                if ref in known or is_platform_built_in(impl.platform, ref):
+                    resolved.append(candidate)
+                elif ref not in segment.shortened_references:
+                    scoring.append(candidate)
     for cm in impl.calculated_metrics:
         for ref in cm.references:
             candidate = ReferenceCandidate("calc_metric", cm.id, ref)
             if ref in known or is_platform_built_in(impl.platform, ref):
                 resolved.append(candidate)
+                continue
+            if ref in cm.shortened_references:
                 continue
             classification = cm.reference_classifications.get(ref)
             if (

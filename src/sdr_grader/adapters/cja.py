@@ -386,7 +386,7 @@ def _calc_metric_from_record(
     formula_text = (
         _text(record.get("formula_summary")) or _text(record.get("definition_summary")) or ""
     )
-    references = _inventory_references(formula, record, segment=False)
+    references, shortened = _inventory_references(formula, record, segment=False)
     complexity = _safe_float(record.get("complexity_score"))
 
     attribution_model, allocation = _extract_attribution(formula)
@@ -431,18 +431,23 @@ def _calc_metric_from_record(
         approved=_governance_approved(record),
         shared_to_count=_governance_shared_to_count(record),
         platform_specific=platform_specific,
+        shortened_references=shortened,
     )
 
 
 def _inventory_references(
     definition: dict[str, object], record: dict[str, object], *, segment: bool
-) -> list[str]:
+) -> tuple[list[str], frozenset[str]]:
     """Retain typed definition IDs and reconcile exporter summary spellings.
+
+    Return the references, and those of them that are only a shortened ID.
 
     cja_auto_sdr 3.11.7/3.12.0 abbreviates summaries to the final slash (or
     dot) part. Only a unique typed reference *in this definition and kind*
     establishes that abbreviation. Inventory suffix matches are not aliases.
     Independent summary evidence survives absent/partial/unknown definitions.
+    Every ID of a CJA metric or dimension has a slash, so an entry without one
+    is shortened. The IDs of segments have none, and nothing marks a short one.
     """
     typed: dict[str, set[str]] = {"metric": set(), "dimension": set(), "segment": set()}
 
@@ -485,6 +490,7 @@ def _inventory_references(
     if segment:
         fields.update(dimension_references="dimension", other_segment_references="segment")
     refs = set().union(*typed.values())
+    whole = set(refs)
     for field, kind in fields.items():
         abbreviations: dict[str, set[str]] = {}
         for ref in typed[kind]:
@@ -494,18 +500,21 @@ def _inventory_references(
             matches = abbreviations.get(ref, set())
             if ref in typed[kind] or len(matches) != 1:
                 refs.add(ref)
+                if kind == "segment":
+                    whole.add(ref)
             else:
                 refs.update(matches)
     if not segment:
         # cja_auto_sdr writes short names here, and the definition already gives
-        # their full IDs. A short name that no definition explains would only be
-        # reported as a broken reference, so just full IDs count.
+        # their full IDs. Without one, a short name does not say which dimension is
+        # meant, so just full IDs count.
         refs.update(
             ref
             for ref in _inventory_ref_list(record.get("dimension_references"))
             if ref.startswith(("variables/", "dimensions/"))
         )
-    return sorted(refs)
+    shortened = frozenset(ref for ref in refs - whole if "/" not in ref)
+    return sorted(refs), shortened
 
 
 def _calc_segment_reference_id(value: object) -> str:
@@ -631,7 +640,7 @@ def _segment_from_record(record: dict[str, object], *, index: int | None = None)
     else:
         nesting_depth = _safe_int(record.get("nesting_depth"))
     container_types = _extract_container_types(record.get("container_type"), definition)
-    references = _inventory_references(definition, record, segment=True)
+    references, shortened = _inventory_references(definition, record, segment=True)
 
     handled = {
         "segment_id",
@@ -670,6 +679,7 @@ def _segment_from_record(record: dict[str, object], *, index: int | None = None)
         approved=_governance_approved(record),
         shared_to_count=_governance_shared_to_count(record),
         platform_specific=platform_specific,
+        shortened_references=shortened,
     )
 
 

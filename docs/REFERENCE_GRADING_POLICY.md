@@ -41,7 +41,8 @@ existing duplicate-segment validation remains unchanged.
 | `metric/name`, `event/name`, `attr/name` | Metric, metric, dimension: remain scoring candidates |
 | Exact ID typed as segment in definition but metric in a legacy summary | Definition wins; the summary cannot grant or block eligibility |
 | Existing unique same-kind summary abbreviation reconciliation | Keep the already-established canonical association |
-| Summary-only or independent ambiguous summary abbreviation | Unknown, retain existing scoring |
+| Summary-only or independent ambiguous summary abbreviation of a CJA metric or dimension, i.e., an entry without a slash | No candidate, unless it is itself a known ID: it does not say which component is meant |
+| Summary-only entry of a CJA segment list, or any other full ID | Unknown, retain existing scoring |
 | AA bare namespaced strings in `args`, including `segments/…` | Untyped; ID shape never establishes eligibility |
 | Missing, empty, invalid optional definition; legacy normalized model without metadata | Unknown; preserve existing fallback and scoring |
 | Same ID typed segment plus another kind or untyped operand | Conflicting/unknown; no exemption |
