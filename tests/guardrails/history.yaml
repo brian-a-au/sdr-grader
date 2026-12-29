@@ -464,6 +464,12 @@ bugs:
   - fix: '672e825'
     bug: 'report a path that cannot be reached instead of crashing'
     caught_by: [SG10, unreachable-paths, unreachable-links]
+  - fix: 'cec5805'
+    bug: "leave the names of Adobe's CJA components out of NAME-004"
+    caught_by: [built-ins-cja]
+  - fix: '944a049'
+    bug: 'report no shortened name as a broken reference'
+    caught_by: [short-names]
 
 # Commits that are called fixes, or look like fixes, and repaired no bug, by the reason.
 left_out:
