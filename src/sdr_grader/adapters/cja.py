@@ -26,6 +26,7 @@ from sdr_grader.core.models import (
     ReferenceClassification,
     Segment,
 )
+from sdr_grader.core.reference_policy import CJA_CORE_METRICS
 from sdr_grader.core.segment_identity import validate_segment_identities
 from sdr_grader.core.structure_limits import (
     validate_decoded_structure,
@@ -164,17 +165,10 @@ def exported_instance_id(snapshot: dict[str, object]) -> str | None:
 def _available_reference_ids(dimensions: list[Component]) -> set[str]:
     """CJA API IDs remain legacy-named even when the UI uses new labels.
 
-    These core metrics exist independently of the exported inventory. Keep
+    The core metrics exist independently of the exported inventory. Keep
     aliases namespace-specific: a metric must not resolve a dimension ID.
-    https://developer.adobe.com/cja-apis/docs/endpoints/metrics/
     """
-    available = {
-        "metrics/occurrences",  # Events
-        "metrics/visits",  # Sessions
-        "metrics/visitors",  # People
-    }
-    available.update(_reference_aliases(dimensions))
-    return available
+    return {*CJA_CORE_METRICS, *_reference_aliases(dimensions)}
 
 
 def _reference_aliases(dimensions: list[Component]) -> dict[str, str]:
