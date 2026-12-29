@@ -573,7 +573,7 @@ def _extract_aa_segment_refs(definition: object) -> list[str]:
 # and the historical compatibility corpus; snapshot declarations alone do not
 # establish this marker. Undeclared versions stay unknown and do not warn.
 # The compatibility policy warns about newer declared versions, never refuses.
-TESTED_THROUGH_GENERATOR_VERSION = "1.29.1"
+TESTED_THROUGH_GENERATOR_VERSION = "1.29.2"
 
 
 # aa_auto_sdr writes `fetch_status` entries only for component families whose
