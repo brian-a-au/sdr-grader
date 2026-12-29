@@ -32,6 +32,7 @@ from typing import Any, BinaryIO
 
 from sdr_grader.core.exceptions import InvalidSnapshotError
 from sdr_grader.core.interrupts import hold_interrupts
+from sdr_grader.core.paths import is_regular_file
 from sdr_grader.input.json_io import DuplicateJSONKeyError, unique_object
 
 # Upstream tools make live Adobe API calls; a stalled connection should
@@ -320,7 +321,7 @@ def _shell_out(
 def _read_generated_json(*, tool: str, output_dir: Path) -> bytes:
     try:
         json_outputs = [
-            path for path in output_dir.iterdir() if path.match("*.json") and path.is_file()
+            path for path in output_dir.iterdir() if path.match("*.json") and is_regular_file(path)
         ]
     except OSError:
         raise InvalidSnapshotError(

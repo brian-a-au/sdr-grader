@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import os
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn
@@ -94,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.suppress_config:
         suppression_path = Path(args.suppress_config)
-        if not suppression_path.exists():
+        if not os.path.exists(suppression_path):
             say(
                 f"error: suppression config not found: {suppression_path}",
             )
@@ -164,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
         return RUNTIME_ERROR
 
     # In a folder the grader chose the file, so an error about it has to name it.
-    chosen = f"{source}: " if args.snapshot and Path(args.snapshot).is_dir() else ""
+    chosen = f"{source}: " if args.snapshot and os.path.isdir(args.snapshot) else ""
     try:
         impl = _adapt_snapshot(snapshot, source=source, platform_override=args.platform)
     except (InvalidSnapshotError, UnknownPlatformError) as exc:
@@ -175,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
         impl.adapter_version,
     )
 
-    if args.snapshot and Path(args.snapshot).is_dir():
+    if args.snapshot and os.path.isdir(args.snapshot):
         from sdr_grader.input.history import matching_snapshot_sibling_exists
 
         impl.history_present = matching_snapshot_sibling_exists(
@@ -406,7 +407,7 @@ def _attach_extra_inputs(impl: Implementation, raw_specs: list[str]) -> None:
         if not key:
             raise InvalidSnapshotError(f"--extra-input has empty KEY in {spec!r}")
         path = Path(path_str.strip())
-        if not path.is_file():
+        if not os.path.isfile(path):
             raise InvalidSnapshotError(f"--extra-input {key}: file not found at {path}")
         try:
             text = path.read_text(encoding="utf-8-sig")
@@ -480,7 +481,7 @@ def _run_trend(
         say("error: --trend requires a snapshot directory path")
         return RUNTIME_ERROR
     directory = Path(args.snapshot)
-    if not directory.is_dir():
+    if not os.path.isdir(directory):
         say(
             f"error: --trend requires a directory; {directory} is not one",
         )
@@ -566,7 +567,7 @@ def _load_snapshot_for_args(args: argparse.Namespace) -> tuple[dict[str, Any], s
         args.dataview
         or args.rsid
         or args.snapshot == STDIN_TOKEN
-        or (Path(args.snapshot).exists() and not Path(args.snapshot).is_dir())
+        or (os.path.exists(args.snapshot) and not os.path.isdir(args.snapshot))
     ):
         raise InvalidSnapshotError("--at requires a snapshot directory")
     # Without --profile the generator call is the same as before the option
@@ -577,7 +578,7 @@ def _load_snapshot_for_args(args: argparse.Namespace) -> tuple[dict[str, Any], s
     if args.rsid:
         return shell_aa(args.rsid, **profile_options)
     # Mode 1, 2, or 4 — handled by the loader.
-    if args.snapshot != STDIN_TOKEN and not Path(args.snapshot).exists():
+    if args.snapshot != STDIN_TOKEN and not os.path.exists(args.snapshot):
         # Preserve the historical "snapshot file not found" message for the
         # explicit-file failure mode.
         raise InvalidSnapshotError(f"snapshot file not found: {args.snapshot}")
@@ -592,7 +593,7 @@ def _load_snapshot_for_args(args: argparse.Namespace) -> tuple[dict[str, Any], s
 def _resolve_rubric_dir(args: argparse.Namespace) -> Path | None:
     if args.rubric:
         path = Path(args.rubric)
-        if not path.is_dir():
+        if not os.path.isdir(path):
             say(f"error: rubric directory not found: {path}")
             return None
         return path
@@ -611,9 +612,7 @@ def _resolve_rubric_dir(args: argparse.Namespace) -> Path | None:
 
 def _bundled_pack_names() -> list[str]:
     return sorted(
-        entry.name
-        for entry in BUNDLED_PACKS_DIR.iterdir()
-        if entry.is_dir() and (entry / "_meta.yaml").is_file()
+        entry.name for entry in BUNDLED_PACKS_DIR.iterdir() if os.path.isfile(entry / "_meta.yaml")
     )
 
 
@@ -665,7 +664,7 @@ def _read_paths_for_args(
     if args.snapshot and args.snapshot != STDIN_TOKEN:
         snapshot_path = Path(args.snapshot)
         paths.append(snapshot_path)
-        if snapshot_path.is_dir():
+        if os.path.isdir(snapshot_path):
             paths.extend(list_snapshot_candidates(snapshot_path))
     for spec in args.extra_input:
         if "=" in spec:

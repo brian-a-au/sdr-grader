@@ -54,6 +54,10 @@ SAMPLES = {
         ["path.read_text(encoding='utf-8')", "data.decode('utf-8')", "path.open(encoding='utf-8')"],
         ["path.read_text(encoding='utf-8-sig')", "path.open('w', encoding='utf-8')"],
     ),
+    "SG10": (
+        ["Path(name).exists()", "path.is_dir()", "path.is_file()", "path.is_symlink()"],
+        ["os.path.exists(path)", "os.path.isfile(path)"],
+    ),
     "SG07": (["import sdr_grader.rules.engine"], ["import sdr_grader.core.models"]),
 }
 TEMPLATE_SAMPLES = {

@@ -13,6 +13,7 @@ methodology can record where the data came from.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from datetime import UTC, datetime
@@ -20,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from sdr_grader.core.exceptions import InvalidSnapshotError
+from sdr_grader.core.paths import is_regular_file
 from sdr_grader.core.timeparse import parse_timestamp
 from sdr_grader.input.json_io import DuplicateJSONKeyError, unique_object
 
@@ -58,9 +60,9 @@ def load_snapshot(path_or_token: str, *, at: str | None = None) -> tuple[dict[st
     if path_or_token == STDIN_TOKEN:
         return _load_stdin()
     p = Path(path_or_token)
-    if p.is_dir():
+    if os.path.isdir(p):
         return _load_from_directory(p, at=at)
-    if p.is_file():
+    if os.path.isfile(p):
         return _load_from_file(p)
     raise InvalidSnapshotError(f"snapshot path not found: {path_or_token}")
 
@@ -130,7 +132,7 @@ def list_snapshot_candidates(directory: Path) -> list[Path]:
     # matches instead, which reported an unreadable directory as empty.
     try:
         return sorted(
-            p for p in Path(directory).iterdir() if p.name.endswith(".json") and p.is_file()
+            p for p in Path(directory).iterdir() if p.name.endswith(".json") and is_regular_file(p)
         )
     except OSError as exc:
         raise InvalidSnapshotError(

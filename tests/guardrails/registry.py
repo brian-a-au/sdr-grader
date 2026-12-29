@@ -14,6 +14,7 @@ from guardrails import (
     forms,
     hostile,
     packs,
+    paths,
     privacy,
     rules,
     stability,
@@ -58,6 +59,7 @@ def guards() -> dict[str, Guard]:
         "file-names": filenames.problems,
         "foreign-locale": encodings.foreign_locale,
         "foreign-rules": surfaces.foreign_rules,
+        "half-published": paths.half_published,
         "hash-seeds": stability.hash_seeds,
         "ids-are-no-names": rules.ids_are_no_names,
         "large-exports": forms.large_exports,
@@ -89,5 +91,7 @@ def guards() -> dict[str, Guard]:
         "timestamps": evidence.timestamps,
         "trend-agrees": cli.trend_agrees,
         "trend-shapes": surfaces.trend_shapes,
+        "unreachable-links": paths.unreachable_links,
+        "unreachable-paths": paths.unreachable_paths,
     }
     return {**found, **plain}

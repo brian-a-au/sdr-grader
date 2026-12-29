@@ -14,6 +14,13 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   longer stops the grader with a traceback. The same is true for a very deep
   `last_updated_at` in an `sdr` extra input on Python 3.11.
 - `--distribution-data` rejects a file with a repeated key.
+- A path that the system cannot reach, for example in a folder without permission or
+  with a name that is too long, now gives an error message. Before, it stopped the
+  grader with a traceback on Python 3.11 to 3.13.
+- On Python 3.14, a linked snapshot or a linked `.sdr-grader.yaml` that cannot be
+  reached is now an error. Before, the grader left it out, which could change the
+  grade. If one of two output files cannot be written because of its name, the other
+  one is no longer written.
 - New checks run in CI: strict types, more lint rules, contract rules and guards. The
   [guardrails guide](docs/GUARDRAILS.md) describes them.
 

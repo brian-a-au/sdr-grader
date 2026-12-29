@@ -8,6 +8,7 @@ docs/LEADERBOARDS.md.
 from __future__ import annotations
 
 import json
+import os
 from math import isfinite
 from pathlib import Path
 from typing import Any
@@ -39,7 +40,7 @@ BUNDLED_PATH = Path(__file__).resolve().parent.parent / "data" / "distribution.j
 def load_distribution_data(path: str | Path | None = None) -> dict[str, Any]:
     """Read a distribution data JSON file (or the bundled default)."""
     p = Path(path) if path else BUNDLED_PATH
-    if not p.exists():
+    if not os.path.exists(p):
         raise InvalidSnapshotError(f"distribution data file not found: {p}")
     try:
         raw = p.read_bytes()

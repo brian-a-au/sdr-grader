@@ -12,7 +12,7 @@ Use the first kind that can catch the bug.
 |---|---|---|
 | Types | `[tool.mypy]` in `pyproject.toml` | `Lint` |
 | Lint rules | `[tool.ruff.lint]` in `pyproject.toml` | `Lint` |
-| Contract rules, SG01 to SG09 | `scripts/check_contracts.py` | `Lint` |
+| Contract rules, SG01 to SG10 | `scripts/check_contracts.py` | `Lint` |
 | Guards and workflow rules | `tests/guardrails/`, run by `tests/test_guardrails.py` | `Tests` |
 
 **Types.** The package is checked in strict mode. The adapters and the model may not

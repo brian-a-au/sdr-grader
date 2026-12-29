@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from sdr_grader.core.exceptions import RubricValidationError
+from sdr_grader.core.paths import entry_mode
 from sdr_grader.render import Finding
 from sdr_grader.rules.params import reject_unknown_keys
 from sdr_grader.rules.rubric import VALID_SEVERITIES, Rubric, _validate_identifier
@@ -60,8 +61,12 @@ class Suppression:
 def load_suppression(path: str | Path) -> Suppression:
     """Load a suppression YAML file. Missing file -> empty Suppression."""
     p = Path(path)
-    if not p.exists():
-        return Suppression()
+    try:
+        if entry_mode(p) is None:
+            return Suppression()
+    except OSError as exc:
+        # Without its suppressions the project would get another grade.
+        raise RubricValidationError(f"{p.name}: could not read YAML") from exc
     raw = load_config_yaml(p)
     if not isinstance(raw, dict):
         raise RubricValidationError(
