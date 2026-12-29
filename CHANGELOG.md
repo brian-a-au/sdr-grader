@@ -3,24 +3,50 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.13.0 — 2026-12-29
 
-- A rubric pack folder that cannot be listed is now an error. Before, the grader read
-  it as a pack without rules and gave a perfect grade.
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.13.0-readiness.md).
+
+1.13.0 handles damaged input better. Snapshots without damaged values keep their
+grades. Some damaged snapshots get another grade or are now refused, so the
+`--fail-below` result and the exit code can change for them.
+
+**Grades that change**
+
 - A name, data type, owner ID, tool version or classification name that is a list, an
   object, a boolean or NaN is now a missing value. Before, the report showed it as
-  Python text, for example `{'x': 1}`.
+  Python text, for example `{'x': 1}`. Components with such names no longer count as
+  duplicates of each other. This changes the results of SCH-001, AIR-006 and AIR-008,
+  and the grade can go up.
+
+**Input that is now refused**
+
+The exit code is 1, and 3 for a rubric pack or a `.sdr-grader.yaml`.
+
+- A snapshot in which the ID of the data view, the report suite or a component is a
+  list, an object, a boolean or NaN. Before, the Python text became the ID.
+- A `persistenceSetting` or `attributionSetting` whose JSON repeats a key. Before, the
+  last value was used.
+- A rubric pack folder that cannot be listed. Before, the grader read it as a pack
+  without rules and gave a perfect grade.
+- A `--distribution-data` file with a repeated key.
+- On Python 3.14, a linked snapshot or a linked `.sdr-grader.yaml` that cannot be
+  reached. Before, the grader left it out, which could change the grade.
+
+**Other fixes**
+
 - A `persistenceSetting` or `attributionSetting` with very deep or very large JSON no
   longer stops the grader with a traceback. The same is true for a very deep
   `last_updated_at` in an `sdr` extra input on Python 3.11.
-- `--distribution-data` rejects a file with a repeated key.
 - A path that the system cannot reach, for example in a folder without permission or
   with a name that is too long, now gives an error message. Before, it stopped the
   grader with a traceback on Python 3.11 to 3.13.
-- On Python 3.14, a linked snapshot or a linked `.sdr-grader.yaml` that cannot be
-  reached is now an error. Before, the grader left it out, which could change the
-  grade. If one of two output files cannot be written because of its name, the other
-  one is no longer written.
+- On Python 3.14, if one of two output files cannot be written because of its name, the
+  other one is no longer written.
+
+**Development**
+
 - New checks run in CI: strict types, more lint rules, contract rules and guards. The
   [guardrails guide](docs/GUARDRAILS.md) describes them.
 
