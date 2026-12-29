@@ -387,6 +387,38 @@ def test_semantic_consistency_ignores_names_of_aa_built_in_components():
     assert check_semantic_consistency(_impl(dimensions=[*built_in, custom]), _ctx("NAME-004")) == []
 
 
+@pytest.mark.parametrize(
+    ("family", "cid", "name", "own"),
+    [
+        ("metrics", "metrics/visits", "Sessions", "Visit Depth"),
+        ("metrics", "metrics/adobe_sessionstarts", "Session Starts", "Visit Depth"),
+        ("dimensions", "variables/adobe_event_depth", "Page Depth", "Screen Type"),
+        ("dimensions", "variables/timepartdayofweek", "Page Day", "Screen Type"),
+    ],
+)
+def test_semantic_consistency_ignores_names_of_cja_built_in_components(family, cid, name, own):
+    """The word that Adobe chose is no second word of the customer."""
+    built_in = _component(1, name=name, cid=cid)
+    custom = _component(2, name=own, cid=f"{family}/own")
+    impl = _impl(**{family: [built_in, custom]})
+    impl.platform = "cja"
+    assert check_semantic_consistency(impl, _ctx("NAME-004")) == []
+    # The same names on components of the customer still count.
+    impl = _impl(**{family: [_component(1, name=name, cid=f"{family}/other"), custom]})
+    impl.platform = "cja"
+    assert len(check_semantic_consistency(impl, _ctx("NAME-004"))) == 1
+
+
+def test_semantic_consistency_reads_cja_names_whose_ids_only_look_built_in():
+    metrics = [
+        _component(1, name="Sessions", cid="metrics/visits_custom"),
+        _component(2, name="Visit Depth", cid="metrics/depth"),
+    ]
+    impl = _impl(metrics=metrics)
+    impl.platform = "cja"
+    assert len(check_semantic_consistency(impl, _ctx("NAME-004"))) == 1
+
+
 def test_semantic_consistency_still_reports_names_the_customer_chose():
     dims = [
         _component(1, name="Page Type", cid="variables/evar1"),

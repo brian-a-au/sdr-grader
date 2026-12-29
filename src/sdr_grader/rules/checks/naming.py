@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from markupsafe import Markup
 
-from sdr_grader.core.reference_policy import is_platform_built_in
+from sdr_grader.core.reference_policy import is_platform_built_in, is_supplied_by_adobe
 from sdr_grader.render import Finding, FindingBlock
 from sdr_grader.rules.checks._helpers import (
     all_components,
@@ -375,12 +375,11 @@ def _names_haystack(impl: Implementation) -> str:
     """Join the names that the customer chose.
 
     An ID is not a name: CJA keeps ``metrics/visits`` for the metric it calls
-    Sessions. The AA adapter marks built-in components, which a customer cannot
-    rename. A component without the mark is not a built-in one.
+    Sessions. Neither is that name a choice of the customer.
     """
     parts: list[str] = []
     for c in all_components(impl):
-        if c.platform_specific.get("aa_builtin") is not True:
+        if not is_supplied_by_adobe(impl, c):
             parts.append(c.name)
     for s in impl.segments:
         parts.append(s.name)

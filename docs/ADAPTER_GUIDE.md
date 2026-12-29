@@ -173,8 +173,11 @@ component, including other numbered IDs such as `pageeventvarN`, which Adobe
 ships and a customer cannot rename. The `hierN` shape was not seen in a real
 capture. The `duplicate_component_names` check reads it when
 `ignore_builtin_only` is set, and the `semantic_consistency` check leaves out the
-names of components marked `true`. CJA components do not carry the key, and a
-component without it is not treated as built-in.
+names of components marked `true`. CJA components do not carry the key, because
+their ID shows whether Adobe supplies them. To leave out what the customer did not
+choose, a check asks `is_supplied_by_adobe` in `core/reference_policy.py`, which
+covers both platforms. A renamed CJA component of Adobe also counts as Adobe's,
+because an export does not say whether its name was changed.
 
 ## Platform integration checklist
 

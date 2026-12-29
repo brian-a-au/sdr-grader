@@ -12,12 +12,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
-from sdr_grader.core.models import Implementation
+from sdr_grader.core.models import Component, Implementation
 
 POLICY_PARAM = "exclude_unresolved_calculated_metric_segments"
 REFERENCE_CHECKS = frozenset({"broken_references", "calc_formula_broken_refs"})
-# CJA components that every data view has and no export lists. Customer
-# dimensions also live under variables/, so only clear Adobe names are here.
+# CJA metrics that every data view has. Their IDs carry the names of Adobe
+# Analytics; the data view calls them Events, Sessions and People.
+# https://developer.adobe.com/cja-apis/docs/endpoints/metrics/
+CJA_CORE_METRICS = frozenset({"metrics/occurrences", "metrics/visits", "metrics/visitors"})
+# More CJA components that every data view has. Customer dimensions also live
+# under variables/, so only clear Adobe names are here.
 _CJA_BUILT_IN = re.compile(
     r"(?:metrics/adobe_|(?:dimensions|variables)/(?:adobe_|daterange|timepart))", re.IGNORECASE
 )
@@ -42,8 +46,19 @@ class ReferenceAssessment:
 
 
 def is_platform_built_in(platform: str, ref: str) -> bool:
-    """Return whether ``ref`` names an Adobe component that an export leaves out."""
-    return platform == "cja" and _CJA_BUILT_IN.match(ref) is not None
+    """Return whether ``ref`` is the ID of a CJA component that Adobe supplies."""
+    return platform == "cja" and (ref in CJA_CORE_METRICS or _CJA_BUILT_IN.match(ref) is not None)
+
+
+def is_supplied_by_adobe(impl: Implementation, component: Component) -> bool:
+    """Return whether Adobe, and not the customer, made ``component`` and named it.
+
+    On CJA its ID shows that. The AA adapter marks such a component, and one
+    without the mark is the customer's.
+    """
+    return component.platform_specific.get("aa_builtin") is True or is_platform_built_in(
+        impl.platform, component.id
+    )
 
 
 def assess_references(

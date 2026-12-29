@@ -3,6 +3,16 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+**Grades that change**
+
+- NAME-004 no longer reads the names of the CJA components that Adobe supplies, for
+  example "Sessions" for `metrics/visits` or "Session Starts". Before, one component of
+  the customer with "visit" in its name was enough for a finding about mixed words in
+  the strict pack, which compares "session" with "visit". The grade can go up. AA
+  already worked this way.
+
 ## 1.13.0 — 2026-12-29
 
 Published December 29, 2026 as a scoped public preview. Announcement remains

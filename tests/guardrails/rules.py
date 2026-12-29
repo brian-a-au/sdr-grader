@@ -11,7 +11,7 @@ from typing import Any
 
 from guardrails.exports import EXPORTS, as_text, with_plain_tags
 
-# Components that Adobe supplies. A customer cannot rename, describe or delete them.
+# Components that Adobe supplies, with the names that Adobe gave them.
 BUILT_IN = {
     "aa": {
         "dimensions": [
@@ -43,6 +43,10 @@ BUILT_IN = {
         "metrics": [
             ("metrics/adobe_sessionends", "Session Ends"),
             ("metrics/adobe_timespent", "Time Spent"),
+            # Their IDs do not start with "adobe_", and every data view has them.
+            ("metrics/visits", "Sessions"),
+            ("metrics/visitors", "People"),
+            ("metrics/occurrences", "Events"),
         ],
     },
 }
@@ -60,8 +64,12 @@ UNLISTED = {
 
 
 # Problems that are known and not yet decided, because a fix changes grades.
+_CASING = (
+    "the names that Adobe chose count towards the casing share, and the threshold was set with them"
+)
 UNDECIDED = {
-    "cja strict NAME-004 fires because of built-in components": "the synonym rule still reads the names of CJA components that Adobe supplies",
+    "aa strict NAME-003 fires because of built-in components": _CASING,
+    "cja strict NAME-003 fires because of built-in components": _CASING,
 }
 
 
@@ -89,10 +97,33 @@ def packs() -> list[str]:
     return sorted(path.parent.name for path in source.glob("*/_meta.yaml"))
 
 
+# How a customer may write names. Each has a word for which Adobe says another one,
+# e.g., "visit" for "Sessions" and "screen" for "Page".
+CUSTOMER_NAMES = {
+    "Title Case": ("Team Visit", "Team Screen", "Team Sku", "Team Delta"),
+    "snake_case": ("team_visit", "team_screen", "team_sku", "team_delta"),
+}
+
+
 def built_ins(platform: str) -> list[str]:
-    """No rule asks for a change to a component that only Adobe can change."""
+    """No rule judges a component, or its name, that Adobe chose."""
+    found = [one for style in CUSTOMER_NAMES for one in _built_ins(platform, style)]
+    settled = [
+        f"no longer a problem: {p}" for p in UNDECIDED if p[:3] == platform[:3] and p not in found
+    ]
+    return [problem for problem in found if problem not in UNDECIDED] + settled
+
+
+def _customer_names(platform: str, family: str, style: str) -> list[str]:
+    names = CUSTOMER_NAMES[style]
+    joiner = names[0][len("team")]
+    count = max(len(BUILT_IN[platform][family]), len(names))
+    return [*names, *(f"{names[-1]}{joiner}{number}" for number in range(count - len(names)))]
+
+
+def _built_ins(platform: str, style: str) -> list[str]:
     found = []
-    # Several styles, no text and no owner: all that a rule could complain about.
+    # No text and no owner: all that a rule could complain about.
     export = EXPORTS[platform]()
     slots = {
         "aa": {"dimensions": "variables/evar", "metrics": "metrics/event"},
@@ -100,8 +131,9 @@ def built_ins(platform: str) -> list[str]:
     }
     for family, prefix in slots[platform].items():
         export[family] = [row for row in export[family] if "df_" in row["id"]] + [
-            {**export[family][0], "id": f"{prefix}{number}", "name": f"Team {name}"}
-            for number, name in enumerate(("Alpha", "Beta", "Gamma", "Delta"), start=1)
+            {**export[family][0], "id": f"{prefix}{number}", "name": name}
+            # As many as the built-in ones, so that a share of names cannot hide those.
+            for number, name in enumerate(_customer_names(platform, family, style), start=1)
         ]
     crowded = copy.deepcopy(export)
     for family, rows in BUILT_IN[platform].items():
@@ -124,10 +156,7 @@ def built_ins(platform: str) -> list[str]:
                 listed = [n for n in (*names, *UNLISTED[platform]) if f'"{n}"' in _text(finding)]
                 if listed and f'"{listed[0]}"' not in _text(plain[rule]):
                     found.append(f"{platform} {pack} {rule} lists the built-in {listed[0]}")
-    settled = [
-        f"no longer a problem: {p}" for p in UNDECIDED if p[:3] == platform[:3] and p not in found
-    ]
-    return [problem for problem in found if problem not in UNDECIDED] + settled
+    return found
 
 
 def separators() -> list[str]:
