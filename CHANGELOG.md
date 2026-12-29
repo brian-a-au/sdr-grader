@@ -3,7 +3,14 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.14.0 — 2026-12-29
+
+A scoped public preview. Announcement remains on HOLD; see the
+[release record](docs/releases/1.14.0-readiness.md).
+
+1.14.0 removes two kinds of false findings for CJA. Grades of snapshots that graded
+before can go up, so the `--fail-below` result can change for them. AA grades do not
+change.
 
 **Grades that change**
 
@@ -16,7 +23,13 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   segment or calculated metric. `cja_auto_sdr` writes `orders` for `metrics/web/orders`.
   Without a usable definition, or when two referenced metrics share the short name, the
   grader reported `orders` as a component that does not exist. The grade can go up. A
-  missing full ID is still reported.
+  missing full ID is still reported. Without a definition, a reference to a deleted
+  calculated metric is no longer reported, because it looks like a shortened name.
+
+**Exporter versions**
+
+- `cja_auto_sdr` 3.19.0 and `aa_auto_sdr` 1.29.2 are now the newest tested versions.
+  Snapshots from these versions do not print a "newer than tested" warning.
 
 ## 1.13.0 — 2026-12-29
 
