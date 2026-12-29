@@ -385,3 +385,63 @@ def test_multi_item_csv_json_and_native_lists_produce_identical_reports():
         htmls.append(render(report))
     assert all(report == reports[0] for report in reports)
     assert len(set(htmls)) == 1
+
+
+_TWO_METRICS = {
+    "func": "divide",
+    "col1": {"func": "metric", "name": "metrics/web/orders"},
+    "col2": {"func": "metric", "name": "metrics/app/orders"},
+}
+
+
+def _listing(family, **record):
+    """A snapshot in which one record lists components, and which rules call it broken."""
+    data = snapshot(summary=[])
+    data["metrics"] = [{"id": "metrics/web/orders"}, {"id": "metrics/app/orders"}]
+    data["dimensions"] = [{"id": "variables/web/page"}]
+    data[family] = [{"id": "one", "name": "One", **record}]
+    report = grade(adapt(data), load_rubric(BUNDLED_PACKS_DIR / "strict"))
+    broken = {finding.id for finding in report.findings} & {"SCH-002", "CALC-002"}
+    return getattr(adapt(data), family)[0], broken
+
+
+@pytest.mark.parametrize("family", ["calculated_metrics", "segments"])
+@pytest.mark.parametrize("definition", [None, "", "broken", {"func": "future"}, _TWO_METRICS])
+@pytest.mark.parametrize("names", [["orders"], '["orders"]', "orders, -"])
+def test_a_short_metric_name_is_no_broken_reference(family, definition, names):
+    """cja_auto_sdr writes `orders` for `metrics/web/orders`, so the name is no ID."""
+    record, broken = _listing(family, definition_json=definition, metric_references=names)
+    assert broken == set()
+    # It still says what the record uses, e.g., to find near duplicates.
+    assert "orders" in record.references
+
+
+def test_a_short_dimension_name_of_a_segment_is_no_broken_reference():
+    record, broken = _listing("segments", dimension_references=["page"])
+    assert broken == set()
+    assert record.references == ["page"]
+
+
+@pytest.mark.parametrize("family", ["calculated_metrics", "segments"])
+@pytest.mark.parametrize(
+    "record",
+    [
+        {"metric_references": ["orders", "metrics/gone"]},
+        {"segment_references": ["gone"]},
+        # The definition says that this is an ID, and so does the list of segments.
+        {"definition_json": {"func": "metric", "name": "gone"}, "metric_references": ["gone"]},
+        {"metric_references": ["gone"], "segment_references": ["gone"]},
+    ],
+)
+def test_a_missing_id_is_still_a_broken_reference(family, record):
+    _, broken = _listing(family, **record)
+    assert broken == ({"SCH-002", "CALC-002"} if family == "calculated_metrics" else {"SCH-002"})
+
+
+def test_a_short_name_that_is_the_id_of_a_component_still_resolves():
+    data = snapshot(summary=["cm2"])
+    first = data["calculated_metrics"]["metrics"][0]
+    first["definition_json"] = None
+    data["calculated_metrics"]["metrics"].append({"id": "cm2", "name": "Second"})
+    metric = adapt(data).calculated_metrics[0]
+    assert metric.references == ["cm2"]

@@ -83,6 +83,7 @@ def guards() -> dict[str, Guard]:
         "sanitizer": privacy.sanitizer,
         "sections": forms.sections,
         "separators": rules.separators,
+        "short-names": forms.short_names,
         "slow-patterns": stability.slow_patterns,
         "stopped-runs": surfaces.stopped_runs,
         "suppression": packs.suppression,

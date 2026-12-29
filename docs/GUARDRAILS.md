@@ -45,7 +45,7 @@ Fix the code. If the check is wrong about one line, say why on that line:
 
 Some guards have a list of exceptions, each with a reason, such as `LEFT_OUT` in
 `evidence.py`. A guard also fails when an exception is no longer needed. `UNDECIDED`
-in `rules.py` and `forms.py` lists known problems whose fix would change grades.
+in `rules.py` lists known problems whose fix would change grades.
 
 ## When you fix a bug
 

@@ -57,6 +57,8 @@ class Segment:
     approved: bool | None = None
     shared_to_count: int | None = None
     platform_specific: dict[str, object] = field(default_factory=dict)
+    # See CalculatedMetric.shortened_references.
+    shortened_references: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -88,6 +90,10 @@ class CalculatedMetric:
     # Companion metadata only: canonical references remain authoritative for
     # relationships. Missing classification means unknown, including legacy models.
     reference_classifications: dict[str, ReferenceClassification] = field(default_factory=dict)
+    # Those of `references` that are only the last part of an ID, because the
+    # exporter shortened it and nothing gives the whole ID. They show what is
+    # used, but a missing component cannot be told from them.
+    shortened_references: frozenset[str] = frozenset()
 
 
 @dataclass

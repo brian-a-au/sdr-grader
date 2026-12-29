@@ -125,13 +125,16 @@ Segments accept both `other_segment_references` and the tabular
 `segment_references` alias. Non-string list members contribute no IDs.
 From the `dimension_references` list of a calculated metric, only full IDs that
 start with `variables/` or `dimensions/` count. `cja_auto_sdr` writes short names
-there, and the definition already gives their full IDs. Without a definition, a
-short name could only be reported as a broken reference.
+there, and the definition already gives their full IDs.
 Typed reference slots in usable definitions retain their complete IDs, including
 nested operands and filter context. A summary abbreviation expands only when
 that same definition supplies exactly one reference of the matching kind with
 that exporter abbreviation; conflicting or otherwise unmatched summary evidence
 is retained as unresolved evidence. No inventory-wide suffix lookup is used.
+A retained metric or dimension entry without a slash is a shortened ID, and
+`shortened_references` of the segment or calculated metric lists it. It still
+shows what a record uses, e.g., to find near duplicates, but SCH-002 and CALC-002
+do not report it, because the name does not say which component is meant.
 For calculated metrics, CJA also unwraps exporter-supported object/list values
 inside a typed `segment` reference slot, preserving the full segment ID before
 reconciling its abbreviated summary. Missing targets remain unresolved; this

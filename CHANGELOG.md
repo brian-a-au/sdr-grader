@@ -12,6 +12,11 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
   the customer with "visit" in its name was enough for a finding about mixed words in
   the strict pack, which compares "session" with "visit". The grade can go up. AA
   already worked this way.
+- SCH-002 and CALC-002 no longer report a shortened name in the reference lists of a CJA
+  segment or calculated metric. `cja_auto_sdr` writes `orders` for `metrics/web/orders`.
+  Without a usable definition, or when two referenced metrics share the short name, the
+  grader reported `orders` as a component that does not exist. The grade can go up. A
+  missing full ID is still reported.
 
 ## 1.13.0 — 2026-12-29
 

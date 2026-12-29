@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import copy
 import importlib
+import itertools
 import json
 from collections.abc import Callable
 from typing import Any
 
 from guardrails.cli import run, workspace
 from guardrails.exports import EXPORTS, aa_export, as_text, cja_export
-from guardrails.rules import _findings
+from guardrails.rules import _findings, packs
 
 
 def _adapt(platform: str, export: Any) -> Any:
@@ -283,12 +284,6 @@ ABOUT_ABSENCE = {
 }
 
 
-# Problems that are known and not yet decided, because a fix changes grades.
-UNDECIDED = {
-    "cja calculated_metrics without definition_json: ['CALC-002', 'SCH-002'] fire": "the short names in metric_references then count as broken references",
-}
-
-
 def absent_fields() -> list[str]:
     """A field that no record has is no evidence against the implementation."""
     lists = {
@@ -330,8 +325,53 @@ def absent_fields() -> list[str]:
                 extra -= ABOUT_ABSENCE.get(key, set())
                 if extra:
                     found.append(f"{platform} {family} without {key}: {sorted(extra)} fire")
-    settled = [f"no longer a problem: {problem}" for problem in UNDECIDED if problem not in found]
-    return [problem for problem in found if problem not in UNDECIDED] + settled
+    return found
+
+
+# The lists of cja_auto_sdr that name components by the last part of the ID, with an
+# ID of each kind. Segment IDs have no slash, so the exporter cannot shorten them.
+SHORT_LISTS = {
+    "metric_references": "metrics/{}/orders",
+    "dimension_references": "variables/{}/page",
+}
+
+
+def short_names() -> list[str]:
+    """A name that the exporter shortened is no missing component, but a full ID is."""
+    found = []
+    for (family, inner), (key, id_) in itertools.product(
+        (("segments", "segments"), ("calculated_metrics", "metrics")), SHORT_LISTS.items()
+    ):
+        kind = key.removesuffix("_references")
+        func = "metric" if kind == "metric" else "attr"
+        both = [{"func": func, "name": id_.format(part)} for part in ("web", "app")]
+        definitions = {
+            "no definition": None,
+            "an empty definition": "",
+            "broken JSON": "{broken",
+            "an unknown function": {"func": "future", "id": "x"},
+            "two IDs with one short name": {"func": "divide", "col1": both[0], "col2": both[1]},
+        }
+        short, missing = id_.rsplit("/", 1)[-1], id_.format("gone")
+        for (label, definition), pack in itertools.product(definitions.items(), packs()):
+            fired = {}
+            for name in (short, missing):
+                export = cja_export()
+                export[f"{kind}s"] += [
+                    {**export[f"{kind}s"][0], "id": node["name"], "name": f"Name {number}"}
+                    for number, node in enumerate(both)
+                ]
+                # Other records must not hide the result, so each list has just one.
+                export["calculated_metrics"]["metrics"][0].update(metric_references=[])
+                export["segments"]["segments"][0].update(dimension_references=[])
+                export[family][inner][0].update({"definition_json": definition, key: [name]})
+                fired[name] = set(_findings("cja", export, pack)) & {"SCH-002", "CALC-002"}
+            place = f"{pack} {family} {key} with {label}"
+            if fired[short]:
+                found.append(f"{place}: the short name counts as broken in {sorted(fired[short])}")
+            if pack in {"strict", "pragmatic"} and not fired[missing]:
+                found.append(f"{place}: a missing full ID is not reported")
+    return found
 
 
 def bare_records() -> list[str]:
