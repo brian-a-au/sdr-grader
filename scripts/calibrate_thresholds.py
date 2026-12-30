@@ -45,6 +45,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from sdr_grader.adapters import aa as aa_adapter  # noqa: E402
 from sdr_grader.adapters import cja as cja_adapter  # noqa: E402
 from sdr_grader.core.models import Implementation  # noqa: E402
+from sdr_grader.core.reference_policy import is_supplied_by_adobe  # noqa: E402
 from sdr_grader.rules.checks._helpers import (  # noqa: E402
     all_components,
     collect_referenced_ids,
@@ -198,10 +199,11 @@ def _name_casing_consistency(impl: Implementation) -> tuple[float, int | None]:
     """NAME-003 population: dimension name casing consistency.
 
     Numerator: count of dimensions whose name matches the dominant
-    casing style. Denominator: total dimensions. Returns 1.0 when the
+    casing style. Denominator: total dimensions. Both leave out the
+    dimensions that Adobe supplies, as the rule does. Returns 1.0 when the
     pool is too small (matches the rule's <5 skip).
     """
-    pool = list(impl.dimensions)
+    pool = [c for c in impl.dimensions if not is_supplied_by_adobe(impl, c)]
     if len(pool) < 5:
         return (1.0, len(pool))
     styles = [_classify_casing(c.name) for c in pool]

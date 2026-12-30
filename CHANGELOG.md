@@ -3,6 +3,17 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased changes
+
+**Grades that change**
+
+- NAME-003 no longer counts the names of the dimensions that Adobe supplies, on CJA and on
+  AA, for example "Session Starts" or "Marketing Channel". Adobe writes them in Title Case.
+  Before, a team that writes all its names in snake_case could get a finding because of
+  them, and a team with mixed names could get none. The rule now needs at least five
+  dimensions of the team. The grade can go up or down, so the `--fail-below` result can
+  change. The thresholds stay at 0.60 in the strict pack and 0.50 in the pragmatic pack.
+
 ## 1.14.1 — 2026-12-30
 
 Published December 30, 2026 (UTC) as a scoped public preview. Announcement remains
