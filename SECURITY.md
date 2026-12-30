@@ -82,10 +82,10 @@ intake workflow and privacy-review checklist.
 
 | Version | Security support |
 |---|---|
-| Latest published `1.14.x` patch | Supported |
-| Earlier patches and `<1.14` | Not supported |
+| Latest published `1.15.x` patch | Supported |
+| Earlier patches and `<1.15` | Not supported |
 
-As of 2026-12-29, only the latest published patch in the supported minor line
+As of 2026-12-30, only the latest published patch in the supported minor line
 receives new security fixes. Upgrade to that patch when reproducing an issue.
 Reports against older versions are still welcome; include the version and
 whether the behavior reproduces on the supported patch.

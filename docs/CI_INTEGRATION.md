@@ -63,7 +63,7 @@ jobs:
           version: "0.13.6"
 
       - name: Install sdr-grader
-        run: uv tool install sdr-grader==1.14.1
+        run: uv tool install sdr-grader==1.15.0
 
       - name: Run grader
         run: |
