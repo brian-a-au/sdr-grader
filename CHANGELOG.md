@@ -5,7 +5,7 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.15.0 — 2026-12-30
 
-Release preparation for a scoped public preview, not yet published. Announcement remains
+Published December 30, 2026 (UTC) as a scoped public preview. Announcement remains
 on HOLD; see the [release record](docs/releases/1.15.0-readiness.md).
 
 1.15.0 changes one rule: NAME-003 judges only the names that the team chose. Grades of
