@@ -3,7 +3,15 @@
 All notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased changes
+## 1.15.0 — 2026-12-30
+
+Release preparation for a scoped public preview, not yet published. Announcement remains
+on HOLD; see the [release record](docs/releases/1.15.0-readiness.md).
+
+1.15.0 changes one rule: NAME-003 judges only the names that the team chose. Grades of
+snapshots that graded before can go up or down, on CJA and on AA, so the `--fail-below`
+result can change for them. No threshold, severity, weight, rule set or pack version
+changes.
 
 **Grades that change**
 
