@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -296,6 +297,63 @@ def test_casing_consistency_never_judges_harder_than_one_style_per_name(names):
     counts = Counter(style for name in names if (style := _classify_casing(name)))
     if not counts or max(counts.values()) / len(names) >= 0.60:
         assert _check_casing(names) == []
+
+
+_ADOBE_DIMENSIONS = {
+    "cja": [
+        ("variables/daterangeday", "Day", {}),
+        ("variables/timepartdayofweek", "Day of Week", {}),
+        ("variables/adobe_sessionstarts", "Session Starts", {}),
+        ("variables/adobe_event_depth", "Event Depth", {}),
+        ("variables/adobe_sessiontype", "Session Type", {}),
+    ],
+    "aa": [
+        ("variables/clickmappage", "Activity Map Page", {"aa_builtin": True}),
+        ("variables/marketingchannel", "Marketing Channel", {"aa_builtin": True}),
+        ("variables/mobilebrowser", "Mobile Browser", {"aa_builtin": True}),
+        ("variables/sitesection", "Site Section", {"aa_builtin": True}),
+        ("variables/timepartdayofweek", "Day of Week", {"aa_builtin": True}),
+    ],
+}
+
+
+def _check_casing_next_to_adobe(platform: str, names: list[str]):
+    slot = {"cja": "variables/team_", "aa": "variables/evar"}[platform]
+    mark = {"aa_builtin": False} if platform == "aa" else {}
+    rows = [(f"{slot}{i}", name, mark) for i, name in enumerate(names, start=1)]
+    dims = [
+        _component(i, name=name, cid=id_, platform_specific=dict(specific))
+        for i, (id_, name, specific) in enumerate(rows + _ADOBE_DIMENSIONS[platform])
+    ]
+    impl = replace(_impl(dimensions=dims), platform=platform)
+    return check_casing_consistency(
+        impl, _ctx("NAME-003", target="dimensions", min_consistency=0.60)
+    )
+
+
+@pytest.mark.parametrize("platform", ["cja", "aa"])
+def test_casing_consistency_does_not_blame_a_team_for_the_names_of_adobe(platform):
+    """Every name of the team is snake_case. Adobe's Title Case names are not its choice."""
+    names = ["page_name", "browser_type", "site_section", "user_type", "order_kind"]
+    assert _check_casing_next_to_adobe(platform, names) == []
+
+
+@pytest.mark.parametrize("platform", ["cja", "aa"])
+def test_casing_consistency_does_not_credit_a_team_with_the_names_of_adobe(platform):
+    """Half of the team's names are Title Case. With Adobe's five it would be 73%."""
+    names = ["Page Name", "Site Area", "User Type", "page_name", "browser_type", "site_section"]
+    (finding,) = _check_casing_next_to_adobe(platform, names)
+    assert "50% of dimensions use Title Case" in finding.body[0].html
+    items = [item for block in finding.body for item in block.items or []]
+    assert [item.split("name=")[1] for item in items] == [
+        "'page_name'", "'browser_type'", "'site_section'"
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize("platform", ["cja", "aa"])
+def test_casing_consistency_needs_five_names_of_the_team(platform):
+    names = ["page_name", "browser_type", "siteSection", "userType"]
+    assert _check_casing_next_to_adobe(platform, names) == []
 
 
 def test_casing_consistency_does_not_depend_on_the_order_of_the_names():

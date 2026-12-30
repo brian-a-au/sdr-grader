@@ -63,14 +63,8 @@ UNLISTED = {
 }
 
 
-# Problems that are known and not yet decided, because a fix changes grades.
-_CASING = (
-    "the names that Adobe chose count towards the casing share, and the threshold was set with them"
-)
-UNDECIDED = {
-    "aa strict NAME-003 fires because of built-in components": _CASING,
-    "cja strict NAME-003 fires because of built-in components": _CASING,
-}
+# Problems that are known and not yet decided, because a fix changes grades. Each has a reason.
+UNDECIDED: dict[str, str] = {}
 
 
 def _rubric(pack: str) -> Any:

@@ -166,12 +166,18 @@ def check_regex_match_id(
 def check_casing_consistency(
     impl: Implementation, ctx: RuleContext
 ) -> list[Finding]:
-    """Fire when component names mix casing styles beyond a tolerance."""
+    """Fire when component names mix casing styles beyond a tolerance.
+
+    Only the names that the customer chose count. Adobe writes its own names in
+    Title Case, which says nothing about the convention of the customer.
+    """
     target = ctx.params.get("target", "dimensions")
     tag_filter = ctx.params.get("tag_filter")
     threshold = float(ctx.params.get("min_consistency", 0.80))
 
-    pool = _filter_pool(impl, target, tag_filter)
+    pool = [
+        c for c in _filter_pool(impl, target, tag_filter) if not is_supplied_by_adobe(impl, c)
+    ]
     if len(pool) < 5:
         return []
 

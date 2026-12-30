@@ -51,7 +51,8 @@ rules:
       # `tag_filter: custom` removed (see NAME-001 comment). A historical
       # descriptive compatibility run found p25=0.64, p50=0.70, p75=0.83,
       # p90=0.90. The maintainer-selected 0.60 threshold fires on the bottom
-      # ~20% of that cohort.
+      # ~20% of that cohort. That run counted the names that Adobe chose too,
+      # which the check leaves out now. The threshold stays the same.
       min_consistency: 0.60
     rationale: |
       Mixed casing styles (camelCase + snake_case + Title Case in the same
