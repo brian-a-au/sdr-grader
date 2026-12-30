@@ -470,6 +470,9 @@ bugs:
   - fix: '944a049'
     bug: 'report no shortened name as a broken reference'
     caught_by: [short-names]
+  - fix: '48286dc'
+    bug: 'leave the names that Adobe chose out of NAME-003'
+    caught_by: [built-ins-cja, built-ins-aa]
 
 # Commits that are called fixes, or look like fixes, and repaired no bug, by the reason.
 left_out:
