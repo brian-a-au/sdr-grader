@@ -5,8 +5,8 @@ spirit. The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## 1.14.1 — 2026-12-30
 
-A scoped public preview. Announcement remains on HOLD; see the
-[release record](docs/releases/1.14.1-readiness.md).
+Published December 30, 2026 (UTC) as a scoped public preview. Announcement remains
+on HOLD; see the [release record](docs/releases/1.14.1-readiness.md).
 
 1.14.1 raises the tested exporter version for CJA. No grade changes. No threshold,
 severity, weight, rule set or pack version changes.
